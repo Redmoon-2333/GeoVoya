@@ -3,3 +3,143 @@
 
 #referencePanel{position:absolute;left:38px;bottom:194px;width:min(500px,calc(100vw - 82px));max-height:59vh;overflow:auto;background:rgba(8,23,34,.97);border:1px solid #b8dbd356;border-radius:16px;padding:15px;z-index:6;box-shadow:0 22px 70px #0009}#referencePanel[hidden]{display:none!important}#referencePanel img{display:block;width:100%;height:auto;border-radius:8px;margin:10px 0;background:#fff}#referencePanel h3{font-size:14px;letter-spacing:1px;margin:0}#referencePanel p{font-size:11px;color:#aec7c2;line-height:1.8;margin:8px 0}#referencePanel a{color:#c9f1d3}#referencePanel button{float:right;padding:3px 9px} .headerActions{flex-wrap:wrap;justify-content:flex-end} .routeKey{color:#fff1b4;font-size:11px}
 @media(max-width:810px){#referencePanel{bottom:155px;left:14px}}
+
+/* 植被知识图鉴：独立于三维渲染，支持离线阅读 */
+#knowledgeOpen{border-color:rgba(182,235,209,.45);color:#d7f5e7}
+#knowledgeDialog[hidden]{display:none!important}
+#knowledgeDialog{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(2,9,17,.83);backdrop-filter:blur(16px);color:#e9f4ed}
+#knowledgeDialog .kbShell{width:min(950px,100%);max-height:min(85vh,820px);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(170,221,196,.35);border-radius:20px;background:linear-gradient(135deg,#102b35,#081721 67%);box-shadow:0 36px 110px #000a}
+.kbHeader{display:flex;justify-content:space-between;align-items:start;gap:15px;padding:23px 28px 18px;border-bottom:1px solid #ffffff1b}.kbHeader .eyebrow{color:#a1d8be;font-size:10px;letter-spacing:3px}.kbHeader h2{font:normal 30px/1.2 'Songti SC',SimSun,serif;letter-spacing:3px;margin:6px 0}.kbHeader p{font-size:12px;line-height:1.7;color:#9db8b2;margin:7px 0 0}.kbClose{font-size:20px!important;min-width:38px}
+.kbMain{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:0;overflow:hidden}.kbNav{padding:16px 12px;overflow-y:auto;border-right:1px solid #ffffff1b}.kbNavLabel{font-size:10px;color:#90b1a5;letter-spacing:2px;padding:8px 12px}.kbItem{width:100%;text-align:left;display:flex;align-items:center;gap:10px;border:1px solid transparent;background:transparent;color:#c8dcd4;border-radius:11px;padding:10px 12px;margin:2px 0;font-size:13px}.kbItem:hover{background:#ffffff0c}.kbItem.active{border-color:#a6e3c56b;background:#a6e3c519;color:#e4fff0}.kbItem i{width:7px;height:27px;border-radius:7px;flex-shrink:0}.kbItem small{display:block;font-size:10px;color:#8ca9a2}.kbBody{padding:28px 34px 30px;overflow-y:auto}.kbPill{display:inline-block;border-radius:20px;border:1px solid #b3dec26b;padding:4px 10px;color:#bbebd1;font-size:10px;letter-spacing:1px}.kbTitle{font:normal 32px/1.4 'Songti SC',SimSun,serif;margin:13px 0 5px;color:#f7fbf4}.kbEnglish{font-size:11px;color:#86aaa1;letter-spacing:1px}.kbLead{font-size:14px;line-height:2;color:#e2eee6;margin:19px 0}.kbFacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.kbFact{background:#ffffff08;border:1px solid #ffffff15;border-radius:10px;padding:12px 14px}.kbFact b{font-size:11px;display:block;color:#a2d4bc;letter-spacing:1px;margin-bottom:6px}.kbFact span{font-size:12px;line-height:1.8;color:#dae8df}.kbQuestion{padding:15px 17px;margin:19px 0;background:#ccdda30e;border-left:3px solid #e0c790;border-radius:4px 12px 12px 4px;font-size:13px;line-height:1.8}.kbQuestion b{color:#f0dca4}.kbFooter{font-size:11px;line-height:1.85;color:#96b0a9;border-top:1px solid #ffffff1b;margin-top:18px;padding-top:15px}.kbFooter a{color:#bdebd3;text-decoration:underline;text-underline-offset:3px}.kbAction{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:17px}.kbAction a,.kbAction button{display:inline-block;border-radius:8px;border:1px solid #b6e9ca70;background:#aadab615;color:#def8e6;text-decoration:none;font-size:12px;padding:9px 12px}.kbAction a:hover,.kbAction button:hover{background:#b5efc12f}
+@media(max-width:670px){#knowledgeDialog{padding:10px}#knowledgeDialog .kbShell{max-height:94vh}.kbHeader{padding:16px}.kbHeader h2{font-size:22px}.kbMain{display:flex;flex-direction:column}.kbNav{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid #ffffff1b;padding:9px}.kbNavLabel{display:none}.kbItem{min-width:120px;max-width:150px;padding:6px;font-size:11px}.kbItem small{display:none}.kbItem i{height:21px}.kbBody{padding:16px}.kbTitle{font-size:24px}.kbFacts{grid-template-columns:1fr}}
+
+/* 教学主线：探索前限制直接浏览；解锁后恢复原有交互 */
+body.guided .headerActions,body.guided .side,body.guided .dock,body.guided .leftStatement,body.guided .leftBottom,body.guided #routeControls,body.guided #probe,body.guided #legend{display:none!important}
+body.guided #stage{cursor:grab}
+#learningGuide[hidden]{display:none!important}
+#learningGuide{position:fixed;z-index:35;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:flex-end;padding:100px max(28px,4vw) 80px 24px}
+#learningGuide .guidePanel{pointer-events:auto;width:min(440px,40vw);max-height:min(77vh,750px);overflow:auto;background:linear-gradient(145deg,rgba(11,31,41,.96),rgba(8,19,32,.95));border:1px solid rgba(183,241,205,.34);border-radius:22px;box-shadow:0 30px 90px #0009,0 0 55px #6cba9d16;padding:25px 27px;backdrop-filter:blur(22px)}
+#learningGuide .guideEyebrow{color:#a9e5cf;letter-spacing:3px;font-size:10px}#learningGuide .guideProgress{height:3px;border-radius:4px;background:#ffffff20;overflow:hidden;margin:17px 0 18px}#learningGuide #guideFill{height:100%;background:linear-gradient(90deg,#7bc8b0,#f3db98);width:0;transition:width .35s}
+#learningGuide .guideNumber{font-size:11px;letter-spacing:2px;color:#d9cba0}#learningGuide h2{font:400 28px/1.3 'Songti SC',SimSun,serif;margin:8px 0 12px;letter-spacing:1px}#learningGuide p{font-size:13px;line-height:1.9;color:#c3d7d2;margin:10px 0}
+#learningGuide .guidePrompt{margin-top:17px;color:#f2e7ca;background:#ffffff0c;border-left:3px solid #e4cf9a;padding:10px 12px;border-radius:0 8px 8px 0;font-size:13px;line-height:1.8}
+#learningGuide .guideOpts{display:grid;gap:8px;margin:16px 0 8px}#learningGuide .guideOption{width:100%;text-align:left;padding:12px 13px;font-size:12px;background:#ffffff08;line-height:1.65}#learningGuide .guideOption.chosen{border-color:#a7e5c1;background:#46796555}#learningGuide .guideOption.wrong{border-color:#d38a82;background:#7b3b3555}
+#learningGuide .guideFeedback{min-height:26px;margin-top:9px;color:#a5e6be;font-size:12px;line-height:1.7}#learningGuide .guideFeedback.bad{color:#f0ad9f}
+#learningGuide .guideActions{display:flex;gap:8px;margin-top:13px;align-items:center;flex-wrap:wrap}#learningGuide #guideNext{background:#a8e7c6;color:#082a23;font-weight:650;border-color:#a8e7c6;min-width:143px}#learningGuide #guideNext:disabled{opacity:.35;cursor:not-allowed}#learningGuide #guideBack{color:#aabfbb}#learningGuide #guideToggle{color:#d3e5dd;font-size:11px;margin-left:auto}#learningGuide .guideFoot{color:#819e9c;font-size:10px;line-height:1.6;margin-top:12px}
+body.guided #guideStepBadge{position:fixed;left:34px;top:170px;z-index:10;display:block;pointer-events:none;color:#d4f2e3;max-width:300px}#guideStepBadge{display:none}#guideStepBadge strong{font:400 38px/1.22 'Songti SC',SimSun,serif;display:block;margin:13px 0}#guideStepBadge span{font-size:11px;letter-spacing:2px;color:#b7d8d0}
+@media(max-width:920px){#learningGuide{padding:65px 13px 92px;align-items:flex-end}#learningGuide .guidePanel{width:min(100%,520px);max-height:66vh;padding:17px 20px}body.guided #guideStepBadge{left:20px;top:92px;max-width:245px}#guideStepBadge strong{font-size:24px}#learningGuide h2{font-size:23px}}
+@media(max-width:520px){#learningGuide .guidePanel{max-height:63vh}body.guided #guideStepBadge{top:79px}#guideStepBadge strong{font-size:22px}}
+
+/* 全球植被图—地球—类型图例：三列并列对比，不覆盖球体。 */
+body.refCompare #referencePanel{position:absolute;left:28px;top:154px;bottom:auto;width:clamp(290px,23vw,380px);max-height:calc(100vh - 345px);overflow:auto;z-index:8;box-shadow:0 18px 55px #0008;border-color:#a8e0d078;background:rgba(7,23,32,.94);}
+body.refCompare .leftStatement{opacity:0;visibility:hidden;pointer-events:none}
+body.refCompare .leftBottom{opacity:0;visibility:hidden;pointer-events:none}
+body.refCompare .side{right:25px;top:155px;bottom:197px;width:clamp(250px,18vw,300px);padding:15px;}
+body.refCompare #referencePanel h3{color:#d6f7e9;font-size:15px;margin-bottom:8px}
+body.refCompare #referencePanel img{width:100%;max-height:35vh;object-fit:contain;background:#fff;}
+body.refCompare #referencePanel::before{content:'◈ 全球植被分布  /  地球同步对照';display:block;color:#9bd6c1;font-size:10px;letter-spacing:1.6px;margin-bottom:10px}
+body.refCompare .sideHead{margin-bottom:5px}
+body.refCompare .side .small{font-size:10px;margin:5px 0 10px}
+body.refCompare .biomeBtn{min-height:35px}
+@media(max-width:1180px){body.refCompare #referencePanel{left:16px;width:265px;top:142px}body.refCompare .side{right:14px;width:235px;top:140px}body.refCompare #referencePanel p{font-size:10px}}
+@media(max-width:800px){.ecoFullLegendSlot{width:145px;flex-basis:145px;padding:7px}.ecoFullLegendSlot .ecoLegend button{font-size:9px}.ecoFullLegendSlot p{display:none}body.refCompare #referencePanel{left:12px;top:110px;width:min(300px,45vw);max-height:45vh}body.refCompare .side{right:12px;top:110px;bottom:195px;width:min(220px,34vw)}body.refCompare #referencePanel img{max-height:20vh}}
+
+/* V10: stronger inactive top-nav contrast, including buttons that are also marked active */
+.headerActions button{color:#eafbf4!important;background:rgba(13,39,54,.94)!important;border:1px solid rgba(170,226,208,.44)!important;text-shadow:none!important;font-weight:560;min-height:38px;letter-spacing:.2px}
+.headerActions button:hover,.headerActions button:focus-visible{color:#fff!important;background:#235347!important;border-color:#c1f0d5!important}
+.headerActions button.active{color:#09251e!important;background:#b5ecd0!important;border-color:#d1f9e0!important}
+.headerActions button:not(.active){opacity:1!important}
+#tourOpen{border-color:#d9cba5!important;color:#f5e6be!important}
+/* RESOLVE screenshot in compact and enlarged viewer */
+body.refCompare #referencePanel{left:22px;top:153px;width:clamp(300px,28vw,445px);max-height:calc(100vh - 310px);padding:17px 17px 12px;background:rgba(7,23,34,.97)}
+body.refCompare #referencePanel::before{content:none}
+body.refCompare .side{right:22px;width:clamp(240px,19vw,304px);top:156px}
+#referencePanel .refEyebrow{font-size:9px;letter-spacing:2.2px;color:#b4d9cb}
+#referencePanel h3{font:400 24px/1.25 'Songti SC',SimSun,serif;color:#f7f7ed;margin:8px 0 5px}
+#referencePanel p.refLead{font-size:11px;color:#c8d8d2;line-height:1.7;margin:5px 0 10px}
+#referencePanel .refMapPreview{float:none;width:100%;display:block;padding:0;background:#0a1625;border:1px solid #b9deb36d;border-radius:10px;overflow:hidden;position:relative}
+#referencePanel .refMapPreview img{margin:0;width:100%;height:auto;max-height:none!important;object-fit:contain;border-radius:0;display:block}
+#referencePanel .refMapPreview:hover{border-color:#e4deaf}
+#referencePanel .refActions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+#referencePanel .refActions button{float:none;background:#b6edcc;color:#102921;border-color:#b6edcc;font-weight:600}
+#referencePanel .refActions a{font-size:11px;color:#d4edc8}
+#referencePanel p.refSource{font-size:10px;line-height:1.65;color:#9fb7af;margin:12px 0 0}
+#referencePanel #closeRef{font-size:17px;border:1px solid #ffffff26;line-height:1;padding:4px 9px}
+#mapLightbox[hidden],#freeTour[hidden]{display:none!important}
+#mapLightbox{position:fixed;inset:0;background:#020910ec;backdrop-filter:blur(12px);z-index:95;display:grid;place-items:center;padding:24px;color:#f1f8f3}
+.mapLightInner{display:flex;flex-direction:column;width:min(1300px,98vw);height:min(920px,94vh);background:#0d202a;border:1px solid #b3dabc52;border-radius:18px;padding:16px;box-shadow:0 30px 100px #0009;overflow:hidden}
+.mapLightHead{display:flex;justify-content:space-between;align-items:start;padding:3px 9px 14px;gap:20px}
+.mapLightHead span{font-size:10px;letter-spacing:2px;color:#abd9c5}.mapLightHead h2{font:400 26px 'Songti SC',serif;margin:4px 0}.mapLightHead p{font-size:11px;color:#a5bdb3;margin:0}
+#mapLightClose{font-size:24px;line-height:1}
+.mapPan{min-height:0;flex:1;background:#091724;overflow:hidden;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:10px}
+.mapPan:active{cursor:grabbing}
+#mapBig{max-width:95%;max-height:94%;width:auto;height:auto;object-fit:contain;transform-origin:center;pointer-events:none;user-select:none}
+.mapLightFooter{display:flex;align-items:center;gap:10px;padding:12px 3px 0;flex-wrap:wrap;font-size:12px}.mapLightFooter a{color:#b7ead1}.mapLightFooter small{margin-left:auto;color:#879b96}
+/* Post-unlock progressive tour: discreet spotlight with clear action */
+#freeTour{position:fixed;inset:0;z-index:85;pointer-events:none}
+#freeTour .tourDim{position:absolute;inset:0;background:#020d1799;pointer-events:none}
+#tourCard{position:absolute;right:35px;top:115px;pointer-events:auto;width:min(365px,calc(100vw - 35px));background:linear-gradient(150deg,#142f37f7,#0a1a28fa);border:1px solid #a5e4c58f;border-radius:19px;padding:22px 24px;box-shadow:0 20px 80px #000a;color:#eefaf3;backdrop-filter:blur(16px)}
+.tourEyebrow{font-size:10px;letter-spacing:2px;color:#afe6cb;display:flex;justify-content:space-between;gap:12px}
+#tourCard h2{font:400 25px 'Songti SC',SimSun,serif;margin:15px 0 10px;letter-spacing:1px}
+#tourCard p{font-size:13px;line-height:1.85;color:#c5d9d3;margin:0 0 21px}
+.tourActions{display:flex;gap:7px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+#tourNext{background:#b3eccb;color:#0b2a20;font-weight:700;border-color:#b3eccb}
+#tourBack:disabled{opacity:.35;cursor:default}
+#tourSkip{margin-right:auto;color:#a7bbb3}
+.tourFocus{outline:3px solid #d8f5bd!important;outline-offset:4px;box-shadow:0 0 30px #c3f7ca77!important;position:relative;z-index:86!important}
+@media(max-width:1000px){body.refCompare #referencePanel{width:min(340px,37vw);left:14px;top:136px}#referencePanel .refLead{display:none}body.refCompare .side{right:12px;top:135px;width:235px}.headerActions{max-width:66%;gap:5px}.headerActions button{padding:7px;font-size:11px}}
+@media(max-width:650px){#tourCard{right:10px;top:auto;bottom:135px;padding:16px 18px;width:calc(100vw - 20px)}#tourCard h2{font-size:21px}body.refCompare #referencePanel{left:8px;top:118px;width:min(270px,55vw);max-height:43vh}body.refCompare .side{right:7px;width:min(180px,38vw)}#referencePanel p.refSource{display:none}.mapLightInner{height:90vh}.mapLightFooter small{display:none}}
+
+/* RESOLVE real vector map. The legend is separate from the geographic geometry. */
+#referencePanel{width:min(430px,30vw);max-height:calc(100vh - 320px);overflow-y:auto}
+body.refCompare #referencePanel{width:clamp(345px,27vw,455px);max-height:calc(100vh - 310px);top:125px}
+#referencePanel .ecoMiniHost{width:100%;border-radius:11px;overflow:hidden;border:1px solid #86b8ae66;background:#122c38}
+.ecoCanvasHost{width:100%;aspect-ratio:2/1;position:relative;overflow:hidden;background:linear-gradient(140deg,#113449,#0a1d32)}
+.ecoCanvasHost svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.ecoCanvasHost svg:active{cursor:grabbing}
+#ecoState{font-size:11px;line-height:1.6;color:#aad7c6;margin:9px 1px;min-height:22px}
+.ecoLegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:195px;overflow-y:auto;padding:4px 0 6px}
+.ecoLegend button{display:flex;align-items:center;gap:7px;text-align:left;font-size:10px;line-height:1.35;padding:6px 7px;min-width:0;color:#c9ded8;background:#102c38;border:1px solid #ffffff18;border-radius:6px}
+.ecoLegend button:hover,.ecoLegend button.chosen{border-color:#fceca3;color:#fff6c9;background:#264f51}
+.ecoLegend button.chosen{box-shadow:inset 0 0 0 1px #ffed98}
+.ecoLegend .ecoChip{display:block;flex:0 0 10px;height:17px;border-radius:2px}
+.ecoMapActions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ecoMapActions button{font-size:11px!important;padding:7px 9px!important;float:none!important}
+#mapPan{display:block!important;overflow:hidden!important;position:relative}
+.ecoFullBody{display:flex;min-height:0;flex:1;gap:12px}.ecoFullBody #mapPan{min-width:0;flex:1}.ecoFullLegendSlot{width:248px;flex:0 0 248px;background:#102938;border:1px solid #ffffff23;border-radius:10px;padding:14px;overflow-y:auto}.ecoFullLegendSlot h3{font-size:14px;font-weight:500;color:#c8f0dc;margin:0 0 8px}.ecoFullLegendSlot p{font-size:11px;line-height:1.6;color:#9ebfb4}.ecoFullLegendSlot .ecoLegend{display:grid;grid-template-columns:1fr;max-height:none;overflow:visible}.ecoFullHost{width:100%;height:100%;background:#0b1f30}
+.ecoFullHost .ecoCanvasHost{height:100%;aspect-ratio:auto}
+.ecoFullHost .ecoCanvasHost svg{height:100%;width:100%}
+.ecoLegend button:focus-visible{outline:2px solid #fff2ad;outline-offset:2px}
+body.refCompare #referencePanel img#ecoCompatImg{display:none!important}
+@media(max-width:1250px){body.refCompare #referencePanel{width:300px;left:15px;top:140px}.ecoLegend{grid-template-columns:1fr;max-height:110px}}
+@media(max-width:800px){.ecoFullLegendSlot{width:145px;flex-basis:145px;padding:7px}.ecoFullLegendSlot .ecoLegend button{font-size:9px}.ecoFullLegendSlot p{display:none}body.refCompare #referencePanel{max-width:calc(100vw - 30px);width:300px;max-height:52vh;top:110px}.ecoLegend{max-height:85px}}
+
+#guideRestore{background:rgba(21,50,56,.9);border:1px solid #8dd7bf77;color:#dbf5ea}#guideRestore:hover{background:#245347;border-color:#b1eed0}#guideRestore:focus-visible{outline:2px solid #a8edd0;outline-offset:3px}
+
+/* 全球生态区与图例：始终位于主界面，不通过按钮或外部网站跳转 */
+#referencePanel{position:fixed!important;left:23px!important;top:148px!important;bottom:185px!important;width:clamp(350px,29vw,505px)!important;max-height:none!important;display:flex!important;flex-direction:column;gap:7px;z-index:7!important;padding:14px 15px!important;overflow:hidden!important;background:linear-gradient(145deg,rgba(8,25,35,.95),rgba(7,19,30,.96))!important;box-shadow:0 20px 65px #0009!important}
+#referencePanel[hidden]{display:none!important}
+#referencePanel #closeRef{display:none!important}
+#referencePanel .refLead{margin:2px 0 5px!important;font-size:11px}
+#referencePanel .ecoMiniHost{flex:0 0 auto;height:clamp(155px,23vh,270px)!important;min-height:130px;border-radius:9px;overflow:hidden;border:1px solid #d0e7db35;background:#163d51}
+#referencePanel .ecoCanvasHost{height:100%!important;min-height:0!important}
+#referencePanel .ecoCanvasHost svg{display:block;width:100%;height:100%}
+#referencePanel #ecoState{font-size:10px;line-height:1.4;min-height:16px;color:#b6dbc8}
+#referencePanel #ecoLegendDock{overflow-y:auto;min-height:80px;flex:1 1 auto;scrollbar-width:thin}
+#referencePanel .ecoLegend{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px 6px!important;max-height:none!important;overflow:visible!important}
+#referencePanel .ecoLegend button{float:none!important;font-size:10px!important;text-align:left!important;min-width:0!important;white-space:normal!important;line-height:1.3!important;padding:6px!important;color:#e7f5ee!important}
+#referencePanel .ecoMapActions{flex:0 0 auto;display:flex;gap:6px;align-items:center}
+#referencePanel .ecoMapActions button{float:none!important;padding:5px 8px!important}
+#referencePanel .refSource{flex:0 0 auto;max-height:60px;overflow:auto;font-size:9px!important;margin:0!important}
+body.refCompare .leftStatement{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.guided #referencePanel{z-index:5!important;opacity:1!important}
+#referenceBtn{border-color:#a4e6c0!important;color:#f0fff6!important}
+.kbAction button{color:#e1f9ec!important;background:#183e45!important;border:1px solid #addbc365!important}
+.sourceInline{font-size:11px;color:#b6dacb}
+@media(max-width:1150px){#referencePanel{top:155px!important;bottom:180px!important;width:345px!important;left:12px!important}}
+@media(max-width:850px){#referencePanel{top:auto!important;bottom:150px!important;width:min(375px,calc(100vw - 25px))!important;height:min(40vh,390px)!important;left:12px!important}#referencePanel .ecoMiniHost{height:135px!important}#referencePanel .refSource{display:none}}
+@media(max-width:600px){#referencePanel{height:260px!important;bottom:110px!important}#referencePanel .ecoMiniHost{height:115px!important}}
+
+
+#ecoExpand,#mapZoomBtn{position:relative!important;z-index:30!important;pointer-events:auto!important;cursor:pointer!important}
+#mapLightbox:not([hidden]){display:grid!important;z-index:3000!important;pointer-events:auto!important}
+#mapLightbox .mapLightInner{pointer-events:auto!important}
+#mapLightClose{z-index:30!important;position:relative!important;pointer-events:auto!important}

@@ -2,8 +2,8 @@
   "imported_on": "2026-11-05",
   "sources": [
     {
-      "file": "【经纬度地带性】星球植被图鉴.html",
-      "sha256": "45579ad22051f4b56d4ef06cf69a446c502374f078e4d728bc539a322748970a"
+      "file": "【定-星球植被】.html",
+      "sha256": "71f905d1747b1cb4ec808320b1fcd095c487e40277608795daaebf3b6583012b"
     },
     {
       "file": "西天目山_场景与阅读交互升级版_V11_20261104.html",
@@ -379,6 +379,11 @@
       "landmark": "assets/landmarks/xianrending-view-3.webp",
       "original_sha256": "c163b6e43359edc4f0a8bfb909794b322284c3195e799bba84536b28994e439b",
       "bytes": 212802
+    },
+    {
+      "path": "images/3b7b8a4b411ddf8db9ba.webp",
+      "original_sha256": "3b7b8a4b411ddf8db9bacc2f3aabf406f8e4c0c087829b336ca331c40adfdff1",
+      "bytes": 46
     }
   ],
   "landmarks": {

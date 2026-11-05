@@ -8,8 +8,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fron
 const require = createRequire(path.join(root, 'package.json'))
 const sharp = require('sharp')
 const [atlasPath, tianmuPath] = process.argv.slice(2)
-if (!atlasPath || !tianmuPath) {
-  throw new Error('Usage: node platform/tools/import-geography-pages.mjs <atlas.html> <tianmu.html>')
+if (!atlasPath) {
+  throw new Error('Usage: node platform/tools/import-geography-pages.mjs <atlas.html> [tianmu.html]')
 }
 
 const output = path.join(root, 'public/lessons')
@@ -97,7 +97,53 @@ function rewrite(value) {
   return value
 }
 
-const [atlas, tianmu] = await Promise.all([readFile(atlasPath, 'utf8'), readFile(tianmuPath, 'utf8')])
+async function importAtlas(atlas) {
+  const atlasScripts = scripts(atlas)
+  if (!atlasScripts[0]?.includes('three.js') || !atlasScripts[2]?.includes('function modeSet')) {
+    throw new Error('Unexpected atlas script structure')
+  }
+  await save('vegetation-atlas/three.js', atlasScripts[0])
+  const globe = atlasScripts[2]
+    .replace("$('probe').hidden=m==='nature';", "$('probe').hidden=!['temp','rain'].includes(m);")
+    .replace('camera.aspect=w/h;camera.updateProjectionMatrix();', 'camera.aspect=w/h;camera.zoom=Math.min(1,w/760);camera.updateProjectionMatrix();')
+  const interactions = atlasScripts.slice(3).join('\n;\n')
+    .replace('function unlock(){', 'function unlock(showTour=true){')
+    .replace('if(window.startFreeTour)window.startFreeTour()', 'if(showTour&&window.startFreeTour)window.startFreeTour()')
+    .replace("==='yes'){unlock()}else start()", "==='yes'){unlock(false)}else start()")
+    .replace("function start(){document.body.classList.add('guided');", "function start(){G('guideToggle').hidden=false;document.body.classList.add('guided');")
+    .replace(/btn\.style\.cssText='position:fixed;[^']*';btn\.onclick/, 'btn.onclick')
+    .replace('document.body.appendChild(btn)}', "document.querySelector('.headerActions').appendChild(btn)}")
+  await save('vegetation-atlas/atlas.js', rewrite([globe, interactions].join('\n;\n')))
+  const atlasAssets = rewrite(assignment(atlasScripts[1], 'const ASSETS'))
+  const atlasStyles = rewrite([...atlas.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n'))
+  await save('vegetation-atlas/atlas.css', atlasStyles)
+  let scriptIndex = 0
+  const atlasDocument = rewrite(atlas
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/g, '')
+    .replace('</head>', '<link rel="stylesheet" href="./atlas.css"><link rel="stylesheet" href="./embedded.css"></head>')
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, () => [
+      '<script src="./three.js"></script>',
+      `<script>const ASSETS=${JSON.stringify(atlasAssets)};</script>`,
+    ][scriptIndex++] ?? '')
+    .replace('</body>', '<script src="./atlas.js"></script><script src="./host.js"></script></body>'))
+  await save('vegetation-atlas/index.html', atlasDocument)
+}
+
+const atlas = await readFile(atlasPath, 'utf8')
+const atlasSource = { file: path.basename(atlasPath), sha256: createHash('sha256').update(atlas).digest('hex') }
+if (!tianmuPath) {
+  const manifest = JSON.parse(await readFile(path.join(output, 'sources.json'), 'utf8'))
+  await extractImages(atlas)
+  await importAtlas(atlas)
+  manifest.sources[0] = atlasSource
+  const imagesByPath = new Map(manifest.images.map(image => [image.path, image]))
+  for (const image of imageMetadata) imagesByPath.set(image.path, image)
+  manifest.images = [...imagesByPath.values()]
+  await save('sources.json', JSON.stringify(manifest, null, 2) + '\n')
+  process.exit(0)
+}
+
+const tianmu = await readFile(tianmuPath, 'utf8')
 
 const tianmuScripts = scripts(tianmu)
 if (tianmuScripts.length !== 13) throw new Error(`Unexpected Tianmu script structure: ${tianmuScripts.length} scripts, expected 13`)
@@ -251,25 +297,7 @@ await save('tianmu/data.json', JSON.stringify(data))
 await save('tianmu/diagrams.json', JSON.stringify(diagrams))
 await save('tianmu/assets.json', JSON.stringify(assets))
 
-const atlasScripts = scripts(atlas)
-if (atlasScripts.length !== 3) throw new Error('Unexpected atlas script structure')
-await save('vegetation-atlas/three.js', atlasScripts[0])
-await save('vegetation-atlas/atlas.js', atlasScripts[2]
-  .replace("$('probe').hidden=m==='nature';", "$('probe').hidden=!['temp','rain'].includes(m);")
-  .replace('camera.aspect=w/h;camera.updateProjectionMatrix();', 'camera.aspect=w/h;camera.zoom=Math.min(1,w/760);camera.updateProjectionMatrix();'))
-const atlasAssets = rewrite(assignment(atlasScripts[1], 'const ASSETS'))
-const atlasStyles = [...atlas.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n')
-await save('vegetation-atlas/atlas.css', atlasStyles)
-let scriptIndex = 0
-const atlasDocument = atlas
-  .replace(/<style[^>]*>[\s\S]*?<\/style>/g, '')
-  .replace('</head>', '<link rel="stylesheet" href="./atlas.css"><link rel="stylesheet" href="./embedded.css"></head>')
-  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, () => [
-    '<script src="./three.js"></script>',
-    `<script>const ASSETS=${JSON.stringify(atlasAssets)};</script>`,
-    '<script src="./atlas.js"></script><script src="./host.js"></script>',
-  ][scriptIndex++])
-await save('vegetation-atlas/index.html', atlasDocument)
+await importAtlas(atlas)
 
 const styles = [...tianmu.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1])
 if (styles[0].trim() !== 'html,body{margin:0;padding:0}') throw new Error('Unexpected leading Tianmu style block')
@@ -347,7 +375,7 @@ const landmarkManifest = landmarkPhotos.map(photo => {
 const manifest = {
   imported_on: '2026-11-05',
   sources: [
-    { file: path.basename(atlasPath), sha256: createHash('sha256').update(atlas).digest('hex') },
+    atlasSource,
     { file: path.basename(tianmuPath), sha256: createHash('sha256').update(tianmu).digest('hex') },
   ],
   tianmu_version: data.version,

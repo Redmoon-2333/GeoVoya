@@ -4,6 +4,7 @@ button { border-radius: 6px; }
 .top { top: 14px; left: 16px; right: 16px; }
 .top > div:first-child, .leftStatement, .leftBottom, .notes { display: none; }
 .headerActions { width: 100%; justify-content: flex-start; gap: 6px; }
+.headerActions { max-width: none; }
 .headerActions button { font-size: 12px; }
 .headerActions button.active { color: #09241e; background: #b2edca; border-color: #b2edca; }
 .side { top: 76px; right: 16px; bottom: 150px; width: 248px; padding: 14px; border-radius: 8px; }
@@ -19,7 +20,16 @@ button { border-radius: 6px; }
 .sources { left: 16px; right: 16px; bottom: 5px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .legend { left: 16px; bottom: 118px; padding: 9px; }
 .popup { left: 16px; bottom: 220px; width: min(330px, calc(100% - 32px)); }
-#referencePanel { left: 16px; bottom: 110px; width: min(500px, calc(100% - 32px)); }
+#referencePanel {
+  top: 66px !important;
+  bottom: 108px !important;
+  height: auto !important;
+  width: min(360px, calc(100% - 32px)) !important;
+  overflow-y: auto !important;
+}
+#referencePanel #ecoLegendDock { flex: 0 0 auto; max-height: 140px; }
+#learningGuide { padding: 14px 16px; }
+#learningGuide .guidePanel { max-height: calc(100% - 8px); }
 .error { top: 65px; max-width: calc(100% - 30px); }
 #biomeMenu { display: none; }
 @media (max-width: 700px) {
@@ -42,6 +52,13 @@ button { border-radius: 6px; }
   .popup { left: 10px; bottom: 214px; width: calc(100% - 20px); padding: 10px; }
   .popup p { font-size: 11px; }
   .popup { top: 110px; bottom: auto; }
-  #referencePanel { left: 10px; bottom: 125px; width: calc(100% - 20px); max-height: 65%; }
+  #referencePanel { top: 98px !important; }
+  #learningGuide { padding: 10px 10px 18px; justify-content: center; }
+  #learningGuide .guidePanel { max-height: 58vh; }
+  body.guided #guideStepBadge { display: none; }
   .sources { display: block; left: 10px; right: 10px; }
+}
+@media (max-width: 370px) {
+  .side, .popup { top: 132px; }
+  #referencePanel { top: 132px !important; }
 }

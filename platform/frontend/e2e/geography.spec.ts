@@ -11,13 +11,30 @@ async function openLesson(page: Page, id = 'CL01') {
   await expect(page.locator('.tianmu-lesson')).toHaveAttribute('aria-busy', 'false')
 }
 
-async function openAtlas(page: Page) {
+async function openAtlas(page: Page, resumeFreeExploration = true) {
+  if (resumeFreeExploration) {
+    await page.addInitScript(() => sessionStorage.setItem('earthStudyUnlocked', 'yes'))
+  }
   await page.goto('/geography/atlas?demo=1')
   await expect(page.locator('.atlas-loading')).toHaveCount(0)
   const atlas = page.frameLocator('.atlas-frame')
   await expect(atlas.locator('#boot')).toHaveClass('hidden')
   await expect(atlas.locator('#stage canvas')).toBeVisible()
+  if (resumeFreeExploration) {
+    await expect(atlas.locator('#replayLearning')).toBeVisible()
+    if (await atlas.locator('#closeRef').isVisible()) await atlas.locator('#closeRef').click()
+  }
   return atlas
+}
+
+async function disableWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, options) {
+      if (type === 'webgl' || type === 'webgl2') return null
+      return Reflect.apply(context, this, [type, options])
+    } as typeof context
+  })
 }
 
 test('all 26 mountain lessons render charts and local media through the course navigation', async ({ page }, info) => {
@@ -139,6 +156,45 @@ test('mountain diagrams and mobile controls fit at narrow and tablet widths', as
   }
 })
 
+test('atlas guides learners through the 15 steps before unlocking free exploration', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await disableWebGL(page)
+  await page.route('https://services.arcgis.com/**', route => route.abort())
+  const atlas = await openAtlas(page, false)
+  const next = atlas.locator('#guideNext')
+  const choices = atlas.locator('.guideOption')
+  const answers = [1, 1, 0, 1]
+  await expect(atlas.locator('#guideTitle')).toHaveText('从西天目山出发')
+  await expect(atlas.locator('#toggleGrid')).not.toBeVisible()
+  for (let step = 1; step <= 15; step++) {
+    await expect(atlas.locator('#guideNumber')).toContainText(`${String(step).padStart(2, '0')} / 15`)
+    if (await choices.count()) {
+      await expect(next).toBeDisabled()
+      await choices.nth(answers.shift()!).click()
+      await expect(next).toBeEnabled()
+    }
+    await next.click()
+  }
+  expect(answers).toHaveLength(0)
+  await atlas.locator('#tourSkip').click()
+  await atlas.locator('#knowledgeOpen').click()
+  await expect(atlas.locator('#knowledgeDialog')).toBeVisible()
+  await atlas.locator('#kbClose').click()
+  await atlas.locator('#referenceBtn').click()
+  await expect(atlas.locator('#ecoState')).toContainText('未能读取真实GIS')
+  await atlas.locator('#ecoExpand').click()
+  await expect(atlas.locator('#mapLightbox')).toBeVisible()
+  await expect(atlas.locator('#ecoFullLegendSlot #ecoLegend button')).toHaveCount(14)
+  await atlas.locator('#mapLightClose').click()
+  await expect(atlas.locator('#mapLightbox')).toBeHidden()
+  await atlas.locator('#referenceBtn').click()
+  await atlas.locator('#replayLearning').click()
+  await expect(atlas.locator('#guideTitle')).toHaveText('从西天目山出发')
+  await expect(atlas.locator('#guideToggle')).toBeVisible()
+  expect(errors).toEqual([])
+})
+
 test('atlas paints a textured globe, responds to drag, modes and biome selection', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -186,13 +242,7 @@ test('atlas paints a textured globe, responds to drag, modes and biome selection
 })
 
 test('atlas remains interactive without WebGL or optional online references', async ({ page }, info) => {
-  await page.addInitScript(() => {
-    const context = HTMLCanvasElement.prototype.getContext
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, options) {
-      if (type === 'webgl' || type === 'webgl2') return null
-      return Reflect.apply(context, this, [type, options])
-    } as typeof context
-  })
+  await disableWebGL(page)
   await page.route(/^https:\/\//, route => route.abort())
   const atlas = await openAtlas(page)
   await expect(atlas.locator('#errorBar')).toContainText('二维纹理球面')
