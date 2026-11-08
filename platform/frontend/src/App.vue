@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  ArrowRight, BookOpenCheck, Check, CheckCircle2, ChevronRight, House, Leaf, Menu, Mountain,
+  ArrowRight, BookOpenCheck, Check, CheckCircle2, House, Leaf, Menu, Mountain,
   PanelLeftClose, RotateCw, X,
 } from 'lucide-vue-next'
 import { useFieldworkStore } from './stores/fieldwork'
@@ -47,9 +47,34 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
         <Menu :size="21" />
       </button>
       <RouterLink to="/" class="brand" aria-label="天目寻境，课程入口">
-        <span class="brand-mark"><Mountain :size="37" :stroke-width="1.6" /><Leaf :size="17" class="brand-leaf" /></span>
+        <span class="brand-mark"><Mountain :size="37" :stroke-width="1.6" /></span>
         <span><strong>天目<span class="brand-dot">·</span>寻境</strong><small>西天目山自然地理研学</small></span>
       </RouterLink>
+    </div>
+    <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false" />
+    <div v-if="!store.loading && !store.error" id="study-navigation" ref="sidebar" class="study-sidebar" :class="{ open: sidebarOpen }" :role="sidebarOpen ? 'dialog' : undefined" :aria-modal="sidebarOpen || undefined" aria-label="研学导航">
+      <div class="sidebar-heading"><span>研学路线</span><button class="icon-button mobile-menu" aria-label="收起研学导航" @click="sidebarOpen = false"><PanelLeftClose :size="18" /></button></div>
+      <RouterLink to="/" class="sidebar-home" aria-label="首页" title="首页" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="18" /><span>首页</span></RouterLink>
+      <nav class="journey-nav" aria-label="研学流程">
+        <RouterLink v-for="item in modules" :key="item.id" :to="item.target"
+          :class="{ active: item.matches(route.path), complete: item.done, recommended: next?.id === item.id }"
+          :aria-current="item.matches(route.path) ? 'step' : undefined"
+          @click="sidebarOpen = false">
+          <span class="journey-number"><Check v-if="item.done" :size="15" /><template v-else>{{ item.number }}</template></span>
+          <span class="journey-link-copy"><strong>{{ item.title }}</strong><small>{{ item.stateLabel }}</small></span>
+        </RouterLink>
+      </nav>
+      <div class="journey-progress">
+        <div><span>基础任务</span><strong>{{ completed }}<small> / {{ studyModules.length }}</small></strong></div>
+        <progress :value="completed" :max="studyModules.length" aria-label="已完成的基础学习任务" />
+      </div>
+      <RouterLink v-if="next" :to="next.target" class="sidebar-next" @click="sidebarOpen = false">
+        <span>建议继续</span><strong>{{ next.title }}<ArrowRight :size="16" /></strong>
+      </RouterLink>
+      <div class="sidebar-tools">
+        <RouterLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-current="route.path === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="17" />{{ tool.title }}</RouterLink>
+        <button type="button" class="sidebar-tour" @click="sidebarOpen = false; start()"><BookOpenCheck :size="17" />新手引导</button>
+      </div>
     </div>
   </header>
 
@@ -58,40 +83,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     <Mountain :size="40" /><h1>暂时无法打开档案</h1><p>{{ store.error }}</p>
     <button class="button primary" @click="store.initialize()"><RotateCw :size="16" />重新连接</button>
   </div>
-  <div v-else class="app-layout">
-    <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false" />
-    <aside id="study-navigation" ref="sidebar" class="study-sidebar" :class="{ open: sidebarOpen }" :role="sidebarOpen ? 'dialog' : undefined" :aria-modal="sidebarOpen || undefined" aria-label="研学导航">
-      <div class="sidebar-heading"><span>研学路线</span><button class="icon-button mobile-menu" aria-label="收起研学导航" @click="sidebarOpen = false"><PanelLeftClose :size="18" /></button></div>
-      <RouterLink to="/" class="sidebar-home" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="17" />首页<ChevronRight :size="14" class="journey-arrow" /></RouterLink>
-      <nav class="journey-nav" aria-label="研学流程">
-        <RouterLink v-for="item in modules" :key="item.id" :to="item.target"
-          :class="{ active: item.matches(route.path), complete: item.done, recommended: next?.id === item.id }"
-          :aria-current="item.matches(route.path) ? 'step' : undefined"
-          @click="sidebarOpen = false">
-          <span class="journey-number"><Check v-if="item.done" :size="15" /><template v-else>{{ item.number }}</template></span>
-          <span class="journey-link-copy"><strong>{{ item.title }}</strong><small>{{ item.stateLabel }}</small></span><ChevronRight :size="14" class="journey-arrow" />
-        </RouterLink>
-      </nav>
-      <div class="journey-progress">
-        <div><span>基础任务</span><strong>{{ completed }}<small> / {{ studyModules.length }}</small></strong></div>
-        <progress :value="completed" :max="studyModules.length" aria-label="已完成的基础学习任务" />
-        <p>按已保存的学习产出更新</p>
-      </div>
-      <RouterLink v-if="next" :to="next.target" class="sidebar-next" @click="sidebarOpen = false">
-        <span>建议继续</span><strong>{{ next.title }}<ArrowRight :size="16" /></strong>
-      </RouterLink>
-      <div class="sidebar-tools">
-        <span class="tiny-label">工具</span>
-        <RouterLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-current="route.path === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="17" />{{ tool.title }}<ChevronRight :size="14" /></RouterLink>
-        <button type="button" class="sidebar-tour" @click="sidebarOpen = false; start()"><BookOpenCheck :size="17" />新手引导<ChevronRight :size="14" /></button>
-      </div>
-    </aside>
-
-    <main id="main-content" class="main-content" :inert="sidebarOpen">
-      <RouterView />
-      <footer class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
-    </main>
-  </div>
+  <main v-else id="main-content" class="main-content" :inert="sidebarOpen">
+    <RouterView />
+    <footer class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
+  </main>
   <div :inert="sidebarOpen"><GuidePanel /></div>
   <OnboardingTour />
   <Transition name="toast">

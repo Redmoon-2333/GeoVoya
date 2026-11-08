@@ -38,6 +38,7 @@ async function save() {
     <RouterLink v-if="completed < 5" :to="currentTask.target" class="button secondary">{{ currentTask.title }}<ArrowRight :size="16" /></RouterLink>
   </section>
 
+  <div class="review-desk">
   <section class="section-band reflection-section">
     <form @submit.prevent="save">
       <div class="section-heading"><div class="section-title"><NotebookPen :size="21" /><h2>我的学习反思</h2></div><span v-if="dirty" class="status-tag amber">未保存</span></div>
@@ -59,6 +60,7 @@ async function save() {
     </div>
   </section>
 
+  </div>
   <section v-if="lessonNotes.length" class="section-band lesson-recap">
     <div class="section-heading"><h2>地带性课程笔记</h2><RouterLink to="/archive" class="text-link">全部课程记录<ArrowRight :size="16" /></RouterLink></div>
     <RouterLink v-for="note in lessonNotes" :key="note.id" :to="`/geography/tianmu?page=${note.id}`" class="note-row"><NotebookPen :size="19" /><div><h3>{{ note.title }}</h3><p>{{ note.text }}</p></div><ArrowRight :size="16" /></RouterLink>

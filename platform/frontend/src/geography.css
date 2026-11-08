@@ -1,7 +1,7 @@
-.module-subnav { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
-.module-subnav > a { display: flex; gap: 8px; align-items: center; padding: 10px 13px; border-bottom: 3px solid transparent; font-weight: 600; font-size: 13px; color: var(--muted); }
-.module-subnav > a:hover { background: var(--paper); }
-.module-subnav > a[aria-current="page"] { background: var(--pale); color: var(--deep); border-color: var(--green); }
+.module-subnav { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 16px; }
+.module-subnav > a { display: flex; gap: 8px; align-items: center; padding: 10px 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); font-weight: 600; font-size: 13px; color: var(--muted); }
+.module-subnav > a:hover { background: var(--pale); }
+.module-subnav > a[aria-current="page"] { background: var(--pale); color: var(--accent); border-color: var(--accent); }
 .module-subnav > a:focus-visible { outline-offset: -3px; }
 .lesson-status { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 180px; color: var(--muted); }
 .tianmu-lesson { min-width: 0; scroll-margin-top: 86px; }
@@ -34,7 +34,7 @@
 .geography-entry a > div { flex: 1; min-width: 0; }
 .geography-entry h2 { font-size: 17px; }
 .geography-entry p { color: var(--muted); font-size: 12px; margin-top: 5px; }
-.geography-entry svg { color: var(--green); }
+.geography-entry svg { color: var(--accent); }
 .geography-records .inline-empty { flex-wrap: wrap; }
 .geography-records .inline-empty .text-link { margin-left: auto; }
 @media (max-width: 1150px) {

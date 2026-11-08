@@ -31,50 +31,51 @@ const stats = computed(() => [
 
 <template>
   <section class="overview-banner" aria-labelledby="overview-title">
-    <div class="overview-banner-content">
-      <span class="overview-location"><Compass :size="16" />西天目山自然地理考察</span>
-      <h1 id="overview-title"><span>走进森林，</span><wbr />寻找证据</h1>
-      <p>柳杉衰退、群落变化与自然环境之间，有怎样值得追问的联系？</p>
+    <div class="station-intro">
+      <div class="station-question">
+        <span class="station-location"><Compass :size="17" />西天目山自然地理考察</span>
+        <h1 id="overview-title">森林为什么变了？</h1>
+        <p>从柳杉衰退和群落变化出发，到天目山的影像和资料里找证据。</p>
+      </div>
+      <figure class="station-view">
+        <div class="station-view-image"><img src="/media/forest-floor.webp" alt="团队拍摄的天目山林下植被、树干与地表" /></div>
+        <figcaption><span>林下与地表</span><span>团队实拍 · 普通照片</span></figcaption>
+      </figure>
     </div>
-    <figure class="overview-photo">
-      <img src="/media/forest-floor.webp" alt="团队拍摄的天目山林下植被、树干与地表" />
-      <figcaption class="photo-credit">团队实拍 · 普通照片</figcaption>
-    </figure>
-  </section>
-
-  <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
-    <div>
-      <h2 id="welcome-title">第一次来？三步熟悉研学路线和工具</h2>
+    <div class="station-brief">
+      <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
+        <h2 id="welcome-title">第一次来？三步熟悉研学路线和工具</h2>
+        <div class="welcome-actions">
+          <button class="button secondary compact" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
+          <button class="text-link" @click="skip()">直接开始</button>
+        </div>
+      </section>
+      <section id="current-task" class="current-task" aria-labelledby="current-task-title">
+        <div class="current-task-copy">
+          <span class="current-task-label">当前任务</span>
+          <h2 id="current-task-title"><span v-if="!allComplete" class="step-number">{{ currentTask.number }}</span>{{ !allComplete ? ' ' : '' }}{{ allComplete ? '五个基础任务都已完成' : currentTask.title }}</h2>
+          <p>{{ allComplete ? '回看自己的记录、证据与判断变化。' : currentTask.task }}</p>
+        </div>
+        <span class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</span>
+        <RouterLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">
+          {{ taskAction }}<ArrowRight :size="19" />
+        </RouterLink>
+      </section>
     </div>
-    <div class="welcome-actions">
-      <button class="button secondary compact" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
-      <button class="text-link" @click="skip()">直接开始<ArrowRight :size="15" /></button>
-    </div>
-  </section>
-
-  <section id="current-task" class="current-task" aria-labelledby="current-task-title">
-    <div class="current-task-copy">
-      <h2 id="current-task-title"><span v-if="!allComplete" class="step-number">{{ currentTask.number }}</span>{{ !allComplete ? ' ' : '' }}{{ allComplete ? '五个基础任务都已完成' : currentTask.title }}</h2>
-      <p>{{ allComplete ? '回看自己的记录、证据与判断变化。' : currentTask.task }}</p>
-      <span class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</span>
-    </div>
-    <RouterLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">
-      <Compass :size="17" />{{ taskAction }}<ArrowRight :size="17" />
-    </RouterLink>
   </section>
 
   <section class="section-band study-route" aria-labelledby="study-route-title">
     <div class="section-heading">
-      <div><h2 id="study-route-title">从观察到解释</h2></div>
+      <h2 id="study-route-title">研学路线</h2>
       <span class="muted small">基础任务完成 {{ completed }} / {{ studyModules.length }}</span>
     </div>
     <ol id="study-route" class="route-list" role="list">
       <li v-for="item in modules" :key="item.id">
         <RouterLink :to="item.target" class="module-card" :class="{ done: item.done, recommended: !allComplete && currentTask.id === item.id }">
           <span class="route-number">{{ item.number }}</span>
-          <h3><component :is="item.icon" :size="20" />{{ item.title }}</h3>
+          <span class="route-status"><span class="status-tag" :class="{ green: item.done }">{{ item.stateLabel }}</span></span>
+          <h3>{{ item.title }}</h3>
           <div class="route-task"><p>{{ item.task }}</p><small>{{ item.output }}</small></div>
-          <span class="route-status"><span class="status-tag" :class="{ green: item.done }">{{ item.stateLabel }}</span><ArrowRight :size="17" /></span>
         </RouterLink>
       </li>
     </ol>
