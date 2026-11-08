@@ -9,7 +9,7 @@ const results = computed(() => knowledge.filter(item => (category.value === '全
 function toggle(id: string) { saved.value = saved.value.includes(id) ? saved.value.filter(x => x !== id) : [...saved.value, id] }
 </script>
 <template>
-  <div class="page-heading"><div><span class="eyebrow">TOOL · COURSE REFERENCE LIBRARY</span><h1>课程资料库</h1></div><RouterLink to="/explore" class="button secondary">回到考察<ArrowRight :size="16"/></RouterLink></div>
+  <div class="page-heading"><div><h1>课程资料库</h1></div><RouterLink to="/explore" class="button secondary">回到考察<ArrowRight :size="16"/></RouterLink></div>
   <section class="geography-entry" aria-label="交互资料"><RouterLink to="/geography/tianmu"><Mountain :size="24"/><div><h2>西天目山 · 垂直地带性</h2><p>比较气候、土壤和植被，寻找山地分异的依据。</p></div><ArrowRight :size="17"/></RouterLink><RouterLink to="/geography/atlas"><Globe2 :size="24"/><div><h2>星球植被图鉴</h2><p>走向全球，比较纬度与干湿度地带性。</p></div><ArrowRight :size="17"/></RouterLink></section>
   <div class="library-toolbar"><label class="search-field"><Search :size="19"/><input v-model="search" aria-label="检索课程资料" placeholder="搜索海拔、土壤、水热、证据…"/><button v-if="search" class="icon-button" aria-label="清空检索" @click="search = ''"><X :size="16"/></button></label><span class="muted small">{{ results.length }} 份摘要 · {{ saved.length }} 份待读</span></div>
   <div class="filter-chips" role="group" aria-label="资料分类"><button v-for="item in ['全部', '植被', '土壤', '气候', '方法']" :key="item" :aria-pressed="category === item" :class="{ active: category === item }" @click="category = item">{{ item }}</button></div>

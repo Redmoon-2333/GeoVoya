@@ -11,7 +11,7 @@ const filtered = computed(() => store.favorites.filter((item) => store.resource(
 </script>
 
 <template>
-  <div class="page-heading"><div><span class="eyebrow">TOOL · FIELDWORK ARCHIVE</span><h1>科考档案馆</h1></div><RouterLink to="/explore" class="button secondary">继续观察<ArrowRight :size="16" /></RouterLink></div>
+  <div class="page-heading"><div><h1>科考档案馆</h1></div><RouterLink to="/explore" class="button secondary">继续观察<ArrowRight :size="16" /></RouterLink></div>
   <GeographyRecords />
   <section class="section-band"><div class="section-heading"><h2>我的发现收藏</h2><label class="search-field"><Search :size="17" /><input v-model="search" aria-label="搜索收藏" placeholder="搜索资料名称" /></label></div>
     <div v-if="filtered.length" class="resource-grid"><article v-for="item in filtered" :key="item.id" class="resource-card"><RouterLink :to="`/explore?node=${store.resource(item.resource_id).node_id}`" class="resource-image"><img :src="store.resource(item.resource_id).thumbnail" :alt="store.resource(item.resource_id).title" /><span class="media-tag">实景照片</span></RouterLink><div class="resource-content"><span class="status-tag" :class="{ green: store.analyses.some((analysis) => analysis.favorite_id === item.id) }">{{ store.analyses.some((analysis) => analysis.favorite_id === item.id) ? '已有分析' : '等待分析' }}</span><h3>{{ store.resource(item.resource_id).title }}</h3><p class="resource-source">{{ item.source }}</p><div class="resource-actions"><span class="muted small">{{ formatDate(item.created_at) }}</span><RouterLink :to="`/inquiry?tab=workbench&resource=${item.resource_id}`" class="text-link">分析资料<ArrowRight :size="15" /></RouterLink></div></div></article></div>

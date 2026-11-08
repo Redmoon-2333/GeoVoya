@@ -33,7 +33,7 @@ async function save() {
   <div class="page-heading"><div><h1><span class="step-number">05</span> 学习反馈</h1><p>回看记录、证据与判断变化，决定下一步还要查什么。</p></div><a href="/api/v1/report/export" class="button secondary" download><Download :size="16" />导出过程记录</a></div>
 
   <section class="feedback-summary" aria-label="基础任务进度">
-    <div><span class="eyebrow">STUDY ROUTE</span><h2>已完成 <strong>{{ completed }}</strong> / 5 个基础任务</h2><p>这些状态只表示学习产出已保存，不是能力评分。</p></div>
+    <div><h2>已完成 <strong>{{ completed }}</strong> / 5 个基础任务</h2><p>这些状态只表示学习产出已保存，不是能力评分。</p></div>
     <progress :value="completed" max="5" aria-label="已完成的基础学习任务" />
     <RouterLink v-if="completed < 5" :to="currentTask.target" class="button secondary">{{ currentTask.title }}<ArrowRight :size="16" /></RouterLink>
   </section>
@@ -49,7 +49,7 @@ async function save() {
   </section>
 
   <section class="section-band module-progress" aria-labelledby="feedback-route-title">
-    <div class="section-heading"><div><span class="eyebrow">YOUR WORK</span><h2 id="feedback-route-title">五步学习产出</h2></div></div>
+    <div class="section-heading"><div><h2 id="feedback-route-title">五步学习产出</h2></div></div>
     <div class="module-progress-list">
       <RouterLink v-for="item in modules" :key="item.id" :to="item.target" :class="{ done: item.done, recommended: item.id === currentTask.id && completed < 5 }">
         <span class="journey-number"><Check v-if="item.done" :size="15" /><template v-else>{{ item.number }}</template></span>

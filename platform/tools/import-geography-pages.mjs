@@ -120,6 +120,10 @@ async function importAtlas(atlas) {
   let scriptIndex = 0
   const atlasDocument = rewrite(atlas
     .replace(/<style[^>]*>[\s\S]*?<\/style>/g, '')
+    .replace(/<(div|span) class="(?:eyebrow|refEyebrow|guideEyebrow)">[^<]*<\/\1>/g, '')
+    .replace('<span>RESOLVE ECOREGIONS · 2017</span>', '')
+    .replace('<span>WEST TIANMU × THE LIVING EARTH</span>', '')
+    .replace('EXPLORE / FIELD GUIDE ', '功能导览 ')
     .replace('</head>', '<link rel="stylesheet" href="./atlas.css"><link rel="stylesheet" href="./embedded.css"></head>')
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, () => [
       '<script src="./three.js"></script>',
@@ -322,14 +326,33 @@ library = patch(
 library = patch(
   library,
   'd=make({steps:rows.filter(([s])=>find(s))',
-  `if(navigation&&!local){
+  `if(navigation){
  rows.splice(0,2,
   [navigation.sections,'1. 选择资料栏目','通过资料学习顺序，在植被、气候、土壤和成因归纳之间切换。'],
   [navigation.catalog,'2. 打开具体资料','点击“完整目录”，选择你要查看的资料。']);
 }
-d=make({steps:rows.filter(([s])=>find(s))`,
+d=make({steps:rows.filter(([target],index)=>(navigation&&index<2)||find(target))`,
   'guide learners through the visible host navigation',
 )
+library = patch(
+  library,
+  "const local=root.querySelector('.tm-local-lab');const rows=local?",
+  "const local=!navigation&&root.querySelector('.tm-local-lab');const rows=local?",
+  'keep the course tour on its main route on the local environment page',
+)
+library = patch(
+  library,
+  "['.tm-samples,.tm-digital-controls,.tm-lab-controls,.tm-picture-viewer','3. 操作图表与插图','点击海拔或季节突出相应图形；可放大图表、播放动画或调整插图视角。']",
+  "['.tm-samples,.tm-digital-controls,.tm-lab-controls,.tm-picture-viewer,.tm-local-controls','3. 操作图表与插图','按资料类型选择研究样点、调整插图视角，或播放和拖动演示过程。']",
+  'include the local environment controls in the course tour',
+)
+library = patch(
+  library,
+  'data-local-help>操作指引</button>',
+  'data-local-help>场景操作指引</button>',
+  'distinguish the scene guide from the course tour',
+)
+library = patch(library, '<span>READ & THINK</span>', '', 'remove the English reading notes label')
 library = patch(
   library,
   "root.addEventListener('click',ev=>{if(d?.isActive()",

@@ -40,7 +40,7 @@ summary { cursor: pointer; }
 .small { font-size: 12px; }
 .muted { color: var(--muted); }
 .full { width: 100%; }
-.eyebrow, .tiny-label { display: block; color: #67766d; font-size: 10px; line-height: 1.5; font-weight: 600; margin-bottom: 6px; }
+.tiny-label { display: block; color: #67766d; font-size: 10px; line-height: 1.5; font-weight: 600; margin-bottom: 6px; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 41px; padding: 9px 16px; border: 1px solid transparent; border-radius: 5px; font-weight: 550; font-size: 13px; line-height: 1.5; transition: background .15s; text-align: center; }
 .button.primary { color: #fff; background: var(--green); border-color: var(--green); }
 .button.primary:hover:not(:disabled) { background: #124633; color: #fff; }
@@ -444,12 +444,10 @@ progress::-webkit-progress-value { background: #4f8c68; border-radius: 2px; }
 .module-tools a > svg:last-child { color: #a5b7a9; }
 .welcome-strip { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 13px 0; border-bottom: 1px solid var(--line); }
 .welcome-strip h2 { font-size: 14px; }
-.welcome-strip .eyebrow { margin-bottom: 2px; }
 .welcome-actions { display: flex; align-items: center; gap: 13px; }
 .welcome-actions .text-link { white-space: nowrap; }
 .current-task { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 86px; }
 .current-task-copy { min-width: 0; }
-.current-task-copy .eyebrow { margin-bottom: 3px; }
 .current-task h2 { font-size: 20px; }
 .current-task p { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .current-task-output { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; color: #456f57; font-size: 11px; }
@@ -583,7 +581,6 @@ progress::-webkit-progress-value { background: #4f8c68; border-radius: 2px; }
   .page-heading p { font-size: 11px; }
   .page-heading > .button { padding: 8px 10px; min-height: 34px; font-size: 12px; margin-top: 14px; flex-shrink: 0; gap: 5px; }
   .page-heading > .status-tag { margin-top: 14px; font-size: 9px; }
-  .eyebrow { font-size: 9px; }
   .overview-banner { min-height: 215px; }
   .overview-banner-content { padding: 19px; }
   .overview-banner h1 { font-size: 24px; max-width: 250px; line-height: 1.5; }

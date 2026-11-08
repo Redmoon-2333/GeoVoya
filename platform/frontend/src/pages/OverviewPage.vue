@@ -42,7 +42,6 @@ const stats = computed(() => [
 
   <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
     <div>
-      <span class="eyebrow">FIRST VISIT</span>
       <h2 id="welcome-title">第一次来？三步熟悉研学路线和工具</h2>
     </div>
     <div class="welcome-actions">
@@ -64,7 +63,7 @@ const stats = computed(() => [
 
   <section class="section-band study-route" aria-labelledby="study-route-title">
     <div class="section-heading">
-      <div><span class="eyebrow">STUDY ROUTE</span><h2 id="study-route-title">从观察到解释</h2></div>
+      <div><h2 id="study-route-title">从观察到解释</h2></div>
       <span class="muted small">基础任务完成 {{ completed }} / {{ studyModules.length }}</span>
     </div>
     <div id="study-route" class="module-grid">
@@ -80,7 +79,7 @@ const stats = computed(() => [
   </section>
 
   <section v-if="availableVideos.length" class="section-band intro-videos">
-    <div class="section-heading"><div><span class="eyebrow">FIELD STUDY</span><h2>考察导览</h2></div></div>
+    <div class="section-heading"><div><h2>考察导览</h2></div></div>
     <div class="intro-video-grid"><IntroVideo v-for="video in availableVideos" :key="video.id" :video="video" /></div>
   </section>
 
@@ -88,7 +87,7 @@ const stats = computed(() => [
     <RouterLink v-for="tool in studyTools" :key="tool.path" :to="tool.path"><component :is="tool.icon" :size="19" /><span>{{ tool.title }}</span><ArrowRight :size="16" /></RouterLink>
   </nav>
 
-  <div class="overview-title"><div><span class="eyebrow">MY FIELD NOTES</span><h2>我的研学记录</h2></div><span class="muted small">个人试学 · 本机保存</span></div>
+  <div class="overview-title"><div><h2>我的研学记录</h2></div><span class="muted small">个人试学 · 本机保存</span></div>
   <div class="stats-row">
     <RouterLink v-for="stat in stats" :key="stat.title" :to="stat.href" class="stat-item"><span class="stat-icon"><component :is="stat.icon" :size="22" /></span><div><strong>{{ stat.value }}<small> 条</small></strong><span>{{ stat.title }}</span></div><ArrowRight :size="17" /></RouterLink>
   </div>

@@ -144,6 +144,23 @@ test('the complete directory opens a specific resource and chart focus can resto
   await expect(page).toHaveURL(/page=VE03/)
 })
 
+test('the local environment page keeps the full course guide and its separate scene guide', async ({ page }) => {
+  await openLesson(page, 'CL05')
+  const tour = page.locator('.tm-driver-popover')
+  await page.getByRole('button', { name: '课程操作指引', exact: true }).click()
+  await expect(tour.locator('.driver-popover-title')).toHaveText('1. 选择资料栏目')
+  await expect(page.locator('.lesson-navigation nav')).toHaveClass(/driver-active-element/)
+  await tour.getByRole('button', { name: '下一步 →' }).click()
+  await expect(tour.locator('.driver-popover-title')).toHaveText('2. 打开具体资料')
+  await expect(page.getByRole('button', { name: '完整目录', exact: true })).toHaveClass(/driver-active-element/)
+  await tour.getByRole('button', { name: '下一步 →' }).click()
+  await expect(page.locator('.tm-local-controls')).toHaveClass(/driver-active-element/)
+  await page.keyboard.press('Escape')
+  await expect(tour).toHaveCount(0)
+  await page.getByRole('button', { name: '场景操作指引', exact: true }).click()
+  await expect(page.getByRole('region', { name: '局地环境操作引导' })).toContainText('第一步：选择观察场景')
+})
+
 test('mountain diagrams and mobile controls fit at narrow and tablet widths', async ({ page }, info) => {
   const widths = info.project.name.startsWith('mobile') ? [390, 320] : [1440, 768]
   for (const width of widths) {
