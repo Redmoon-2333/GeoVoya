@@ -15,6 +15,8 @@ button { border-radius: 6px; }
 .focus { grid-template-columns: 62px 1fr; }
 .focus canvas { width: 62px; height: 62px; }
 .dock { bottom: 28px; width: calc(100% - 32px); max-width: 850px; border-radius: 8px; padding: 10px; }
+/* The tour highlight uses relative positioning for ordinary controls. */
+.dock.tourFocus { position: absolute; }
 .dockSub { display: none; }
 .modes button { min-height: 38px; padding: 7px; }
 .sources { left: 16px; right: 16px; bottom: 5px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -190,7 +190,13 @@ test('atlas guides learners through the 15 steps before unlocking free explorati
     await next.click()
   }
   expect(answers).toHaveLength(0)
+  const dock = atlas.locator('.dock')
+  await expect(atlas.locator('#tourCount')).toHaveText('01 / 06')
+  await expect(dock).toHaveClass(/tourFocus/)
+  const highlightedDock = await dock.evaluate(element => element.getBoundingClientRect().toJSON())
   await atlas.locator('#tourSkip').click()
+  await expect(dock).not.toHaveClass(/tourFocus/)
+  expect(await dock.evaluate(element => element.getBoundingClientRect().toJSON())).toEqual(highlightedDock)
   await atlas.locator('#knowledgeOpen').click()
   await expect(atlas.locator('#knowledgeDialog')).toBeVisible()
   await atlas.locator('#kbClose').click()
