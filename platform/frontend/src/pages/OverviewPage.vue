@@ -30,14 +30,16 @@ const stats = computed(() => [
 </script>
 
 <template>
-  <section class="overview-banner">
-    <img :src="'/media/forest-floor.webp'" alt="团队拍摄的天目山林下植被、树干与地表" />
+  <section class="overview-banner" aria-labelledby="overview-title">
     <div class="overview-banner-content">
-      <span class="overline">西天目山 · 自然地理考察</span>
-      <h1>走进森林，寻找证据</h1>
-      <p>柳杉衰退、群落变化与自然环境之间，<br class="desktop-break" />有怎样值得追问的联系？</p>
+      <span class="overview-location"><Compass :size="16" />西天目山自然地理考察</span>
+      <h1 id="overview-title"><span>走进森林，</span><wbr />寻找证据</h1>
+      <p>柳杉衰退、群落变化与自然环境之间，有怎样值得追问的联系？</p>
     </div>
-    <span class="photo-credit">团队实拍 · 普通照片</span>
+    <figure class="overview-photo">
+      <img src="/media/forest-floor.webp" alt="团队拍摄的天目山林下植被、树干与地表" />
+      <figcaption class="photo-credit">团队实拍 · 普通照片</figcaption>
+    </figure>
   </section>
 
   <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
@@ -66,16 +68,16 @@ const stats = computed(() => [
       <div><h2 id="study-route-title">从观察到解释</h2></div>
       <span class="muted small">基础任务完成 {{ completed }} / {{ studyModules.length }}</span>
     </div>
-    <div id="study-route" class="module-grid">
-      <RouterLink v-for="item in modules" :key="item.id" :to="item.target" class="module-card"
-        :class="{ done: item.done, recommended: !allComplete && currentTask.id === item.id }">
-        <component :is="item.icon" :size="21" />
-        <h3><span class="step-number">{{ item.number }}</span> {{ item.title }}</h3>
-        <p>{{ item.task }}</p>
-        <span class="module-output">{{ item.output }}</span>
-        <span class="module-footer"><span class="status-tag" :class="{ green: item.done }">{{ item.stateLabel }}</span><span class="text-link">查看<ArrowRight :size="15" /></span></span>
-      </RouterLink>
-    </div>
+    <ol id="study-route" class="route-list" role="list">
+      <li v-for="item in modules" :key="item.id">
+        <RouterLink :to="item.target" class="module-card" :class="{ done: item.done, recommended: !allComplete && currentTask.id === item.id }">
+          <span class="route-number">{{ item.number }}</span>
+          <h3><component :is="item.icon" :size="20" />{{ item.title }}</h3>
+          <div class="route-task"><p>{{ item.task }}</p><small>{{ item.output }}</small></div>
+          <span class="route-status"><span class="status-tag" :class="{ green: item.done }">{{ item.stateLabel }}</span><ArrowRight :size="17" /></span>
+        </RouterLink>
+      </li>
+    </ol>
   </section>
 
   <section v-if="availableVideos.length" class="section-band intro-videos">

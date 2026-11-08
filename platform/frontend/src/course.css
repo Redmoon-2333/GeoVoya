@@ -1,4 +1,3 @@
-/* Functional additions inherit the main branch design tokens. */
 .method-answer .method-option input[type="radio"], .method-answer .method-option input[type="checkbox"] { display: inline-block; width: 17px; height: 17px; min-width: 17px; padding: 0; margin: 3px 0 0; flex: 0 0 17px; accent-color: var(--green); }
 .method-option > span { min-width: 0; flex: 1; }
 .learning-entry { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin: 24px 0; padding: 21px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -12,7 +11,9 @@
 .method-task-list > summary { font-size: 13px; color: var(--green); padding: 7px 0 15px; font-weight: 600; }
 .method-task-list:not([open]) + .method-reminder { margin-top: 0; padding-top: 0; border-top: 0; font-size: 11px; }
 .method-steps button { display: flex; align-items: flex-start; gap: 9px; text-align: left; width: 100%; padding: 12px 8px; border-radius: 5px; font-size: 12px; }.method-steps button span { color: var(--muted); }.method-steps button strong { flex: 1; font-weight: 500; }.method-steps button.active { background: var(--pale); color: var(--green); }.method-steps button:hover { background: var(--pale); }.method-reminder { color: var(--muted); font-size: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
-.method-task { min-width: 0; }.method-task > h2 { font-size: 21px; }.method-prompt { color: #60786a; font-size: 13px; margin: 10px 0 17px; }
+.method-task { min-width: 0; padding: clamp(16px, 2.3vw, 30px); background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--green); border-radius: 4px; }
+.method-task > h2 { font: 700 clamp(21px, 2.1vw, 28px)/1.4 var(--display); }
+.method-prompt { color: var(--muted); font-size: 13px; margin: 10px 0 17px; }
 .method-images { display: grid; grid-template-columns: 1fr; gap: 17px; margin: 17px 0; }.method-images.multiple { grid-template-columns: repeat(3, minmax(0, 1fr)); }.method-images figure { margin: 0; min-width: 0; }.method-image-button { display: block; width: 100%; padding: 0; position: relative; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; background: #fff; }
 .method-images img { width: 100%; height: 320px; object-fit: contain; background: #fff; }.method-images.multiple img { height: 220px; }.method-image-button > span { position: absolute; bottom: 9px; right: 9px; display: flex; align-items: center; gap: 5px; font-size: 12px; color: #fff; background: #234b3fd9; padding: 4px 7px; border-radius: 3px; }.method-images figcaption { display: grid; gap: 5px; padding: 9px 0; font-size: 12px; }.media-kind { display: block; color: #5b7165; font-size: 12px; }.method-images .source-details { font-size: 11px; }.method-images .source-details a { text-decoration: underline; }.method-images .source-line { margin-top: 2px; }
 .course-image-error { min-height: 200px; padding: 24px; display: flex; gap: 15px; justify-content: center; align-items: center; flex-direction: column; color: #795a35; }
@@ -24,11 +25,12 @@
 @media (max-width: 1000px) { .methods-layout { grid-template-columns: 160px minmax(0, 1fr); gap: 20px; }.method-images.multiple { grid-template-columns: 1fr; }.method-images.multiple img { height: 280px; } }
 @media (max-width: 760px) { .methods-layout { grid-template-columns: 1fr; gap: 24px; }.method-steps { border-right: 0; padding-right: 0; padding-bottom: 20px; border-bottom: 1px solid var(--line); }.method-steps > button { font-size: 13px; padding: 11px; }.methods-progress { gap: 12px; }.methods-progress progress { max-width: 150px; }.methods-progress .text-link { margin-left: 0; }.method-images img { height: 300px; }.method-pair { grid-template-columns: 1fr; gap: 6px; }.method-pair select { font-size: 16px; }.method-task > h2 { font-size: 19px; }.method-image-dialog > img { max-height: 65vh; } }
 
-.sidebar-tools { display: grid; gap: 2px; padding-top: 17px; margin-top: auto; border-top: 1px solid var(--line); }
-.sidebar-tools .tiny-label { padding: 0 3px; margin-bottom: 5px; }
-.sidebar-tools a { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #617568; padding: 7px 3px; border-radius: 5px; }
-.sidebar-tools a:hover { background: var(--pale); color: var(--green); }
-.sidebar-tools a svg:last-child { margin-left: auto; }
+.sidebar-tools { display: grid; gap: 2px; padding-top: 15px; margin-top: auto; border-top: 1px solid var(--sidebar-line); }
+.sidebar-tools .tiny-label { padding: 0 10px; color: var(--sidebar-text); font-size: 11px; }
+.sidebar-tools :is(a, .sidebar-tour) { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 4px; color: var(--sidebar-text); font-size: 12px; text-align: left; }
+.sidebar-tools :is(a, .sidebar-tour):hover, .sidebar-tools a[aria-current="page"] { background: var(--sidebar-hover); color: var(--paper); }
+.sidebar-tools a[aria-current="page"] > svg:first-child { color: var(--marker); }
+.sidebar-tools svg:last-child { margin-left: auto; }
 .form-error { padding: 12px 14px; background: #faece7; color: #8c3d2b; border-left: 3px solid #b35f49; margin-top: 18px; font-size: 13px; }
 .observation-prompts { margin: 24px 0; display: grid; gap: 22px; }
 .observation-prompts p { font-size: 13px; color: var(--muted); }
