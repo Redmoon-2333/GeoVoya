@@ -78,7 +78,6 @@ interface TianmuLibrary {
   mount(root: HTMLElement, options: {
     embedded: boolean; hashRouting: boolean; autoTour: boolean; page: string; assetBase: string; profileKey: string
     data: unknown; diagrams: unknown
-    tourNavigation: { sections?: HTMLElement; catalog?: HTMLButtonElement }
     storageAdapter: { load(): GeographyState | null; save(state: GeographyState): void }
     onPageChange(page: { page_id: string; group?: string }): void
   }): TianmuInstance
@@ -115,7 +114,7 @@ export function loadTianmu() {
     ])
     window.TIANMU_OFFLINE_ASSETS = assets
     await loadFile('/lessons/tianmu/study.css', true)
-    await loadFile('/lessons/tianmu/study.js?v=course-tour-2')
+    await loadFile('/lessons/tianmu/study.js?v=course-nav-3')
     if (!window.TianmuStudy) throw new Error('课程没有完成初始化，请重试。')
     return { library: window.TianmuStudy, data, diagrams }
   })().catch(error => { loading = undefined; throw error })

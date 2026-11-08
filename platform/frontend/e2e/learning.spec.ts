@@ -125,7 +125,7 @@ test('resume restores valid questions and lesson pages, preserves old records an
   await visit(page, '/geography/tianmu?page=SO03', info)
   await expect(page.locator('.tianmu-lesson')).toHaveAttribute('aria-busy', 'false')
   await page.getByRole('link', { name: '天目寻境，课程入口', exact: true }).click()
-  await expect(page.locator('#current-task h2')).toHaveText('空间探索')
+  await expect(page.locator('#current-task h2')).toHaveText('02 空间探索')
   await expect(page.locator('#current-task .primary')).toHaveAttribute('href', /page=SO03/)
   await expect(page.locator('.journey-nav a').filter({ hasText: '望闻问切' })).toHaveAttribute('href', new RegExp(`question=${questionId}`))
   await page.reload()

@@ -3,16 +3,12 @@
 .module-subnav > a[aria-current="page"] { color: var(--green); border-color: var(--green); }
 .module-subnav > a.optional:not([aria-current="page"]) { color: #77827b; font-weight: 450; }
 .lesson-status { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 180px; color: var(--muted); }
-.tianmu-lesson { min-width: 0; }
+.tianmu-lesson { min-width: 0; scroll-margin-top: 86px; }
 .tianmu-lesson[data-tianmu-root] { min-height: 0; font-size: 14px; background: transparent; }
 .tianmu-lesson[data-tianmu-root].tm-embedded .tm-wrap { max-width: none; padding: 0; }
-.tianmu-lesson[data-tianmu-root].tm-embedded .tm-section-nav,
-.tianmu-lesson[data-tianmu-root].tm-embedded .tm-subnav,
-.tianmu-lesson[data-tianmu-root].tm-embedded .tm-topic-switch { display: none; }
-.lesson-navigation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin: 20px 0 16px; }
-.lesson-navigation nav { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: 12px; color: #63776a; }
-.lesson-navigation nav a { padding: 6px 3px; border-bottom: 2px solid transparent; }
-.lesson-navigation nav a[aria-current="step"] { color: var(--green); border-color: var(--green); font-weight: 600; }
+.tianmu-lesson[data-tianmu-root].tm-embedded .tm-embedded-tools { display: none; }
+.tianmu-lesson[data-tianmu-root].tm-embedded .tm-section-nav { flex-wrap: wrap; }
+.lesson-navigation { display: flex; justify-content: flex-end; margin: 16px 0 8px; }
 .lesson-tools { display: flex; align-items: center; gap: 5px; }
 .exploration-tasks { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 0 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 .exploration-tasks > strong { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; }

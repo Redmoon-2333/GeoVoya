@@ -14,7 +14,7 @@ const { observationDone, noteDone } = useStudyModules()
       <CheckCircle2 v-if="observationDone" :size="17" /><Circle v-else :size="17" />
       <span>实景观察<small>{{ observationDone ? '已保存' : '待记录' }}</small></span><ArrowRight :size="14" />
     </RouterLink>
-    <RouterLink to="/geography/tianmu?page=VE03">
+    <RouterLink to="/geography/tianmu">
       <CheckCircle2 v-if="noteDone" :size="17" /><Circle v-else :size="17" />
       <span>地带性课程笔记<small>{{ noteDone ? '已保存' : '待记录' }}</small></span><ArrowRight :size="14" />
     </RouterLink>

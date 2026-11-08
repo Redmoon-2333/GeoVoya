@@ -154,7 +154,7 @@ function moduleTarget(id: StudyModule['id'], observationDone: boolean, noteDone:
   if (id === 'explore') {
     if (saved.startsWith('/geography/tianmu')) return saved
     if (!observationDone) return saved.startsWith('/explore') ? saved : `/explore?node=${encodeURIComponent(store.lastNode || '')}`
-    if (!noteDone) return saved.startsWith('/geography/tianmu') ? saved : '/geography/tianmu?page=VE03'
+    if (!noteDone) return '/geography/tianmu'
     return saved || '/explore'
   }
   if (id === 'inquiry') {

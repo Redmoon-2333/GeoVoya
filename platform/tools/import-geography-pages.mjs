@@ -311,33 +311,13 @@ let library = tianmuScripts.slice(1).join('\n;\n')
 library = patch(
   library,
   "function driverTour(root,{key='tianmu-operation-tour-v8'}={})",
-  "function driverTour(root,{key='tianmu-operation-tour-v8',navigation}={})",
-  'accept the host navigation for the course tour',
-)
-library = patch(
-  library,
-  'const find=s=>[...root.querySelectorAll(s)].find(x=>x.getBoundingClientRect().width>0);',
-  `const find=target=>{
- const candidates=typeof target==='string'?root.querySelectorAll(target):[target];
- return [...candidates].find(element=>element?.getBoundingClientRect().width>0);
-};`,
-  'resolve course tour targets outside the embedded root',
-)
-library = patch(
-  library,
-  'd=make({steps:rows.filter(([s])=>find(s))',
-  `if(navigation){
- rows.splice(0,2,
-  [navigation.sections,'1. 选择资料栏目','通过资料学习顺序，在植被、气候、土壤和成因归纳之间切换。'],
-  [navigation.catalog,'2. 打开具体资料','点击“完整目录”，选择你要查看的资料。']);
-}
-d=make({steps:rows.filter(([target],index)=>(navigation&&index<2)||find(target))`,
-  'guide learners through the visible host navigation',
+  "function driverTour(root,{key='tianmu-operation-tour-v8',embedded}={})",
+  'distinguish the embedded course tour from the standalone tour',
 )
 library = patch(
   library,
   "const local=root.querySelector('.tm-local-lab');const rows=local?",
-  "const local=!navigation&&root.querySelector('.tm-local-lab');const rows=local?",
+  "const local=!embedded&&root.querySelector('.tm-local-lab');const rows=local?",
   'keep the course tour on its main route on the local environment page',
 )
 library = patch(
@@ -355,15 +335,21 @@ library = patch(
 library = patch(library, '<span>READ & THINK</span>', '', 'remove the English reading notes label')
 library = patch(
   library,
-  "root.addEventListener('click',ev=>{if(d?.isActive()",
-  "root.ownerDocument.addEventListener('click',ev=>{if(d?.isActive()",
-  'close the tour when a highlighted host control is used',
+  "String(options.profileKey||'local')});requestAnimationFrame(()=>tour?.maybeStart());",
+  "String(options.profileKey||'local'),embedded:options.embedded});requestAnimationFrame(()=>tour?.maybeStart());",
+  'pass the embedding mode to the course tour',
 )
 library = patch(
   library,
-  "String(options.profileKey||'local')});requestAnimationFrame(()=>tour?.maybeStart());",
-  "String(options.profileKey||'local'),navigation:options.tourNavigation});requestAnimationFrame(()=>tour?.maybeStart());",
-  'pass the visible navigation to the course tour',
+  `<button type="button" class="tm-text-button" data-action="sources">参考文献 ↗</button>`,
+  '${options.embedded ? \'\' : \'<button type="button" class="tm-text-button" data-action="sources">参考文献 ↗</button>\'}',
+  'remove the duplicate bibliography button beside chart focus in the embedded lesson',
+)
+library = patch(
+  library,
+  `['[data-action="sources"]','6. 查看参考文献'`,
+  `[embedded?'.tm-bibliography h3':'[data-action="sources"]','6. 查看参考文献'`,
+  'highlight the references at the end of the embedded lesson',
 )
 // Keep original documents local; the lesson keeps citations and chart comparisons but not the reader.
 library = patchPattern(

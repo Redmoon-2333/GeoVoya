@@ -29,7 +29,7 @@ onBeforeUnmount(() => { window.removeEventListener('message', receive); document
 </script>
 
 <template>
-  <div class="page-heading"><div><h1><span class="step-number">02</span> {{ atlas ? '星球植被图鉴' : '垂直地带性探究' }}</h1><p>{{ atlas ? '把森林放回全球，比较纬度与水分条件。' : '先看植被差异，再查气候与土壤资料，最后整理成因。' }}</p></div><RouterLink to="/explore?view=terrain" class="button secondary">回到样带考察<ArrowRight :size="16" /></RouterLink></div>
+  <div class="page-heading"><div><h1><span class="step-number">02</span> {{ atlas ? '星球植被图鉴' : '垂直地带性探究' }}</h1><p>{{ atlas ? '把森林放回全球，比较纬度与水分条件。' : '先查气候与土壤资料，再看植被带谱，最后归纳成因。' }}</p></div><RouterLink to="/explore?view=terrain" class="button secondary">回到样带考察<ArrowRight :size="16" /></RouterLink></div>
   <ModuleSubnav />
   <ExplorationTasks v-if="!atlas" />
   <section v-if="atlas" ref="workspace" class="atlas-workspace" aria-label="全球植被交互场景">
