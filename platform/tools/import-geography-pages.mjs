@@ -342,14 +342,32 @@ library = patch(
 library = patch(
   library,
   `<button type="button" class="tm-text-button" data-action="sources">参考文献 ↗</button>`,
-  '${options.embedded ? \'\' : \'<button type="button" class="tm-text-button" data-action="sources">参考文献 ↗</button>\'}',
-  'remove the duplicate bibliography button beside chart focus in the embedded lesson',
+  '',
+  'remove the duplicate bibliography button beside chart focus',
 )
 library = patch(
   library,
   `['[data-action="sources"]','6. 查看参考文献'`,
-  `[embedded?'.tm-bibliography h3':'[data-action="sources"]','6. 查看参考文献'`,
-  'highlight the references at the end of the embedded lesson',
+  `['.tm-bibliography h3','6. 查看参考文献'`,
+  'highlight the references at the end of the lesson',
+)
+library = patch(
+  library,
+  `['[data-action="sources"]','查看出处与原文','点击“出处与时间”可展开参考文献、资料时间和原文链接。每张图下方也保留了来源。']`,
+  `['.tm-bibliography h3','查看参考文献','在页面末尾查看参考文献。']`,
+  'point the fallback tour to the reference list',
+)
+library = patch(library, "case 'sources':case 'bibliography':", "case 'bibliography':", 'keep the bibliography toolbar action')
+library = patch(
+  library,
+  '${global.TianmuAnnotations.html(bodyHTML(p))}',
+  `\${p.page_id==='EX02'?\`<figure class="tm-figure">
+    <a class="tm-image-button" href="\${esc(url('forest-succession.png'))}" target="_blank" rel="noopener" aria-label="查看群落演替示意图原图">
+      <img src="\${esc(url('forest-succession.png'))}" alt="六幅示意图对照裸地、草本群落、灌丛、先锋林与稳定群落" width="1536" height="1024" loading="lazy">
+    </a>
+    <figcaption class="tm-figure-caption">群落演替示意。演替描述群落随时间发生的变化，海拔梯度反映不同地点之间的差异。</figcaption>
+  </figure>\`:''}\${global.TianmuAnnotations.html(bodyHTML(p))}`,
+  'place the supplied forest succession image before the EX02 reading',
 )
 // Keep original documents local; the lesson keeps citations and chart comparisons but not the reader.
 library = patchPattern(

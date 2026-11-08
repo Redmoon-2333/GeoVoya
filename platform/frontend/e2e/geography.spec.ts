@@ -133,6 +133,15 @@ test('the embedded lesson starts in V11 order and exposes the climate topics and
   await expect(page.locator('.tm-content .tm-picture-viewer').first()).toBeVisible()
   await expect(page.locator('.tm-reading-tools').getByRole('button')).toHaveText('展开图表')
   await expect(page.locator('.tm-bibliography h3')).toHaveText('参考文献')
+  const forestImage = page.locator('.tm-content img[src$="/forest-succession.png"]')
+  await expect(forestImage).toHaveCount(0)
+  await sections.getByRole('button', { name: /成因归纳/ }).click()
+  await page.getByRole('navigation', { name: '成因归纳资料' }).getByRole('button', { name: '森林变化', exact: true }).click()
+  await expect(page).toHaveURL(/page=EX02/)
+  await expect(page.locator('.tm-figure:has(img[src$="/forest-succession.png"]) + .tm-reading-grid')).toBeAttached()
+  await forestImage.scrollIntoViewIfNeeded()
+  await expect.poll(() => forestImage.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1536)
+  await expect(page.locator('.tm-reading-tools').getByRole('button')).toHaveText('展开图表')
 })
 
 test('the complete directory opens a specific resource and chart focus can restore the mountain', async ({ page }) => {

@@ -114,7 +114,7 @@ export function loadTianmu() {
     ])
     window.TIANMU_OFFLINE_ASSETS = assets
     await loadFile('/lessons/tianmu/study.css', true)
-    await loadFile('/lessons/tianmu/study.js?v=course-nav-3')
+    await loadFile('/lessons/tianmu/study.js?v=forest-reading-4')
     if (!window.TianmuStudy) throw new Error('课程没有完成初始化，请重试。')
     return { library: window.TianmuStudy, data, diagrams }
   })().catch(error => { loading = undefined; throw error })
