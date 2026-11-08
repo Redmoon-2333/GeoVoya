@@ -24,7 +24,7 @@ const route = useRoute()
 const messages = ref<{ role: 'guide' | 'student'; text: string; sources?: string[] }[]>([])
 const hint = computed(() => {
   switch (route.path) {
-    case '/': return ['先看课程介绍和西天目山考察导览，再按五个板块依次推进。', '板块顺序只是推荐，随时可以从顶栏或研学路线跳到你需要的环节。']
+    case '/': return ['先看课程介绍和西天目山考察导览，再按五个板块依次推进。', '随时可以从研学路线进入你需要的环节。']
     case '/methods': return ['望闻问切的入门题可以帮助你练习区分事实与解释。', '先自己观察选项，再点开知识卡核对依据；答对后可以进入案例和下一步考察。']
     case '/library': return ['按植被、土壤、气候或方法筛选，找到与当前问题直接相关的摘要。', '把资料加入待读，再回到专题探究里说明它和你的问题有什么关系。']
     case '/explore': return ['先记录你在画面中能直接看到的内容，再把推测放进“疑问”。', '比较两张照片时，留意拍摄方向、光照与范围是否相同。画面差异不一定代表真实的环境变化。']

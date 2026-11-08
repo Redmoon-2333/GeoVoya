@@ -163,17 +163,29 @@ test('library search, guide answers, research drafts and dialog keyboard paths w
   await expect(page.locator('#research-plan')).toHaveValue('收集多期遥感影像和经营记录。')
 })
 
-test('mobile navigation closes with Escape and can open again', async ({ page }, info) => {
+test('navigation returns home and the guide stays at the bottom right', async ({ page }, info) => {
   await visit(page, '/')
   await expect(page.getByRole('link', { name: /对接|反馈渠道|演示/ })).toHaveCount(0)
-  if (info.project.name.startsWith('mobile')) {
+  const mobile = info.project.name.startsWith('mobile')
+  if (mobile) {
     await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
     await expect(page.locator('.study-sidebar')).toHaveClass(/open/)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: '打开研学导航', exact: true })).toBeFocused()
-    await navigate(page, '专题探究'); await expect(page).toHaveURL(/inquiry.*demo=1/)
-    await expect(page.locator('.study-sidebar')).not.toHaveClass(/open/)
   }
+  await navigate(page, '专题探究')
+  await expect(page.getByRole('heading', { name: '03 专题探究', exact: true })).toBeVisible()
+  await expect(page.locator('.study-sidebar')).not.toHaveClass(/open/)
+  await expect(page.locator('.context-bar')).toHaveCount(0)
+  const guide = page.getByRole('button', { name: '打开小目导学', exact: true })
+  const before = await guide.boundingBox()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  expect(await guide.boundingBox()).toEqual(before)
+  expect(before!.y + before!.height).toBeCloseTo(page.viewportSize()!.height - (mobile ? 17 : 24), 0)
+  if (mobile) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
+  await page.getByRole('link', { name: '首页', exact: true }).click()
+  await expect(page.locator('.overview-banner')).toBeVisible()
+  await expect(page.locator('.sidebar-home')).toHaveAttribute('aria-current', 'page')
 })
 
 test('failed browser persistence keeps observation input and does not report success', async ({ page }) => {

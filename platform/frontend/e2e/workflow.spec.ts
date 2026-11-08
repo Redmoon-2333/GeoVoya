@@ -172,11 +172,10 @@ test('six views render with real images and no horizontal overflow', async ({ pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     if (testInfo.project.name === 'mobile') {
       const launcher = await page.getByRole('button', { name: '打开小目导学', exact: true }).boundingBox()
-      const header = await page.locator('.app-header').boundingBox()
       expect(launcher).toBeTruthy()
-      expect(header).toBeTruthy()
-      expect(launcher!.y).toBeGreaterThanOrEqual(header!.y)
-      expect(launcher!.y + launcher!.height).toBeLessThanOrEqual(header!.y + header!.height)
+      const viewport = page.viewportSize()!
+      expect(viewport.width - launcher!.x - launcher!.width).toBeCloseTo(17, 0)
+      expect(viewport.height - launcher!.y - launcher!.height).toBeCloseTo(17, 0)
     }
     await page.screenshot({ path: testInfo.outputPath(`${name}.png`), fullPage: true })
   }

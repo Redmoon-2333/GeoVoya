@@ -53,8 +53,7 @@ const stats = computed(() => [
 
   <section id="current-task" class="current-task" aria-labelledby="current-task-title">
     <div class="current-task-copy">
-      <span class="eyebrow">{{ allComplete ? 'FIELD STUDY · REVIEW' : `FIELD STUDY · ${currentTask.number}` }}</span>
-      <h2 id="current-task-title">{{ allComplete ? '五个基础任务都已完成' : currentTask.title }}</h2>
+      <h2 id="current-task-title"><span v-if="!allComplete" class="step-number">{{ currentTask.number }}</span>{{ !allComplete ? ' ' : '' }}{{ allComplete ? '五个基础任务都已完成' : currentTask.title }}</h2>
       <p>{{ allComplete ? '回看自己的记录、证据与判断变化。' : currentTask.task }}</p>
       <span class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</span>
     </div>
@@ -71,9 +70,8 @@ const stats = computed(() => [
     <div id="study-route" class="module-grid">
       <RouterLink v-for="item in modules" :key="item.id" :to="item.target" class="module-card"
         :class="{ done: item.done, recommended: !allComplete && currentTask.id === item.id }">
-        <span class="module-number">{{ item.number }}</span>
         <component :is="item.icon" :size="21" />
-        <h3>{{ item.title }}</h3>
+        <h3><span class="step-number">{{ item.number }}</span> {{ item.title }}</h3>
         <p>{{ item.task }}</p>
         <span class="module-output">{{ item.output }}</span>
         <span class="module-footer"><span class="status-tag" :class="{ green: item.done }">{{ item.stateLabel }}</span><span class="text-link">查看<ArrowRight :size="15" /></span></span>

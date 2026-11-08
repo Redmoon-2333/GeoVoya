@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  ArrowRight, BookOpenCheck, Check, CheckCircle2, ChevronRight, Compass, Leaf, Menu, Mountain,
+  ArrowRight, BookOpenCheck, Check, CheckCircle2, ChevronRight, House, Leaf, Menu, Mountain,
   PanelLeftClose, RotateCw, X,
 } from 'lucide-vue-next'
 import { useFieldworkStore } from './stores/fieldwork'
@@ -18,7 +18,6 @@ const route = useRoute()
 const sidebarOpen = ref(false)
 const sidebar = ref<HTMLElement>(), menuButton = ref<HTMLButtonElement>()
 const { modules, completed, next } = useStudyModules()
-const activeModule = computed(() => modules.value.find(item => item.matches(route.path)))
 watch(sidebarOpen, async open => { await nextTick(); if (open) requestAnimationFrame(() => { if (sidebarOpen.value) focusIfActive(sidebar.value?.querySelector<HTMLAnchorElement>('a')) }); else focusIfActive(menuButton.value) })
 function trapNavigation(event: KeyboardEvent) {
   if (!sidebarOpen.value) return
@@ -42,7 +41,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
 
 <template>
   <a href="#main-content" class="skip-link">跳到主要内容</a>
-  <header class="app-header" :class="{ 'geography-header': route.path.startsWith('/geography') }">
+  <header class="app-header">
     <div class="brand-wrap">
       <button ref="menuButton" class="icon-button mobile-menu" title="打开研学导航" aria-label="打开研学导航" :aria-expanded="sidebarOpen" aria-controls="study-navigation" @click="sidebarOpen = !sidebarOpen">
         <Menu :size="21" />
@@ -52,8 +51,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
         <span><strong>天目<span class="brand-dot">·</span>寻境</strong><small>西天目山自然地理研学</small></span>
       </RouterLink>
     </div>
-    <span class="mobile-current-stage"><component :is="activeModule?.icon || Compass" :size="15" />{{ activeModule ? `${activeModule.number} ${activeModule.title}` : String(route.meta.title || '课程入口') }}</span>
-    <div class="header-account"><div class="guide-header-slot"><GuidePanel /></div></div>
   </header>
 
   <div v-if="store.loading" class="app-status"><RotateCw class="spin" :size="28" /><h1>正在打开研学档案</h1></div>
@@ -65,7 +62,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false" />
     <aside id="study-navigation" ref="sidebar" class="study-sidebar" :class="{ open: sidebarOpen }" :role="sidebarOpen ? 'dialog' : undefined" :aria-modal="sidebarOpen || undefined" aria-label="研学导航">
       <div class="sidebar-heading"><span>研学路线</span><button class="icon-button mobile-menu" aria-label="收起研学导航" @click="sidebarOpen = false"><PanelLeftClose :size="18" /></button></div>
-      <div class="course-label"><span class="tiny-label">FIELD STUDY / 01</span><h2>西天目山<br />自然地理考察</h2><span class="sidebar-course-tag">高中地理 · 个人研学</span></div>
+      <RouterLink to="/" class="sidebar-home" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="17" />首页<ChevronRight :size="14" class="journey-arrow" /></RouterLink>
       <nav class="journey-nav" aria-label="研学流程">
         <RouterLink v-for="item in modules" :key="item.id" :to="item.target"
           :class="{ active: item.matches(route.path), complete: item.done, recommended: next?.id === item.id }"
@@ -91,11 +88,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     </aside>
 
     <main id="main-content" class="main-content" :inert="sidebarOpen">
-      <div class="context-bar"><span><span class="context-dot" />西天目山<span class="context-separator">/</span>{{ route.meta.title }}</span><span>高中地理 · 个人研学</span></div>
       <RouterView />
       <footer class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
     </main>
   </div>
+  <div :inert="sidebarOpen"><GuidePanel /></div>
   <OnboardingTour />
   <Transition name="toast">
     <div v-if="notice" class="toast-notice" :class="{ error: notice.error }" role="status" aria-live="polite">

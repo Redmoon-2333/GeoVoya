@@ -304,6 +304,44 @@ if (styles[0].trim() !== 'html,body{margin:0;padding:0}') throw new Error('Unexp
 await save('tianmu/study.css', styles.slice(1).join('\n').replace(/[ \t]+$/gm, ''))
 
 let library = tianmuScripts.slice(1).join('\n;\n')
+library = patch(
+  library,
+  "function driverTour(root,{key='tianmu-operation-tour-v8'}={})",
+  "function driverTour(root,{key='tianmu-operation-tour-v8',navigation}={})",
+  'accept the host navigation for the course tour',
+)
+library = patch(
+  library,
+  'const find=s=>[...root.querySelectorAll(s)].find(x=>x.getBoundingClientRect().width>0);',
+  `const find=target=>{
+ const candidates=typeof target==='string'?root.querySelectorAll(target):[target];
+ return [...candidates].find(element=>element?.getBoundingClientRect().width>0);
+};`,
+  'resolve course tour targets outside the embedded root',
+)
+library = patch(
+  library,
+  'd=make({steps:rows.filter(([s])=>find(s))',
+  `if(navigation&&!local){
+ rows.splice(0,2,
+  [navigation.sections,'1. 选择资料栏目','通过资料学习顺序，在植被、气候、土壤和成因归纳之间切换。'],
+  [navigation.catalog,'2. 打开具体资料','点击“完整目录”，选择你要查看的资料。']);
+}
+d=make({steps:rows.filter(([s])=>find(s))`,
+  'guide learners through the visible host navigation',
+)
+library = patch(
+  library,
+  "root.addEventListener('click',ev=>{if(d?.isActive()",
+  "root.ownerDocument.addEventListener('click',ev=>{if(d?.isActive()",
+  'close the tour when a highlighted host control is used',
+)
+library = patch(
+  library,
+  "String(options.profileKey||'local')});requestAnimationFrame(()=>tour?.maybeStart());",
+  "String(options.profileKey||'local'),navigation:options.tourNavigation});requestAnimationFrame(()=>tour?.maybeStart());",
+  'pass the visible navigation to the course tour',
+)
 // Keep original documents local; the lesson keeps citations and chart comparisons but not the reader.
 library = patchPattern(
   library,

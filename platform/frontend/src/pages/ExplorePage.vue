@@ -62,7 +62,7 @@ async function collect() {
 </script>
 
 <template>
-  <div class="page-heading"><div><span class="eyebrow">MODULE 02 · SPATIAL EXPLORATION</span><h1>空间探索</h1><p>在实景、全景、沙盘与剖面之间切换，把观察变成可以回到原处的记录。</p></div></div>
+  <div class="page-heading"><div><h1><span class="step-number">02</span> 空间探索</h1><p>在实景、全景、沙盘与剖面之间切换，把观察变成可以回到原处的记录。</p></div></div>
   <ModuleSubnav />
   <ExplorationTasks />
   <div class="explore-layout">

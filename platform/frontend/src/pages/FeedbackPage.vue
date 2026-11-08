@@ -30,7 +30,7 @@ async function save() {
 </script>
 
 <template>
-  <div class="page-heading"><div><span class="eyebrow">MODULE 05 · LEARNING REFLECTION</span><h1>学习反馈</h1><p>回看记录、证据与判断变化，决定下一步还要查什么。</p></div><a href="/api/v1/report/export" class="button secondary" download><Download :size="16" />导出过程记录</a></div>
+  <div class="page-heading"><div><h1><span class="step-number">05</span> 学习反馈</h1><p>回看记录、证据与判断变化，决定下一步还要查什么。</p></div><a href="/api/v1/report/export" class="button secondary" download><Download :size="16" />导出过程记录</a></div>
 
   <section class="feedback-summary" aria-label="基础任务进度">
     <div><span class="eyebrow">STUDY ROUTE</span><h2>已完成 <strong>{{ completed }}</strong> / 5 个基础任务</h2><p>这些状态只表示学习产出已保存，不是能力评分。</p></div>

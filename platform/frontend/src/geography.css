@@ -5,8 +5,6 @@
 .lesson-status { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; min-height: 180px; color: var(--muted); }
 .tianmu-lesson { min-width: 0; }
 .tianmu-lesson[data-tianmu-root] { min-height: 0; font-size: 14px; background: transparent; }
-.geography-header .guide-launcher { position: static; width: 36px; height: 36px; padding: 0; justify-content: center; box-shadow: none; }
-.geography-header .guide-launcher > span { display: none; }
 .tianmu-lesson[data-tianmu-root].tm-embedded .tm-wrap { max-width: none; padding: 0; }
 .tianmu-lesson[data-tianmu-root].tm-embedded .tm-section-nav,
 .tianmu-lesson[data-tianmu-root].tm-embedded .tm-subnav,

@@ -20,7 +20,7 @@ async function correctAnswer(page: Page, q: MethodQuestion) {
 test('all package questions grade correctly, complete the default route and persist', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await page.goto('/methods?demo=1')
-  await expect(page.getByRole('heading', { name: '望闻问切', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '01 望闻问切', exact: true })).toBeVisible()
   expect(await page.locator('.method-option input').first().evaluate(el => el.getBoundingClientRect().width)).toBe(17)
   expect(await page.locator('.method-option').first().evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(120)
   await expect(page.getByRole('button', { name: /完成入门学习后解锁图鉴/ })).toBeDisabled()

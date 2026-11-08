@@ -98,7 +98,7 @@ async function upload(event: Event) {
 </script>
 
 <template>
-  <div class="page-heading"><div><span class="eyebrow">MODULE 04 · RESEARCH OUTCOMES</span><h1>成果交流</h1><p>把证据整理成倡议书、研究总结或调查报告。</p></div><button class="button secondary" @click="preview?.showModal()"><Eye :size="16"/>预览作品</button></div>
+  <div class="page-heading"><div><h1><span class="step-number">04</span> 成果交流</h1><p>把证据整理成倡议书、研究总结或调查报告。</p></div><button class="button secondary" @click="preview?.showModal()"><Eye :size="16"/>预览作品</button></div>
 
   <div class="outcomes-layout">
     <section class="outcome-editor"><div class="section-heading"><div><span class="eyebrow">MY RESEARCH</span><h2>{{ current ? '完善研究成果' : '新的研究成果' }}</h2></div><div class="editor-status"><span v-if="dirty" class="status-tag amber">未保存</span><span v-else-if="current" class="status-tag green"><Check :size="13" />v{{ current.version }} 已保存</span><button class="icon-button" title="新建成果" aria-label="新建成果" :disabled="saving || uploading" @click="select()"><FilePlus2 :size="20" /></button></div></div>

@@ -7,6 +7,7 @@ import { useUnsaved } from '../useUnsaved'
 
 const route = useRoute(), router = useRouter()
 const host = ref<HTMLElement>()
+const sections = ref<HTMLElement>(), catalog = ref<HTMLButtonElement>()
 const loading = ref(true), error = ref(''), dirty = ref(false)
 useUnsaved(dirty)
 let instance: TianmuInstance | undefined, disposed = false
@@ -31,6 +32,7 @@ async function open() {
     instance = library.mount(host.value, {
       embedded: true, hashRouting: false, autoTour: false, page: requestedPage(),
       assetBase: '/lessons/tianmu/', profileKey: 'geovoya', data, diagrams,
+      tourNavigation: { sections: sections.value, catalog: catalog.value },
       storageAdapter: {
         load: () => initial,
         save: state => { saveGeographyState(state); dirty.value = false },
@@ -60,8 +62,8 @@ onBeforeUnmount(() => { disposed = true; instance?.destroy() })
 
 <template>
   <div v-if="!error" class="lesson-navigation">
-    <nav aria-label="资料学习顺序"><template v-for="(step, index) in readingRoute" :key="step.page"><ArrowRight v-if="index" :size="12" /><RouterLink :to="{ query: { ...route.query, page: step.page } }" :aria-current="currentGroup === step.group ? 'step' : undefined">{{ step.title }}</RouterLink></template></nav>
-    <div class="lesson-tools"><button class="button secondary compact" :disabled="loading" @click="openTool('catalog')"><List :size="16" />完整目录</button><button class="icon-button" title="课程收藏与笔记" aria-label="课程收藏与笔记" :disabled="loading" @click="openTool('evidence')"><FolderOpen :size="17" /></button><button class="icon-button" title="课程参考文献" aria-label="课程参考文献" :disabled="loading" @click="openTool('bibliography')"><BookOpen :size="17" /></button><button class="icon-button" title="操作指引" aria-label="课程操作指引" :disabled="loading" @click="openTool('help')"><CircleHelp :size="17" /></button></div>
+    <nav ref="sections" aria-label="资料学习顺序"><template v-for="(step, index) in readingRoute" :key="step.page"><ArrowRight v-if="index" :size="12" /><RouterLink :to="{ query: { ...route.query, page: step.page } }" :aria-current="currentGroup === step.group ? 'step' : undefined">{{ step.title }}</RouterLink></template></nav>
+    <div class="lesson-tools"><button ref="catalog" class="button secondary compact" :disabled="loading" @click="openTool('catalog')"><List :size="16" />完整目录</button><button class="icon-button" title="课程收藏与笔记" aria-label="课程收藏与笔记" :disabled="loading" @click="openTool('evidence')"><FolderOpen :size="17" /></button><button class="icon-button" title="课程参考文献" aria-label="课程参考文献" :disabled="loading" @click="openTool('bibliography')"><BookOpen :size="17" /></button><button class="icon-button" title="操作指引" aria-label="课程操作指引" :disabled="loading" @click="openTool('help')"><CircleHelp :size="17" /></button></div>
   </div>
   <div v-if="loading" class="lesson-status" role="status"><RotateCw class="spin" :size="25" />正在打开山地资料…</div>
   <div v-if="error" class="lesson-status" role="alert"><p>{{ error }}</p><button class="button secondary" @click="open"><RotateCw :size="16" />重新加载课程</button></div>

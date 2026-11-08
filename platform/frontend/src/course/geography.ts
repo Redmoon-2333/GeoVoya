@@ -78,6 +78,7 @@ interface TianmuLibrary {
   mount(root: HTMLElement, options: {
     embedded: boolean; hashRouting: boolean; autoTour: boolean; page: string; assetBase: string; profileKey: string
     data: unknown; diagrams: unknown
+    tourNavigation: { sections?: HTMLElement; catalog?: HTMLButtonElement }
     storageAdapter: { load(): GeographyState | null; save(state: GeographyState): void }
     onPageChange(page: { page_id: string; group?: string }): void
   }): TianmuInstance
