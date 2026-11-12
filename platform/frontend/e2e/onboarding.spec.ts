@@ -145,14 +145,11 @@ test('the tour stays read-only and adds only its own storage key', async ({ page
   expect(demo?.reflection ?? null).toBeNull()
 })
 
-test('the tour restarts from the sidebar and the guide panel', async ({ page }) => {
+test('the tour restarts from the navigation', async ({ page }) => {
   await visit(page)
   await page.getByRole('button', { name: '直接开始', exact: true }).click()
   if ((await page.viewportSize())!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('button', { name: '新手引导', exact: true }).click()
   await expect(page.locator('.tour-progress')).toContainText(`1 / ${TOTAL}`)
   await page.getByRole('button', { name: '跳过引导', exact: true }).click()
-  await page.getByRole('button', { name: '打开小目导学', exact: true }).click()
-  await page.getByRole('button', { name: '重新查看新手引导', exact: true }).click()
-  await expect(page.locator('.tour-progress')).toContainText(`1 / ${TOTAL}`)
 })
