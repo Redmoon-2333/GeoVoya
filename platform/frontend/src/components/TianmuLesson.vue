@@ -4,10 +4,13 @@ import { useActivityRoute, useActivityRouter } from '../inlineStudy'
 import { BookOpen, CircleHelp, FolderOpen, List, RotateCw } from 'lucide-vue-next'
 import { geographyPages, geographyState, loadTianmu, saveGeographyState, type TianmuInstance } from '../course/geography'
 import { useUnsaved } from '../useUnsaved'
+import { reactToStudy, useGuideDraft } from '../companion'
 
 const route = useActivityRoute(), router = useActivityRouter()
 const host = ref<HTMLElement>()
 const loading = ref(true), error = ref(''), dirty = ref(false)
+const noteDraft = ref('')
+useGuideDraft('/geography/tianmu', () => ({ label: '当前课程笔记', saved: !dirty.value, data: { page_id: requestedPage(), text: dirty.value ? noteDraft.value : geographyState.value.notes[requestedPage()]?.text || '' } }))
 useUnsaved(dirty)
 let instance: TianmuInstance | undefined, disposed = false
 function openTool(action: string) { host.value?.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)?.click() }
@@ -26,7 +29,11 @@ async function open() {
       assetBase: '/lessons/tianmu/', profileKey: 'geovoya', data, diagrams,
       storageAdapter: {
         load: () => initial,
-        save: state => { saveGeographyState(state); dirty.value = false },
+        save: state => {
+          const newNote = Object.entries(state.notes).some(([id, note]) => note.text.trim() && note.text !== geographyState.value.notes[id]?.text)
+          saveGeographyState(state); dirty.value = false
+          if (newNote) reactToStudy('proud', '课程笔记已保存。把不同海拔的线索放在一起，看看能发现什么。')
+        },
       },
       onPageChange: ({ page_id }) => {
         if (!disposed && route.query.page !== page_id) router.replace({ query: { ...route.query, page: page_id } })
@@ -42,7 +49,7 @@ watch(() => route.query.page, () => {
   if (instance && instance.getState().page_id !== page) instance.setPage(page)
 })
 function onInput(event: Event) {
-  if ((event.target as HTMLElement).matches('[data-slot="note-text"]')) dirty.value = true
+  if ((event.target as HTMLElement).matches('[data-slot="note-text"]')) { dirty.value = true; noteDraft.value = (event.target as HTMLTextAreaElement).value }
 }
 function onClose(event: Event) {
   if ((event.target as HTMLElement).matches('[data-dialog="note"]')) dirty.value = false

@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, NotebookPen, Save, Search } from 'lucide-vue-
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { notify, reportError } from '../notice'
+import { useGuideDraft } from '../companion'
 
 const props = defineProps<{ nodeId: string }>()
 const emit = defineEmits<{ dirty: [value: boolean] }>()
@@ -21,6 +22,7 @@ const baseline = ref('')
 const saved = computed(() => store.observations.find((item) => item.node_id === props.nodeId))
 const snapshot = computed(() => JSON.stringify([fact.value, evidence.value, question.value]))
 const dirty = computed(() => snapshot.value !== baseline.value)
+useGuideDraft('/explore', () => ({ label: '当前观察', saved: !dirty.value, data: { node_id: props.nodeId, fact: fact.value, evidence: evidence.value, question: question.value } }))
 
 watch(() => props.nodeId, () => {
   fact.value = saved.value?.fact || ''

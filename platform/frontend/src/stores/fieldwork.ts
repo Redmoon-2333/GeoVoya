@@ -1,6 +1,9 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { request } from '../api'
+import { demoMode } from '../demo'
+import { reactToStudy } from '../companion'
+import type { LearningContext } from '../learningContext'
 import type {
   Analysis,
   AnalysisFields,
@@ -69,6 +72,7 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
       body: JSON.stringify(values),
     })
     await refresh()
+    reactToStudy('proud', '观察已保存。接下来可以核对依据，或把疑问带入专题探究。')
     return result
   }
 
@@ -80,14 +84,16 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
     await refresh()
   }
 
-  async function askGuide(question: string, page: string, nodeId?: string) {
+  async function askGuide(question: string, page: string, context: LearningContext, history: { role: 'user' | 'assistant'; content: string }[] = []) {
     return request<GuideReply>('/guide/ask', {
       method: 'POST',
       body: JSON.stringify({
         question,
         page,
-        node_id: nodeId || null,
-        theme_id: 'cryptomeria',
+        node_id: context.current.node_id,
+        theme_id: context.current.theme_id,
+        context: demoMode ? context : { ...context, records: undefined },
+        history,
       }),
     })
   }
@@ -98,6 +104,7 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
       body: JSON.stringify(values),
     })
     await refresh()
+    reactToStudy('proud', values.on_board ? '证据已加入论证板。别忘了保留适用范围与仍缺少的资料。' : '证据分析已保存，可以继续完善你的解释。')
     return result
   }
 
@@ -107,6 +114,7 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
       body: JSON.stringify(values),
     })
     await refresh()
+    reactToStudy(values.status === 'archived' ? 'celebrate' : 'proud', values.status === 'archived' ? '成果已归档！带着证据完成了一次表达。' : '成果草稿已保存。')
     return result
   }
 

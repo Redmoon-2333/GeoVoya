@@ -31,35 +31,30 @@ const stats = computed(() => [
 
 const chapterCopy = {
   methods: {
-    navigation: '认一棵树',
     heading: ['先认一棵树，', '再读一片森林。'],
     text: '站在林中，先从树形、叶片和树干开始。练习用多种线索核验判断，让每一次辨认都有依据。',
     question: '你看见了什么？哪些细节还需要核实？',
     scene: 'detail',
   },
   explore: {
-    navigation: '走进森林',
     heading: ['从林下到林冠，', '把观察放回环境。'],
     text: '在实景、全景和沙盘之间移动视线。再查气候与土壤资料，比较植被的垂直变化，寻找环境与森林之间的联系。',
     question: '同一座山上，植被为什么会有差异？',
     scene: 'floor',
   },
   inquiry: {
-    navigation: '寻找线索',
     heading: ['森林的变化，', '留下了什么线索？'],
     text: '从柳杉衰退的问题出发，区分直接可见的现象和有待验证的解释。选择资料、寻找比较对象，把证据放到一起检验。',
     question: '哪些证据支持你的解释？还缺少什么？',
     scene: 'canopy',
   },
   outcomes: {
-    navigation: '连起证据',
     heading: ['把零散的发现，', '连成自己的解释。'],
     text: '回到论证板，挑选能支撑观点的证据。写下研究问题、观察与解释，也留下局限和进一步调查的方向。',
     question: '怎样让别人沿着你的证据理解这个判断？',
     scene: 'detail',
   },
   feedback: {
-    navigation: '回望变化',
     heading: ['再回望一次，', '你的判断改变了吗？'],
     text: '把最初的想法与现在的解释放在一起。回看哪份证据改变了你的判断，把新的问题留给下一次考察。',
     question: '走出森林时，你还想继续追问什么？',
@@ -132,7 +127,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div class="story-prologue-bottom">
-      <a href="#study-route" class="story-scroll"><span>向下，走进森林</span><ArrowDown :size="17" /></a>
+      <a href="#current-task" class="story-scroll"><span>向下，走进森林</span><ArrowDown :size="17" /></a>
       <span>团队实拍 · 仰视林冠</span>
     </div>
   </section>
@@ -159,16 +154,6 @@ onBeforeUnmount(() => {
       <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">{{ taskAction }}<ArrowRight :size="18" /></StudyLink>
     </section>
   </section>
-
-  <nav id="study-route" class="story-index" aria-label="研学故事章节">
-    <ol role="list">
-      <li v-for="(item, index) in chapters" :key="item.id">
-        <a :href="`#chapter-${item.id}`" class="module-card" :class="{ done: item.done }" :aria-current="activeChapter === index ? 'location' : undefined">
-          <span>{{ item.number }}</span>{{ item.navigation }}<span v-if="item.done" class="story-complete">已完成</span>
-        </a>
-      </li>
-    </ol>
-  </nav>
 
   <div ref="journey" class="story-journey" :style="{ '--story-progress': sceneProgress }">
     <div class="story-scene" aria-hidden="true">

@@ -1,0 +1,54 @@
+.xiaomu-avatar { display: inline-block; width: 88px; height: 88px; flex: 0 0 auto; position: relative; transform-origin: 50% 90%; }
+.xiaomu-sprite { display: block; width: 100%; height: 100%; background: url('./assets/xiaomu-poses.png') 0 0 / 300% 200% no-repeat; }
+.xiaomu-celebrate .xiaomu-sprite { background-position: 50% 0; }
+.xiaomu-encourage .xiaomu-sprite { background-position: 100% 0; }
+.xiaomu-think .xiaomu-sprite { background-position: 0 100%; }
+.xiaomu-wave .xiaomu-sprite { background-position: 50% 100%; }
+.xiaomu-proud .xiaomu-sprite { background-position: 100% 100%; }
+.xiaomu-celebrate.xiaomu-animated { animation: xiaomu-jump .8s ease-out 2; }
+.xiaomu-proud.xiaomu-animated, .xiaomu-encourage.xiaomu-animated { animation: xiaomu-nod .7s ease-in-out 2; }
+@keyframes xiaomu-jump { 0%, 100% { transform: translateY(0) scale(1); } 20% { transform: translateY(3px) scale(1.06, .94); } 50% { transform: translateY(-21px) rotate(-6deg); } 80% { transform: translateY(0) scale(1.05, .95); } }
+@keyframes xiaomu-nod { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-6deg) translateY(2px); } }
+.guide-launcher.xiaomu-launcher { width: 106px; min-height: 112px; right: 20px; bottom: 24px; display: flex; flex-direction: column; gap: 0; padding: 0 4px 7px; background: transparent; color: var(--ink); border: 0; box-shadow: none; border-radius: 16px; }
+.guide-launcher.xiaomu-launcher:hover { color: var(--accent); background: var(--pale); }
+.xiaomu-launcher .xiaomu-name { font-size: 13px; text-align: center; line-height: 1.4; }
+.xiaomu-name small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); }
+.xiaomu-reaction { position: fixed; z-index: 41; bottom: 166px; right: 25px; width: min(310px, calc(100vw - 36px)); padding: 14px 11px 14px 17px; display: flex; align-items: flex-start; gap: 4px; background: var(--paper); border: 1px solid var(--accent); border-radius: 14px 14px 3px 14px; box-shadow: 0 8px 28px #183e3120; pointer-events: none; }
+.xiaomu-reaction > div { min-width: 0; flex: 1; }
+.xiaomu-reaction strong { font-size: 13px; color: var(--accent); }
+.xiaomu-reaction p { font-size: 13px; line-height: 1.7; margin: 5px 0 0; overflow-wrap: anywhere; max-height: 145px; overflow-y: auto; }
+.xiaomu-reaction .icon-button { min-width: 32px; width: 32px; height: 32px; pointer-events: auto; }
+.guide-panel { width: min(370px, calc(100vw - 32px)); padding: 17px; border-radius: 16px; }
+.guide-panel-head { padding-bottom: 10px; gap: 8px; }
+.guide-panel-head .xiaomu-avatar { width: 65px; height: 65px; margin: -9px 0 -4px -5px; }
+.guide-panel-head .xiaomu-celebrate.xiaomu-animated { animation-name: xiaomu-nod; }
+.guide-panel-head h2 { font-size: 19px; }
+.guide-panel-head p { font-size: 11px; }
+.guide-panel-head > button { margin-left: 0; }
+.guide-panel-head > div { margin-right: auto; }
+.xiaomu-context { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.xiaomu-context span { color: var(--accent); }
+.xiaomu-context small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.xiaomu-inline-reaction { margin-top: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.7; background: var(--pale); border-left: 3px solid var(--accent); }
+.guide-message { padding: 15px 0; }
+.guide-message > svg { flex-shrink: 0; }
+.guide-panel .guide-chat { max-height: min(300px, 36dvh); }
+.guide-panel .guide-chat-message { font-size: 13px; overflow-wrap: anywhere; }
+.guide-panel .guide-chat-message.guide { color: var(--ink); }
+.guide-panel .guide-chat-message small { font-size: 10px; }
+.guide-panel .guide-input input { font-size: 13px; min-height: 44px; }
+.guide-panel .guide-input .icon-button, .guide-panel-head .icon-button { width: 44px; height: 44px; flex-shrink: 0; }
+.guide-panel .guide-prompt { min-height: 36px; }
+.xiaomu-data-note { font-size: 10px; line-height: 1.65; color: var(--muted); margin-top: 8px; }
+body:has(.atlas-workspace) .guide-launcher.xiaomu-launcher { width: 76px; height: auto; }
+body:has(.atlas-workspace) .xiaomu-launcher > .xiaomu-avatar { display: inline-block; width: 65px; height: 65px; }
+@media (max-width: 700px) {
+  .guide-launcher.xiaomu-launcher { right: 17px; bottom: max(17px, env(safe-area-inset-bottom)); width: 76px; min-height: 88px; padding: 0; }
+  .xiaomu-launcher .xiaomu-avatar { width: 69px; height: 69px; }
+  .xiaomu-name small { display: none; }
+  .xiaomu-reaction { right: 14px; bottom: calc(140px + env(safe-area-inset-bottom)); }
+  .guide-panel { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100vw - 24px); max-height: calc(100dvh - 100px); }
+  .guide-panel .guide-prompt { min-height: 44px; }
+  .guide-panel .guide-input input { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .xiaomu-avatar.xiaomu-animated { animation: none; } }

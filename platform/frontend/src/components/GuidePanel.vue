@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useInlineStudy } from '../inlineStudy'
-import { ArrowRight, Bot, ChevronDown, Compass, Lightbulb, LoaderCircle, MessageCircle, Send, X } from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, Compass, Lightbulb, LoaderCircle, MessageCircle, Send, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { reportError } from '../notice'
 import { focusIfActive } from '../focus'
 import { start } from '../onboarding'
+import XiaomuAvatar from './XiaomuAvatar.vue'
+import { reaction, type CompanionMood } from '../companion'
+import { localState } from '../localState'
+import { useLearningContext } from '../useLearningContext'
+import { demoMode } from '../demo'
 
 const open = ref(false)
 const expanded = ref(false)
@@ -19,12 +24,36 @@ function escape(event: KeyboardEvent) {
   if (event.key === 'Escape' && open.value && !event.defaultPrevented && !document.querySelector('dialog[open]')) close()
 }
 onMounted(() => document.addEventListener('keydown', escape))
-onBeforeUnmount(() => document.removeEventListener('keydown', escape))
+onBeforeUnmount(() => { document.removeEventListener('keydown', escape); clearTimeout(reactionTimer); if (speech.value) window.speechSynthesis?.cancel() })
 const store = useFieldworkStore()
 const route = useRoute()
 const inlineStudy = useInlineStudy()
 const contextPath = computed(() => inlineStudy?.enabled.value ? inlineStudy.currentPath.value : route.path)
-const messages = ref<{ role: 'guide' | 'student'; text: string; sources?: string[] }[]>([])
+const { capture, summary } = useLearningContext(contextPath)
+const messages = ref<{ role: 'guide' | 'student'; text: string; sources?: string[]; mode?: string }[]>([])
+const activeReaction = ref<typeof reaction.value>()
+const mood = computed<CompanionMood>(() => activeReaction.value?.mood || (asking.value ? 'think' : open.value ? 'wave' : 'idle'))
+const speech = localState('xiaomu-speech', false)
+const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window
+let reactionTimer: ReturnType<typeof setTimeout> | undefined
+function speak(text: string) {
+  if (!speech.value || !speechSupported) return
+  window.speechSynthesis.cancel()
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = text === 'Excellent!' ? 'en-US' : 'zh-CN'
+  window.speechSynthesis.speak(utterance)
+}
+function toggleSpeech() { speech.value = !speech.value; if (!speech.value) window.speechSynthesis?.cancel() }
+function dismissReaction() { activeReaction.value = undefined; clearTimeout(reactionTimer) }
+watch(reaction, value => {
+  if (!value) return
+  clearTimeout(reactionTimer)
+  activeReaction.value = value
+  speak(value.text.startsWith('Excellent') ? 'Excellent!' : value.text)
+  reactionTimer = setTimeout(dismissReaction, value.mood === 'encourage' ? 14000 : 10000)
+})
+watch(contextPath, dismissReaction)
+watch(() => route.fullPath, dismissReaction)
 const hint = computed(() => {
   switch (contextPath.value) {
     case '/': return ['先看课程介绍和西天目山考察导览，再按五个板块依次推进。', '随时可以从研学路线进入你需要的环节。']
@@ -50,8 +79,12 @@ async function ask(value = question.value) {
   asking.value = true
   error.value = ''
   try {
-    const reply = await store.askGuide(text, contextPath.value)
-    messages.value.push({ role: 'guide', text: reply.answer, sources: reply.sources })
+    const history = messages.value.slice(0, -1).slice(-6).map(m => ({ role: m.role === 'student' ? 'user' as const : 'assistant' as const, content: m.text.slice(0, 4000) }))
+    const reply = await store.askGuide(text, contextPath.value, capture(), history)
+    messages.value.push({ role: 'guide', text: reply.answer, sources: reply.sources, mode: reply.mode === 'generative' ? 'AI 导学' : reply.fallback_reason === 'unavailable' ? 'AI 暂不可用 · 已切换规则与课程资料' : reply.mode === 'learning_context' ? '学习记录' : '课程资料' })
+    await nextTick()
+    const chat = document.querySelector('.guide-chat')
+    chat?.scrollTo({ top: chat.scrollHeight })
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '暂时无法查阅资料，请重试。'
     question.value = text
@@ -63,18 +96,27 @@ async function ask(value = question.value) {
 </script>
 
 <template>
-  <button v-if="!open" ref="launcher" class="guide-launcher" title="打开小目导学" aria-label="打开小目导学" @click="show"><Bot :size="21" /><span>小目</span><span class="guide-launch-label">导学助手</span></button>
+  <aside v-if="activeReaction && !open" class="xiaomu-reaction" aria-live="polite" :data-reaction="activeReaction.mood">
+    <div><strong>{{ activeReaction.mood === 'celebrate' ? '做得好！' : activeReaction.mood === 'encourage' ? '我们再看看' : '小目记下了' }}</strong><p>{{ activeReaction.text }}</p></div>
+    <button class="icon-button" aria-label="关闭小目反馈" @click="dismissReaction"><X :size="14" /></button>
+  </aside>
+  <button v-if="!open" ref="launcher" class="guide-launcher xiaomu-launcher" title="打开小目导学" aria-label="打开小目导学" @click="show"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><span class="xiaomu-name">小目<small>陪你一起考察</small></span></button>
   <section v-else class="guide-panel" aria-label="小目导学助手" role="dialog" @keydown.esc.stop="close">
-    <div class="guide-panel-head"><span class="guide-avatar"><Bot :size="24" /></span><div><h2>小目</h2><p>课程资料 · 可追溯回答</p></div><button class="icon-button" aria-label="收起小目" @click="close"><X :size="19" /></button></div>
+    <div class="guide-panel-head"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><div><h2>小目</h2><p>你的天目山科考伙伴</p></div><button v-if="speechSupported" class="icon-button" :aria-label="speech ? '关闭小目语音' : '开启小目语音'" :aria-pressed="speech" @click="toggleSpeech"><Volume2 v-if="speech" :size="17" /><VolumeX v-else :size="17" /></button><button class="icon-button" aria-label="收起小目" @click="close"><X :size="19" /></button></div>
+    <div class="xiaomu-context"><span>正在{{ summary.title }}</span><small>入门题 {{ summary.completed }} / {{ summary.total }}</small></div>
+    <div v-if="activeReaction" class="xiaomu-inline-reaction" aria-live="polite" :data-reaction="activeReaction.mood">{{ activeReaction.text }}</div>
     <div v-if="!messages.length" class="guide-message"><Lightbulb :size="20" /><p>{{ hint[0] }}</p></div>
     <div v-else class="guide-chat" aria-live="polite">
       <div v-for="(message, index) in messages" :key="`${message.role}-${index}`" class="guide-chat-message" :class="message.role">
         <span>{{ message.text }}</span>
+        <small v-if="message.mode" class="guide-answer-mode">{{ message.mode }}</small>
         <small v-if="message.sources?.length">依据：{{ message.sources.join('；') }}</small>
       </div>
-      <div v-if="asking" class="guide-chat-message guide"><LoaderCircle class="spin" :size="15" /><span>正在查阅本地知识包…</span></div>
+      <div v-if="asking" class="guide-chat-message guide"><LoaderCircle class="spin" :size="15" /><span>正在查阅课程资料与学习记录…</span></div>
     </div>
     <div v-if="!messages.length" class="guide-prompts">
+      <button class="guide-prompt" @click="ask('我正在做什么，接下来该做什么？')">看看我的学习进度</button>
+      <button v-if="contextPath === '/methods'" class="guide-prompt" @click="ask('这道题能给我一点提示吗？')">给我一点提示</button>
       <button v-for="prompt in prompts" :key="prompt" class="guide-prompt" @click="ask(prompt)">{{ prompt }}</button>
     </div>
     <p v-if="expanded" class="guide-detail">{{ hint[1] }}</p>
@@ -83,6 +125,7 @@ async function ask(value = question.value) {
       <button class="icon-button" type="submit" title="发送问题" aria-label="发送问题" :disabled="asking || !question.trim()"><Send :size="16" /></button>
     </form>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+    <p class="xiaomu-data-note">{{ demoMode ? '本地导学：依据本机记录与课程资料。' : '提问时读取学习记录与课程资料；配置 AI 后由模型辅助回答。' }}</p>
     <button class="button subtle full" @click="expanded = !expanded"><MessageCircle :size="16" />{{ expanded ? '收起方法提示' : '展开方法提示' }}<ChevronDown :size="15" /></button>
     <StudyLink to="/explore" class="button primary full" @click="open = false"><Compass :size="16" />回到实景观察<ArrowRight :size="16" /></StudyLink>
     <button class="button subtle full" @click="open = false; start()"><Lightbulb :size="16" />重新查看新手引导</button>

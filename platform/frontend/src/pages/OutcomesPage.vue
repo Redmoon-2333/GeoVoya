@@ -6,6 +6,7 @@ import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate, request } from '../api'
 import { notify, reportError } from '../notice'
 import { useUnsaved } from '../useUnsaved'
+import { useGuideDraft } from '../companion'
 import type { Artifact, ArtifactFields, Attachment } from '../types'
 import { outcomeTemplates } from '../course/outcomeTemplates'
 
@@ -26,6 +27,7 @@ const attachments = ref<Attachment[]>([])
 const form = reactive<ArtifactFields>({ theme_id: 'cryptomeria', title: '', summary: '', content: '', evidence_ids: [], status: 'draft' })
 const baseline = ref(JSON.stringify(form))
 const dirty = computed(() => JSON.stringify(form) !== baseline.value)
+useGuideDraft('/outcomes', () => ({ label: '当前成果', saved: !dirty.value, data: { ...form, content: form.content.slice(0, 6000) } }))
 const confirmLeave = useUnsaved(dirty)
 const current = computed(() => store.artifacts.find((item) => item.id === selectedId.value))
 const cited = computed(() => store.board.filter((item) => item.theme_id === form.theme_id))

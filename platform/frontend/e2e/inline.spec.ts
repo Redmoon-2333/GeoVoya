@@ -92,7 +92,7 @@ test('sections keep separate questions and protect unsaved work without interrup
   await expect(outcome.locator('#outcome-title')).toHaveValue('跨章节保留的未保存标题')
   let confirmations = 0
   page.on('dialog', async dialog => { confirmations++; await dialog.dismiss() })
-  await page.locator('.story-index a').first().click()
+  await page.locator('#chapter-methods .story-chapter-copy').scrollIntoViewIfNeeded()
   expect(confirmations).toBe(0)
   if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.locator('.journey-nav a').filter({ hasText: '成果交流' }).click()
@@ -115,7 +115,7 @@ test('deep links restore the selected question and an offscreen spatial draft is
   await expect(page.locator('#activity-methods .method-task > h2')).toHaveText(methods.questions.find(item => item.question_id === question)!.prompt)
   const explore = page.locator('#activity-explore')
   await explore.locator('#observation-fact').fill('切换其他环节后，这条草稿仍然要保留。')
-  await page.locator('.story-index a').first().click()
+  await page.locator('#chapter-methods .story-chapter-copy').scrollIntoViewIfNeeded()
   let confirmations = 0
   page.on('dialog', async dialog => { confirmations++; await dialog.dismiss() })
   await page.locator('#activity-tools').getByRole('link', { name: '进入探究', exact: true }).click()

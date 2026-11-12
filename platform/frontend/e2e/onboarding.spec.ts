@@ -4,7 +4,7 @@ const KEY = 'geovoya:onboarding:v1'
 const TOTAL = 3
 const steps = [
   { selector: '#current-task' },
-  { selector: '#study-route' },
+  { selector: '.journey-nav', mobileSelector: '[aria-label="打开研学导航"]' },
   { selector: '.sidebar-tools', mobileSelector: '#module-tools' },
 ]
 

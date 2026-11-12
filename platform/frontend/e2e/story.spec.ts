@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 
 const chapters = [
-  { id: 'methods', title: '认一棵树', scene: 'detail' },
-  { id: 'explore', title: '走进森林', scene: 'floor' },
-  { id: 'inquiry', title: '寻找线索', scene: 'canopy' },
-  { id: 'outcomes', title: '连起证据', scene: 'detail' },
-  { id: 'feedback', title: '回望变化', scene: 'floor' },
+  { id: 'methods', scene: 'detail' },
+  { id: 'explore', scene: 'floor' },
+  { id: 'inquiry', scene: 'canopy' },
+  { id: 'outcomes', scene: 'detail' },
+  { id: 'feedback', scene: 'floor' },
 ]
 
 test('story chapters follow the learning sequence and change the pinned scene when scrolled', async ({ page }, info) => {
@@ -23,18 +23,17 @@ test('story chapters follow the learning sequence and change the pinned scene wh
     await page.keyboard.press('Escape')
     await expect(page.locator('.study-sidebar')).not.toHaveClass(/open/)
   }
-  const links = page.locator('.story-index .module-card')
-  await expect(links).toHaveCount(5)
+  await expect(page.locator('.story-index')).toHaveCount(0)
+  await expect(page.getByRole('navigation', { name: '研学故事章节' })).toHaveCount(0)
+  await expect(page.locator('.journey-nav a')).toHaveCount(5)
 
   for (const [index, chapter] of chapters.entries()) {
-    await expect(links.nth(index)).toHaveAttribute('href', `#chapter-${chapter.id}`)
-    await expect(links.nth(index)).toContainText(chapter.title)
-    await links.nth(index).click()
     const section = page.locator(`#chapter-${chapter.id}`)
+    await section.locator('.story-chapter-copy h2').scrollIntoViewIfNeeded()
     await expect(section.locator('.story-chapter-copy h2')).toBeInViewport()
     await expect(page.locator('.story-scene-image.active')).toHaveAttribute('src', `/media/forest-${chapter.scene}.webp`)
     await expect(page.locator('.story-scene-image.active')).toHaveCSS('opacity', '1')
-    await expect(links.nth(index)).toHaveAttribute('aria-current', 'location')
+    await expect(page.locator('.story-scene-caption > span').first()).toHaveText(`0${index + 1} / 05`)
     await expect(section.locator('.story-button')).toHaveAttribute('href', `#activity-${chapter.id}`)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     if (chapter.id === 'methods' || chapter.id === 'inquiry') {
@@ -59,8 +58,7 @@ test('reduced motion, a deep chapter link and returning from a learning task pre
   await page.keyboard.press('Enter')
   expect(new URL(page.url()).pathname).toBe('/')
   await expect(section.locator('.page-heading h3')).toContainText('专题探究')
-  await page.locator('.story-index a').nth(2).click()
-  await expect(page).toHaveURL(/#chapter-inquiry$/)
+  await section.locator('.story-chapter-copy h2').scrollIntoViewIfNeeded()
   await expect(page.locator('#chapter-inquiry .story-chapter-copy h2')).toBeInViewport()
   await expect(page.locator('.story-scene-image.active')).toHaveAttribute('src', '/media/forest-canopy.webp')
 })

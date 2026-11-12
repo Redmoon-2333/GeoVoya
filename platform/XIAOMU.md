@@ -1,0 +1,43 @@
+# 小目：形象、规则反馈与学习上下文
+
+本版在 `ui/single-page-fieldwork` 上实现。小目是一位 Q 版天目山科考员：叶芽帽、苔绿斗篷、观察本与登山靴。人物动作对应待机、庆祝、提示、思考、挥手、点头六种状态。
+
+## 已实现
+
+- 望闻问切首次答对跳跃并显示 `Excellent！`，重复答对只点头；错误使用题库现有两级提示。答案判定和任务完成条件继续由程序控制。
+- 观察、课程笔记、证据分析、成果与反思保存成功后给出对应反馈；请求失败时不播放保存成功反馈。
+- 每次提交保存题号、实际答案、程序判题结果和时间；本机保留最近 300 次，问答附带最近 30 次。旧档案只有计数的数据不补造历史。
+- 统一读取当前活动、题目/场景/课程页、五个任务的状态、课程笔记、研究计划/想法、实际记录与当前草稿。支持首页嵌入活动，不把首页地址误认为当前任务。
+- 问答携带最近 6 条对话；服务端根据当前会话重新读取观察、收藏、证据分析、成果和反思，不信任客户端传来的服务端记录。
+- 无模型时，进度/当前题目/提示由规则回答，课程问题沿用审核知识包；模型不可用时自动回退，并在回答上标明来源。
+- 语音默认关闭，用户可主动开启；使用浏览器语音合成，音色与可用性取决于系统。系统偏好减少动画时取消跳跃。
+
+## 配置生成式模型
+
+后端进程读取三个环境变量，不把凭据放在前端或仓库中：
+
+| 变量 | 用途 |
+| --- | --- |
+| `GEOVR_AI_API_KEY` | 模型服务密钥 |
+| `GEOVR_AI_BASE_URL` | 包含版本路径的兼容接口地址，如 `https://服务域名/v1`；不包含 `/chat/completions` |
+| `GEOVR_AI_MODEL` | 对应服务实际支持的模型 ID |
+
+设置后重启后端。三个变量齐全时，提问才调用兼容 Chat Completions 的接口；远程地址必须是 HTTPS，本机模型允许回环地址 HTTP。实现发送 `messages` 和 `max_completion_tokens`，返回读取 `choices[0].message.content`。参考：[官方接口格式](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)。第三方兼容服务需实际验证其参数兼容性。
+
+调用只发生在主动提问时，不在每次点击时发生。请求超时 25 秒，网络错误、无效响应和空回答均回退。模型只能输出文字，不具备修改档案、判题或解锁任务的接口。启用后，当前学习数据和未保存草稿会随提问交给配置的模型服务。
+
+本版没有配置或验证真实模型服务，模型协议与失败回退通过模拟响应测试。演示模式 `?demo=1` 始终留在本地，不调用模型。
+
+## 数据边界
+
+望闻问切进度、逐次作答、课程笔记与研究草记仍保存在当前浏览器；跨设备同步和教师班级档案未在本版引入。服务记录仍属于原有匿名会话。服务端附带最近 20 条观察、15 条分析、8 份成果、30 条收藏，完整计数与任务完成判断仍依据全部档案。模型文本上下文限量 40000 字，单个长字段最多 3000 字，并明确标注片段；不能把未附带内容视作不存在。课程笔记与研究草记也按数量和长度截取。保存状态只说明内容已保存，不代表科学解释正确。
+
+## 角色素材
+
+- 交付文件：`frontend/src/assets/xiaomu-poses.png`，1536 × 1024 RGBA，3 列 × 2 行，每格 512 × 512。
+- 由内置 imagegen 生成，原始 PNG 保留透明度，未对图像作额外编辑。CSS 选择格子并驱动位移/点头；不是三维骨骼动画。
+- 生成提示词如下（完整记录）：
+
+```text
+Use case: game-assets. Create one original production-ready mascot sprite sheet for Xiaomu (小目), a friendly chibi fieldwork companion for a Chinese university geography learning website about Tianmu Mountain. A tiny gender-neutral human forest field researcher, enormous expressive dark brown eyes, warm cream face, chestnut bob hair, moss-green rounded hood with a small two-leaf sprout, leaf-shaped short green field cape, ivory shirt, ochre shorts, sturdy small brown hiking boots, tiny tan field notebook on a cross-body strap. Charming polished hand-painted 2D game illustration with clean dark green contours and subtle watercolor texture, readable at 90px, not a robot, not an animal. Exactly SIX full-body poses of the EXACT same character in a uniform 3 columns by 2 rows sheet: top-left neutral friendly standing; top-middle jumping with BOTH arms raised celebrating, joyful closed eyes; top-right reassuring with hand pointing toward a notebook, kind open eyes; bottom-left thoughtful looking at the open notebook; bottom-middle waving hello; bottom-right nodding proudly holding notebook to chest. Equal square cells, every character centered in its own cell at same baseline and same head/body scale, generous padding, limbs never cross cell boundaries. True transparent background in all cells, no floor, no cast shadow, no scenery, no captions, no typography, no watermarks. All six poses visible in full including leaf sprout and boots. Arrange precisely on regular grid for use as CSS background sprite.
+```

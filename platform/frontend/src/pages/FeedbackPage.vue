@@ -6,12 +6,14 @@ import { request } from '../api'
 import { notify, reportError } from '../notice'
 import { useUnsaved } from '../useUnsaved'
 import { useStudyModules } from '../modules'
+import { reactToStudy, useGuideDraft } from '../companion'
 
 const store = useFieldworkStore()
 const { modules, completed, currentTask, methodCount, observationDone, noteDone, lessonNotes } = useStudyModules()
 const text = ref(store.data?.reflection?.text || '')
 const baseline = ref(text.value)
 const dirty = computed(() => text.value !== baseline.value)
+useGuideDraft('/feedback', () => ({ label: '当前反思', saved: !dirty.value, data: { text: text.value } }))
 const saving = ref(false)
 const saveError = ref('')
 useUnsaved(dirty)
@@ -23,6 +25,7 @@ async function save() {
     await request('/reflection', { method: 'PUT', body: JSON.stringify({ text: value }) })
     await store.refresh()
     baseline.value = value
+    reactToStudy('proud', '反思已保存。回看证据怎样改变了你的判断，也是研学的一部分。')
     notify('学习反思已保存。')
   } catch (cause) { saveError.value = cause instanceof Error ? cause.message : '保存未完成，请重试。'; reportError(cause) }
   finally { saving.value = false }

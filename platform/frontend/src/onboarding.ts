@@ -23,9 +23,9 @@ export const onboardingSteps: OnboardingStep[] = [
     body: '这里会说明建议完成的动作和本步产出。保存后，入口会根据你的学习记录更新。',
   },
   {
-    route: '/', target: '#study-route',
+    route: '/', target: '.journey-nav', mobileTarget: '[aria-label="打开研学导航"]',
     title: '沿着五步路线展开研学',
-    body: '从植物观察方法开始，接着记录山地现象、分析证据、形成成果，最后回看和反思。每一步都可以自由进入。',
+    body: '通过顶部导航进入五个研学环节。手机上先打开左上角的导航菜单。每一步都可以自由进入，也可以沿着页面向下学习。',
   },
   {
     route: '/', target: '.sidebar-tools', mobileTarget: '#module-tools',

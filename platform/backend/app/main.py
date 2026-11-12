@@ -17,8 +17,8 @@ from app.catalog import (
     QUESTION_IDS,
     RESOURCE_BY_ID,
     THEME_BY_ID,
-    answer_guide,
 )
+from app.guide import answer_with_context, model_configured
 from app.schemas import (
     AnalysisInput,
     ArtifactInput,
@@ -210,14 +210,13 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             fail(422, "当前观察节点不存在。")
         if data.theme_id not in THEME_BY_ID:
             fail(422, "当前专题不存在。")
-        answer = answer_guide(data.question)
+        answer = answer_with_context(data, app.state.store, owner)
         return {
             **answer,
             "question": data.question,
             "page": data.page,
             "node_id": data.node_id,
             "theme_id": data.theme_id,
-            "disclaimer": "当前回答来自审核后的本地知识包，不是生成式模型，也不替代教师判断。",
         }
 
     @app.get("/api/v1/bootstrap")
@@ -236,7 +235,13 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             )
         store = app.state.store
         return {
-            "catalog": CATALOG,
+            "catalog": {
+                **CATALOG,
+                "capabilities": {
+                    **CATALOG["capabilities"],
+                    "generative_ai": model_configured(),
+                },
+            },
             "progress": store.get(token, "progress", "current"),
             "observations": store.list(token, "observation"),
             "favorites": store.list(token, "favorite"),

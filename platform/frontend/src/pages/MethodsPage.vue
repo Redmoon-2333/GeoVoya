@@ -6,6 +6,7 @@ import { methodProgress as progress, useStudyModules } from '../modules'
 import { downloadText } from '../curriculum'
 import { methods, matchesAnswer, assetLabel, safeSource, type MethodAsset } from '../course/methods'
 import CourseImage from '../components/CourseImage.vue'
+import { answerHistory, reactToStudy, recordAnswer, useGuideDraft } from '../companion'
 const route = useActivityRoute(), router = useActivityRouter()
 const selectedRoute = ref('入门学习'), selectedId = ref(methods.default_route[0]!), atlasOpen = ref(false), showCards = ref(false)
 const taskListOpen = ref(false)
@@ -39,19 +40,24 @@ watch(selectedId, id => {
 function selectRoute(name: string) { selectedRoute.value = name; selectedId.value = routeQuestions.value[0]!; atlasOpen.value = false }
 function selectQuestion(id: string) { selectedId.value = id }
 function changed() { feedback.value = null }
+useGuideDraft('/methods', () => ({ label: '当前作答', saved: feedback.value !== null || (!answer.value.length && !Object.keys(pairings.value).length), data: { question_id: selectedId.value, answer: question.value.type === 'match' ? { ...pairings.value } : [...answer.value], checked: feedback.value !== null, correct: feedback.value } }))
 function submit() {
   if (!ready.value) return
+  const wasComplete = progress.value.completed_question_ids.includes(selectedId.value)
+  const wasUnlocked = unlocked.value
   progress.value.attempt_count[selectedId.value] = attempts.value + 1
   const correct = matchesAnswer(question.value, question.value.type === 'match' ? pairings.value : answer.value)
   feedback.value = correct
   if (correct && !progress.value.completed_question_ids.includes(selectedId.value)) progress.value.completed_question_ids.push(selectedId.value)
   if (!correct && attempts.value >= 2) { showCards.value = true; cards.value.forEach(visitCard) }
+  recordAnswer({ question_id: selectedId.value, answer: question.value.type === 'match' ? { ...pairings.value } : [...answer.value], correct, attempted_at: new Date().toISOString() })
+  reactToStudy(correct ? wasComplete ? 'proud' : 'celebrate' : 'encourage', correct ? !wasUnlocked && unlocked.value ? 'Excellent！10 道入门题全部完成，方法图鉴已解锁。带着观察方法去看看森林吧！' : wasComplete ? '这次也答对了，继续保持！' : `Excellent！${question.value.feedback_correct}` : attempts.value < 2 ? question.value.hint_1 : question.value.hint_2)
 }
 function visitCard(card: typeof selectedCard.value) { if (!progress.value.visited_card_ids.includes(card.card_id)) progress.value.visited_card_ids.push(card.card_id) }
 function cardSources(card: typeof selectedCard.value) { return card.source_ids.map(id => methods.references.find(reference => reference.id === id)?.title || id).join('；') }
 function openCard(card: typeof selectedCard.value) { selectedCard.value = card; visitCard(card); help.value?.showModal() }
 function enlarge(asset: MethodAsset) { enlarged.value = asset; zoom.value?.showModal() }
-function exportProgress() { downloadText('望闻问切-学习记录.md', '# 望闻问切学习记录\n\n'+methods.questions.map(q => `- ${q.module} · ${q.prompt}：${progress.value.completed_question_ids.includes(q.question_id) ? '已完成' : '未完成'}；尝试 ${progress.value.attempt_count[q.question_id] || 0} 次`).join('\n')+`\n\n已阅读知识卡：${progress.value.visited_card_ids.join('、') || '暂无'}\n`) }
+function exportProgress() { downloadText('望闻问切-学习记录.md', '# 望闻问切学习记录\n\n'+methods.questions.map(q => `- ${q.module} · ${q.prompt}：${progress.value.completed_question_ids.includes(q.question_id) ? '已完成' : '未完成'}；尝试 ${progress.value.attempt_count[q.question_id] || 0} 次`).join('\n')+`\n\n已阅读知识卡：${progress.value.visited_card_ids.join('、') || '暂无'}\n\n## 最近作答\n\n`+answerHistory.value.map(a => `- ${a.attempted_at} · ${a.question_id} · ${JSON.stringify(a.answer)} · ${a.correct ? '正确' : '需调整'}`).join('\n')) }
 </script>
 <template>
   <div class="page-heading"><div><StudyHeading><span class="step-number">01</span> 望闻问切</StudyHeading><p>先整体、再局部，用多种线索核验判断。</p></div><button class="button secondary" @click="exportProgress"><Download :size="16"/>导出学习记录</button></div>

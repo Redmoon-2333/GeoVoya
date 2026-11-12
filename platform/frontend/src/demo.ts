@@ -1,6 +1,7 @@
 import { demoCatalog, demoGuideCards } from './demoCatalog'
 import type { Analysis, Artifact, Attachment, Bootstrap, Favorite, Observation } from './types'
 import { downloadText } from './curriculum'
+import { answerLearningQuestion } from './learningContext'
 
 export const demoMode = new URLSearchParams(location.search).get('demo') === '1' || import.meta.env.VITE_DEMO_MODE === 'true'
 interface DemoData {
@@ -40,6 +41,8 @@ export async function demoRequest(path: string, options: RequestInit = {}): Prom
   if (path === '/feedback') return feedback(d)
   if (path === '/guide/ask') {
     const text = String(body.question || '').trim()
+    const contextual = answerLearningQuestion(text, body.context)
+    if (contextual) return { mode: 'learning_context', question: text, answer: contextual, sources: ['本机学习记录'], matched_card_id: null, page: body.page, node_id: body.node_id, theme_id: body.theme_id, fallback_reason: 'demo' }
     const ranked = demoGuideCards.map(card => ({ card, score: card.keywords.filter(key => text.toLowerCase().includes(key.toLowerCase())).length })).sort((a, b) => b.score - a.score)
     const card = ranked[0]?.score ? ranked[0].card : undefined
     return { mode: 'knowledge_pack', question: text, answer: card?.answer || '当前课程资料没有匹配到这个问题，请尝试垂直地带性、植物观察、柳杉研究或沙盘。', sources: card?.sources || ['课程资料'], matched_card_id: card?.id || null, page: body.page, node_id: body.node_id, theme_id: body.theme_id }

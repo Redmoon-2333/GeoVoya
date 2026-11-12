@@ -1,3 +1,4 @@
+import json
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -53,8 +54,22 @@ class ReflectionInput(InputModel):
     text: str = Field(default="", max_length=5000)
 
 
+class GuideMessage(InputModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
 class GuideInput(InputModel):
     question: str = Field(min_length=1, max_length=1200)
     page: str = Field(default="unknown", max_length=80)
     node_id: str | None = None
     theme_id: str = "cryptomeria"
+    context: dict | None = None
+    history: list[GuideMessage] = Field(default_factory=list, max_length=6)
+
+    @field_validator("context")
+    @classmethod
+    def bounded_context(cls, value: dict | None):
+        if value is not None and len(json.dumps(value, ensure_ascii=False)) > 180000:
+            raise ValueError("学习上下文过长")
+        return value

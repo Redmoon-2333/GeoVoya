@@ -102,7 +102,7 @@ test('the existing module pages still complete all five outputs without running 
   await page.getByRole('link', { name: '天目寻境，课程入口', exact: true }).click()
   await expect(page.locator('#current-task')).toContainText('五个基础任务都已完成')
   await expect(page.locator('#current-task .primary')).toHaveAttribute('href', /feedback/)
-  await expect(page.locator('.module-card.done')).toHaveCount(5)
+  await expect(page.locator('.journey-nav a.complete')).toHaveCount(5)
   await expect(page.locator('.tour-box')).toHaveCount(0)
   expect(errors).toEqual([])
 })

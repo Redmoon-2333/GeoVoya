@@ -5,6 +5,7 @@ import { ArrowRight, Check, ClipboardList, ExternalLink, FileStack, Save } from 
 import { useFieldworkStore } from '../stores/fieldwork'
 import { notify, reportError } from '../notice'
 import { useUnsaved } from '../useUnsaved'
+import { useGuideDraft } from '../companion'
 import type { AnalysisFields } from '../types'
 
 const store = useFieldworkStore()
@@ -16,6 +17,7 @@ const saveError = ref('')
 const form = reactive<AnalysisFields>({ favorite_id: '', theme_id: 'cryptomeria', question_id: 'symptoms', observed: '', meaning: '', missing: '', role: 'uncertain', scope: '', on_board: false })
 const baseline = ref(JSON.stringify(form))
 const dirty = computed(() => JSON.stringify(form) !== baseline.value)
+useGuideDraft('/inquiry', () => ({ label: '当前证据分析', saved: !dirty.value, data: { ...form } }))
 const confirmLeave = useUnsaved(dirty)
 const selected = computed(() => store.favorites.find((item) => item.id === selectedId.value))
 const source = computed(() => selected.value ? store.resource(selected.value.resource_id) : undefined)

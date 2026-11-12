@@ -58,7 +58,8 @@ export interface VegetationZone {
 }
 
 export interface GuideReply {
-  mode: 'knowledge_pack'
+  mode: 'knowledge_pack' | 'learning_context' | 'generative'
+  fallback_reason?: 'not_configured' | 'unavailable' | 'demo'
   question: string
   answer: string
   sources: string[]
