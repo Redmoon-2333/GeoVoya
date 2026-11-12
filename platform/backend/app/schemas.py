@@ -1,7 +1,7 @@
 import json
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 
 class InputModel(BaseModel):
@@ -59,6 +59,13 @@ class GuideMessage(InputModel):
     content: str = Field(max_length=4000)
 
 
+class GuideConnectionInput(InputModel):
+    api_key: SecretStr | None = Field(default=None, max_length=4096)
+    model: str = Field(
+        default="ecnu-plus", min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_./:-]+$"
+    )
+
+
 class GuideInput(InputModel):
     question: str = Field(min_length=1, max_length=1200)
     page: str = Field(default="unknown", max_length=80)
@@ -66,6 +73,7 @@ class GuideInput(InputModel):
     theme_id: str = "cryptomeria"
     context: dict | None = None
     history: list[GuideMessage] = Field(default_factory=list, max_length=6)
+    data_mode: Literal["service", "local"] = "service"
 
     @field_validator("context")
     @classmethod

@@ -19,13 +19,13 @@
 .xiaomu-reaction p { font-size: 13px; line-height: 1.7; margin: 5px 0 0; overflow-wrap: anywhere; max-height: 145px; overflow-y: auto; }
 .xiaomu-reaction .icon-button { min-width: 32px; width: 32px; height: 32px; pointer-events: auto; }
 .guide-panel { width: min(370px, calc(100vw - 32px)); padding: 17px; border-radius: 16px; }
-.guide-panel-head { padding-bottom: 10px; gap: 8px; }
+.guide-panel-head { padding-bottom: 10px; gap: 8px; position: sticky; top: 0; z-index: 2; background: var(--paper); }
 .guide-panel-head .xiaomu-avatar { width: 65px; height: 65px; margin: -9px 0 -4px -5px; }
 .guide-panel-head .xiaomu-celebrate.xiaomu-animated { animation-name: xiaomu-nod; }
 .guide-panel-head h2 { font-size: 19px; }
 .guide-panel-head p { font-size: 11px; }
 .guide-panel-head > button { margin-left: 0; }
-.guide-panel-head > div { margin-right: auto; }
+.guide-panel-head > div { margin-right: auto; min-width: 0; }
 .xiaomu-context { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
 .xiaomu-context span { color: var(--accent); }
 .xiaomu-context small { font-size: 11px; color: var(--muted); white-space: nowrap; }
@@ -40,6 +40,23 @@
 .guide-panel .guide-input .icon-button, .guide-panel-head .icon-button { width: 44px; height: 44px; flex-shrink: 0; }
 .guide-panel .guide-prompt { min-height: 36px; }
 .xiaomu-data-note { font-size: 10px; line-height: 1.65; color: var(--muted); margin-top: 8px; }
+.guide-service-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted); }
+.guide-service-bar > span { min-width: 0; overflow-wrap: anywhere; }
+.guide-service-bar .connected { color: var(--success); }
+.guide-service-bar > button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; flex-shrink: 0; padding: 5px 0 5px 9px; color: var(--accent); }
+.guide-ai-settings { padding: 12px 0 2px; }
+.guide-settings-back { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0; color: var(--accent); font-size: 12px; }
+.guide-ai-settings h3 { font-size: 17px; margin: 7px 0; }
+.guide-ai-settings > p, .guide-key-storage, .guide-endpoint { font-size: 12px; line-height: 1.7; color: var(--muted); }
+.guide-ai-settings .field-label { font-size: 12px; margin: 15px 0 6px; }
+.guide-key-field { display: flex; align-items: center; gap: 5px; }
+.guide-key-field input { min-width: 0; flex: 1; }
+.guide-key-field .icon-button { width: 44px; height: 44px; }
+.guide-key-help { display: inline-block; padding: 7px 0 1px; color: var(--accent); font-size: 11px; }
+.guide-endpoint { font-size: 10px; margin-top: 9px; overflow-wrap: anywhere; }
+.guide-key-storage { font-size: 11px; margin: 13px 0 3px; }
+.guide-connection-success { color: var(--success); font-size: 12px; line-height: 1.7; padding-top: 12px; }
+.guide-ai-settings .form-error { padding-top: 12px; }
 body:has(.atlas-workspace) .guide-launcher.xiaomu-launcher { width: 76px; height: auto; }
 body:has(.atlas-workspace) .xiaomu-launcher > .xiaomu-avatar { display: inline-block; width: 65px; height: 65px; }
 @media (max-width: 700px) {
@@ -50,5 +67,7 @@ body:has(.atlas-workspace) .xiaomu-launcher > .xiaomu-avatar { display: inline-b
   .guide-panel { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100vw - 24px); max-height: calc(100dvh - 100px); }
   .guide-panel .guide-prompt { min-height: 44px; }
   .guide-panel .guide-input input { font-size: 16px; }
+  .guide-ai-settings input { font-size: 16px; }
+  .guide-service-bar > button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .xiaomu-avatar.xiaomu-animated { animation: none; } }

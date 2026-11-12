@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { request } from '../api'
+import { request, serverRequest } from '../api'
+import { guideAIActive } from '../guideConnection'
 import { demoMode } from '../demo'
 import { reactToStudy } from '../companion'
 import type { LearningContext } from '../learningContext'
@@ -85,7 +86,8 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
   }
 
   async function askGuide(question: string, page: string, context: LearningContext, history: { role: 'user' | 'assistant'; content: string }[] = []) {
-    return request<GuideReply>('/guide/ask', {
+    const ask = demoMode && guideAIActive.value ? serverRequest : request
+    return ask<GuideReply>('/guide/ask', {
       method: 'POST',
       body: JSON.stringify({
         question,
@@ -94,6 +96,7 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
         theme_id: context.current.theme_id,
         context: demoMode ? context : { ...context, records: undefined },
         history,
+        data_mode: demoMode ? 'local' : 'service',
       }),
     })
   }

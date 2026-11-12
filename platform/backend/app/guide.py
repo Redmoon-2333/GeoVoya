@@ -1,12 +1,10 @@
 """Read-only tutoring: deterministic learning facts plus an optional server-side model."""
 
 import json
-import os
 import re
-from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 
+from app.ai_connection import ConnectionFailure, chat_completion, environment_connection
 from app.catalog import KNOWLEDGE_CARDS, answer_guide
 
 SYSTEM_PROMPT = """你是天目山研学伙伴小目，温和、简洁地用中文帮助学生观察和思考。
@@ -29,10 +27,7 @@ def _list(value):
 
 
 def model_configured():
-    return all(
-        os.getenv(name, "").strip()
-        for name in ("GEOVR_AI_API_KEY", "GEOVR_AI_BASE_URL", "GEOVR_AI_MODEL")
-    )
+    return environment_connection() is not None
 
 
 def model_context(context):
@@ -71,7 +66,7 @@ def model_context(context):
     return result
 
 
-def prepare_context(context, store, owner):
+def prepare_context(context, store, owner, local=False):
     """Browser-only progress is explicitly identified; server records never come from a client."""
     context = _dict(context)
     records = {
@@ -81,9 +76,22 @@ def prepare_context(context, store, owner):
         "favorites": store.list(owner, "favorite"),
         "reflection": store.get(owner, "reflection", "current"),
     }
+    if local:
+        browser = _dict(context.get("records"))
+        records = {
+            kind: [_dict(row) for row in _list(browser.get(kind))]
+            for kind in ("observations", "analyses", "artifacts", "favorites")
+        }
+        records["reflection"] = _dict(browser.get("reflection"))
     counts = {
         key: len(records[key]) for key in ("observations", "analyses", "artifacts", "favorites")
     }
+    if local:
+        reported = _dict(context.get("record_counts"))
+        for kind, count in counts.items():
+            value = reported.get(kind)
+            if type(value) is int and count <= value <= 100000:
+                counts[kind] = value
     methods = _dict(context.get("methods"))
     notes = _list(context.get("notes"))[:30]
     draft = context.get("draft")
@@ -136,7 +144,7 @@ def prepare_context(context, store, owner):
         "record_sources": {
             "methods": "本机学习记录",
             "notes": "本机课程笔记",
-            "records": "当前会话服务端已保存记录",
+            "records": "本机演示档案（浏览器提供）" if local else "当前会话服务端已保存记录",
             "draft": "当前编辑内容",
         },
     }
@@ -182,18 +190,11 @@ def learning_answer(question, context):
     return "\n".join(lines)
 
 
-def model_reply(question, context, history, knowledge):
+def model_reply(question, context, history, knowledge, connection=None):
     """Configuration is server-only. No model call happens until all three values are set."""
-    key = os.getenv("GEOVR_AI_API_KEY", "").strip()
-    base = os.getenv("GEOVR_AI_BASE_URL", "").strip().rstrip("/")
-    model = os.getenv("GEOVR_AI_MODEL", "").strip()
-    if not all((key, base, model)):
+    connection = connection or environment_connection()
+    if not connection:
         return None, "not_configured"
-    parsed = urlparse(base)
-    if parsed.scheme != "https" and not (
-        parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
-    ):
-        return None, "unavailable"
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     messages.extend({"role": m.role, "content": m.content} for m in history)
     messages.append(
@@ -209,47 +210,23 @@ def model_reply(question, context, history, knowledge):
             ),
         }
     )
-    body = json.dumps(
-        {"model": model, "messages": messages, "max_completion_tokens": 1200}, ensure_ascii=False
-    ).encode()
-    request = Request(
-        f"{base}/chat/completions",
-        data=body,
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
     try:
-        with urlopen(request, timeout=25) as response:
-            payload = json.loads(response.read(256000))
-        text = payload["choices"][0]["message"]["content"]
-        if not isinstance(text, str) or not text.strip():
-            return None, "unavailable"
-        return text.strip()[:6000], None
-    except (
-        HTTPError,
-        URLError,
-        TimeoutError,
-        OSError,
-        ValueError,
-        KeyError,
-        IndexError,
-        TypeError,
-    ):
+        return chat_completion(connection, messages, opener=urlopen), None
+    except ConnectionFailure:
         # Do not expose vendor errors, credentials, URLs or student records to logs/UI.
         return None, "unavailable"
 
 
-def answer_with_context(data, store, owner):
-    context = prepare_context(data.context, store, owner)
+def answer_with_context(data, store, owner, connection=None):
+    context = prepare_context(data.context, store, owner, local=data.data_mode == "local")
     knowledge = answer_guide(data.question)
     contextual = learning_answer(data.question, context)
     matched = next(
         (card for card in KNOWLEDGE_CARDS if card["id"] == knowledge.get("matched_card_id")), None
     )
-    answer, reason = model_reply(data.question, context, data.history, [matched] if matched else [])
+    answer, reason = model_reply(
+        data.question, context, data.history, [matched] if matched else [], connection
+    )
     if answer:
         sources = ["当前学习记录"] if context.get("current") else []
         if matched:
@@ -265,7 +242,9 @@ def answer_with_context(data, store, owner):
         {
             "mode": "learning_context",
             "answer": contextual,
-            "sources": ["本机学习记录与当前会话已保存记录"],
+            "sources": [
+                "本机学习记录" if data.data_mode == "local" else "本机学习记录与当前会话已保存记录"
+            ],
             "matched_card_id": None,
         }
         if contextual

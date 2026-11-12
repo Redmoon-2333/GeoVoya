@@ -1,11 +1,11 @@
 import io
 import json
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import guide
+from app import ai_connection, guide
 from app.main import create_app
 
 
@@ -200,3 +200,143 @@ def test_task_completion_uses_all_records_not_only_recent_excerpts(client):
     assert view["record_counts"]["artifacts"] == 21
     assert len(view["records"]["artifacts"]) == 8
     assert view["modules"][0]["state"] == "complete"
+
+
+def mock_chatecnu(monkeypatch, calls):
+    def fake_open(request, timeout):
+        body = json.loads(request.data) if request.data else None
+        calls.append(
+            {
+                "url": request.full_url,
+                "body": body,
+                "authorization": request.get_header("Authorization"),
+            }
+        )
+        assert timeout == 25
+        result = (
+            {"data": [{"id": "ecnu-plus"}, {"id": "ecnu-max"}]}
+            if request.full_url.endswith("/models")
+            else {"choices": [{"message": {"content": "已结合当前记录回答。"}}]}
+        )
+        return io.BytesIO(json.dumps(result).encode())
+
+    monkeypatch.setattr(ai_connection, "urlopen", fake_open)
+    monkeypatch.setattr(guide, "urlopen", fake_open)
+
+
+def test_web_key_is_tested_activated_and_never_written_or_returned(client, monkeypatch, tmp_path):
+    calls = []
+    mock_chatecnu(monkeypatch, calls)
+    assert client.get("/api/v1/guide/config").json()["source"] == "none"
+    response = client.put(
+        "/api/v1/guide/config", json={"api_key": "test-key-config-only", "model": "ecnu-max"}
+    )
+    assert response.status_code == 200
+    assert response.json()["configured"] and response.json()["key_saved"]
+    assert response.json()["source"] == "session"
+    assert "test-key-config-only" not in response.text
+    assert "test-key-config-only" not in client.get("/api/v1/guide/config").text
+    assert client.get("/api/v1/bootstrap").json()["catalog"]["capabilities"]["generative_ai"]
+    assert calls[0]["url"] == f"{ai_connection.CHATECNU_BASE}/chat/completions"
+    assert calls[0]["authorization"] == "Bearer test-key-config-only"
+    assert calls[0]["body"]["model"] == "ecnu-max"
+    assert calls[0]["body"]["thinking"] == {"type": "disabled"}
+    assert calls[0]["body"]["stream"] is False
+    assert "max_completion_tokens" not in calls[0]["body"]
+    assert "learning_context" not in calls[0]["body"]["messages"][0]["content"]
+    assert ask(client).json()["mode"] == "generative"
+    assert "learning_context" in calls[-1]["body"]["messages"][-1]["content"]
+    assert all(
+        b"test-key-config-only" not in path.read_bytes() for path in tmp_path.rglob("*.sqlite3")
+    )
+
+
+def test_key_reuse_models_removal_and_per_session_isolation(client, monkeypatch, tmp_path):
+    calls = []
+    mock_chatecnu(monkeypatch, calls)
+    assert (
+        client.put("/api/v1/guide/config", json={"api_key": "test-key-private"}).status_code == 200
+    )
+    with TestClient(client.app) as other:
+        assert other.get("/api/v1/guide/config").status_code == 401
+        other.get("/api/v1/bootstrap")
+        assert other.get("/api/v1/guide/config").json()["key_saved"] is False
+        assert ask(other).json()["mode"] != "generative"
+    # A blank key can reuse only this session's personal credential, never an environment key.
+    response = client.put("/api/v1/guide/config", json={"model": "ecnu-plus"})
+    assert response.status_code == 200
+    assert calls[-1]["authorization"] == "Bearer test-key-private"
+    response = client.post("/api/v1/guide/config/models", json={})
+    assert response.json()["models"] == ["ecnu-plus", "ecnu-max"]
+    assert client.delete("/api/v1/guide/config").json()["configured"] is False
+    assert client.post("/api/v1/guide/config/models", json={}).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "status, message",
+    [(401, "无效或已过期"), (403, "权限"), (429, "配额"), (404, "模型或接口不存在")],
+)
+def test_key_connection_errors_are_actionable_and_do_not_enable_ai(
+    client, monkeypatch, status, message
+):
+    def fail_open(request, timeout):
+        raise HTTPError(request.full_url, status, "provider echoed test-key-bad", {}, None)
+
+    monkeypatch.setattr(ai_connection, "urlopen", fail_open)
+    response = client.put("/api/v1/guide/config", json={"api_key": "test-key-bad"})
+    assert response.status_code == 502
+    assert message in response.json()["message"]
+    assert "test-key-bad" not in response.text
+    assert client.get("/api/v1/guide/config").json()["configured"] is False
+
+
+def test_failed_replacement_keeps_previous_working_key(client, monkeypatch):
+    calls = []
+    mock_chatecnu(monkeypatch, calls)
+    client.put("/api/v1/guide/config", json={"api_key": "test-key-good"})
+    monkeypatch.setattr(ai_connection, "urlopen", lambda *args, **kwargs: io.BytesIO(b"{}"))
+    assert client.put("/api/v1/guide/config", json={"api_key": "test-key-bad"}).status_code == 502
+    assert (
+        client.app.state.guide_connections[
+            client.cookies.get("tianmu_session")
+        ].api_key.get_secret_value()
+        == "test-key-good"
+    )
+
+
+def test_key_validation_and_environment_keys_are_not_reused_for_chatecnu(client, monkeypatch):
+    configure(monkeypatch)
+    assert client.put("/api/v1/guide/config", json={}).status_code == 422
+    assert client.put("/api/v1/guide/config", json={"api_key": "x" * 5000}).status_code == 422
+    assert (
+        client.put(
+            "/api/v1/guide/config", json={"api_key": "test-key", "model": "bad model"}
+        ).status_code
+        == 422
+    )
+    assert client.get("/api/v1/guide/config").json()["source"] == "server"
+
+
+def test_local_demo_asks_use_explicit_browser_records_without_changing_service_records(
+    client, monkeypatch
+):
+    calls = []
+    mock_chatecnu(monkeypatch, calls)
+    client.put("/api/v1/guide/config", json={"api_key": "test-key-local-demo"})
+    data = context()
+    data["records"] = {"observations": [{"fact": "本机浏览器中的观察"}]}
+    response = ask(client, data_mode="local", context=data)
+    assert response.json()["mode"] == "generative"
+    sent = json.loads(calls[-1]["body"]["messages"][-1]["content"])["learning_context"]
+    assert sent["records"]["observations"][0]["fact"] == "本机浏览器中的观察"
+    assert "浏览器" in sent["record_sources"]["records"]
+    assert client.get("/api/v1/bootstrap").json()["observations"] == []
+
+
+def test_restart_does_not_restore_personal_key_from_disk(client, monkeypatch, tmp_path):
+    calls = []
+    mock_chatecnu(monkeypatch, calls)
+    client.put("/api/v1/guide/config", json={"api_key": "test-key-transient"})
+    with TestClient(create_app(tmp_path)) as restarted:
+        restarted.cookies.update(client.cookies)
+        assert restarted.get("/api/v1/guide/config").json()["source"] == "none"

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useInlineStudy } from '../inlineStudy'
-import { ArrowRight, ChevronDown, Compass, Lightbulb, LoaderCircle, MessageCircle, Send, Volume2, VolumeX, X } from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, Compass, Lightbulb, LoaderCircle, MessageCircle, Send, Settings2, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { reportError } from '../notice'
 import { focusIfActive } from '../focus'
@@ -12,14 +12,21 @@ import { reaction, type CompanionMood } from '../companion'
 import { localState } from '../localState'
 import { useLearningContext } from '../useLearningContext'
 import { demoMode } from '../demo'
+import GuideAISettings from './GuideAISettings.vue'
+import { guideAIActive, guideConnection, refreshGuideConnection } from '../guideConnection'
 
 const open = ref(false)
 const expanded = ref(false)
+const settings = ref(false)
 const question = ref('')
 const asking = ref(false)
 const input = ref<HTMLInputElement>(), launcher = ref<HTMLButtonElement>(), error = ref('')
-async function show() { open.value = true; await nextTick(); focusIfActive(input.value) }
-async function close() { open.value = false; await nextTick(); focusIfActive(launcher.value) }
+async function show() {
+  open.value = true; await nextTick(); focusIfActive(input.value)
+  if (!demoMode || guideAIActive.value) void refreshGuideConnection().catch(() => { /* Settings show connection recovery. */ })
+}
+async function close() { open.value = false; settings.value = false; await nextTick(); focusIfActive(launcher.value) }
+async function returnToChat() { settings.value = false; await nextTick(); focusIfActive(input.value) }
 function escape(event: KeyboardEvent) {
   if (event.key === 'Escape' && open.value && !event.defaultPrevented && !document.querySelector('dialog[open]')) close()
 }
@@ -81,6 +88,7 @@ async function ask(value = question.value) {
   try {
     const history = messages.value.slice(0, -1).slice(-6).map(m => ({ role: m.role === 'student' ? 'user' as const : 'assistant' as const, content: m.text.slice(0, 4000) }))
     const reply = await store.askGuide(text, contextPath.value, capture(), history)
+    if (reply.fallback_reason === 'not_configured' && guideAIActive.value) void refreshGuideConnection().catch(() => {})
     messages.value.push({ role: 'guide', text: reply.answer, sources: reply.sources, mode: reply.mode === 'generative' ? 'AI 导学' : reply.fallback_reason === 'unavailable' ? 'AI 暂不可用 · 已切换规则与课程资料' : reply.mode === 'learning_context' ? '学习记录' : '课程资料' })
     await nextTick()
     const chat = document.querySelector('.guide-chat')
@@ -103,6 +111,9 @@ async function ask(value = question.value) {
   <button v-if="!open" ref="launcher" class="guide-launcher xiaomu-launcher" title="打开小目导学" aria-label="打开小目导学" @click="show"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><span class="xiaomu-name">小目<small>陪你一起考察</small></span></button>
   <section v-else class="guide-panel" aria-label="小目导学助手" role="dialog" @keydown.esc.stop="close">
     <div class="guide-panel-head"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><div><h2>小目</h2><p>你的天目山科考伙伴</p></div><button v-if="speechSupported" class="icon-button" :aria-label="speech ? '关闭小目语音' : '开启小目语音'" :aria-pressed="speech" @click="toggleSpeech"><Volume2 v-if="speech" :size="17" /><VolumeX v-else :size="17" /></button><button class="icon-button" aria-label="收起小目" @click="close"><X :size="19" /></button></div>
+    <div class="guide-service-bar"><span :class="{ connected: guideAIActive }">{{ guideAIActive ? `AI · ${guideConnection?.model || '已连接'}` : '规则与课程资料' }}</span><button :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>
+    <GuideAISettings v-if="settings" @back="returnToChat" @enabled="error = ''" />
+    <template v-else>
     <div class="xiaomu-context"><span>正在{{ summary.title }}</span><small>入门题 {{ summary.completed }} / {{ summary.total }}</small></div>
     <div v-if="activeReaction" class="xiaomu-inline-reaction" aria-live="polite" :data-reaction="activeReaction.mood">{{ activeReaction.text }}</div>
     <div v-if="!messages.length" class="guide-message"><Lightbulb :size="20" /><p>{{ hint[0] }}</p></div>
@@ -125,9 +136,10 @@ async function ask(value = question.value) {
       <button class="icon-button" type="submit" title="发送问题" aria-label="发送问题" :disabled="asking || !question.trim()"><Send :size="16" /></button>
     </form>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p class="xiaomu-data-note">{{ demoMode ? '本地导学：依据本机记录与课程资料。' : '提问时读取学习记录与课程资料；配置 AI 后由模型辅助回答。' }}</p>
+    <p class="xiaomu-data-note">{{ guideAIActive ? 'AI 将结合当前学习记录和草稿回答；判题由程序完成。' : demoMode ? '本地导学：依据本机记录与课程资料。可在 AI 设置中连接 chatECNU。' : '依据学习记录与课程资料回答；可在 AI 设置中连接 chatECNU。' }}</p>
     <button class="button subtle full" @click="expanded = !expanded"><MessageCircle :size="16" />{{ expanded ? '收起方法提示' : '展开方法提示' }}<ChevronDown :size="15" /></button>
     <StudyLink to="/explore" class="button primary full" @click="open = false"><Compass :size="16" />回到实景观察<ArrowRight :size="16" /></StudyLink>
     <button class="button subtle full" @click="open = false; start()"><Lightbulb :size="16" />重新查看新手引导</button>
+    </template>
   </section>
 </template>

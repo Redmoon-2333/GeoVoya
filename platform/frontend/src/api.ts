@@ -2,6 +2,11 @@ import { demoMode, demoRequest } from './demo'
 
 export async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   if (demoMode) return await demoRequest(path, options) as T
+  return serverRequest<T>(path, options)
+}
+
+// AI settings can use the backend while learning records remain local in demo mode.
+export async function serverRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers)
   if (options.body && !(options.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
@@ -20,6 +25,7 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
     const error = await response.json().catch(() => null)
     throw new Error(error?.message || `请求未完成（${response.status}），请稍后重试。`)
   }
+  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('AI 服务尚未连接，请启动项目后端，再重试。')
   return response.json() as Promise<T>
 }
 

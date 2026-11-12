@@ -11,6 +11,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException
 
+from app.ai_connection import (
+    ConnectionFailure,
+    available_models,
+    chat_completion,
+    connection_status,
+    effective_connection,
+    personal_connection,
+)
 from app.catalog import (
     CATALOG,
     NODE_IDS,
@@ -18,11 +26,12 @@ from app.catalog import (
     RESOURCE_BY_ID,
     THEME_BY_ID,
 )
-from app.guide import answer_with_context, model_configured
+from app.guide import answer_with_context
 from app.schemas import (
     AnalysisInput,
     ArtifactInput,
     FavoriteInput,
+    GuideConnectionInput,
     GuideInput,
     ObservationInput,
     ProgressInput,
@@ -62,6 +71,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
         yield
 
     app = FastAPI(title="天目·寻境 · 本地研学 API", version="0.1.0", lifespan=lifespan)
+    app.state.guide_connections = {}
 
     @app.middleware("http")
     async def local_origin(request: Request, call_next):
@@ -210,7 +220,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             fail(422, "当前观察节点不存在。")
         if data.theme_id not in THEME_BY_ID:
             fail(422, "当前专题不存在。")
-        answer = answer_with_context(data, app.state.store, owner)
+        answer = answer_with_context(
+            data, app.state.store, owner, effective_connection(app.state.guide_connections, owner)
+        )
         return {
             **answer,
             "question": data.question,
@@ -218,6 +230,36 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             "node_id": data.node_id,
             "theme_id": data.theme_id,
         }
+
+    @app.get("/api/v1/guide/config")
+    def guide_config(owner: Owner):
+        return connection_status(app.state.guide_connections, owner)
+
+    @app.put("/api/v1/guide/config")
+    def save_guide_config(data: GuideConnectionInput, owner: Owner):
+        try:
+            connection = personal_connection(data, app.state.guide_connections.get(owner))
+            chat_completion(connection, [{"role": "user", "content": "请仅回复：连接成功。"}])
+        except ConnectionFailure as error:
+            fail(error.status, str(error), "ai_connection_failed")
+        app.state.guide_connections[owner] = connection
+        return {
+            **connection_status(app.state.guide_connections, owner),
+            "message": "连接成功，AI 已启用。",
+        }
+
+    @app.delete("/api/v1/guide/config")
+    def clear_guide_config(owner: Owner):
+        app.state.guide_connections.pop(owner, None)
+        return connection_status(app.state.guide_connections, owner)
+
+    @app.post("/api/v1/guide/config/models")
+    def guide_models(data: GuideConnectionInput, owner: Owner):
+        try:
+            connection = personal_connection(data, app.state.guide_connections.get(owner))
+            return {"models": available_models(connection)}
+        except ConnectionFailure as error:
+            fail(error.status, str(error), "ai_connection_failed")
 
     @app.get("/api/v1/bootstrap")
     def bootstrap(request: Request, response: Response):
@@ -239,7 +281,8 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 **CATALOG,
                 "capabilities": {
                     **CATALOG["capabilities"],
-                    "generative_ai": model_configured(),
+                    "generative_ai": effective_connection(app.state.guide_connections, token)
+                    is not None,
                 },
             },
             "progress": store.get(token, "progress", "current"),
