@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
+import { onBeforeActivityUpdate, useActivityRoute, useActivityRouter } from '../inlineStudy'
 import { Archive, ArrowRight, Check, Download, Eye, FilePlus2, FileText, History, Paperclip, Save, Upload, X } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate, request } from '../api'
@@ -10,7 +10,7 @@ import type { Artifact, ArtifactFields, Attachment } from '../types'
 import { outcomeTemplates } from '../course/outcomeTemplates'
 
 const store = useFieldworkStore()
-const route = useRoute(), router = useRouter()
+const route = useActivityRoute(), router = useActivityRouter()
 const preview = ref<HTMLDialogElement>()
 const selectedId = ref('')
 const saving = ref(false)
@@ -53,7 +53,7 @@ function select(item?: Artifact) {
   if (route.query.artifact === id) { if (confirmLeave()) load(item); return }
   router.replace({ query: { ...route.query, artifact: id } })
 }
-onBeforeRouteUpdate((to, from) => to.query.artifact === from.query.artifact || confirmLeave())
+onBeforeActivityUpdate((to, from) => to.query.artifact === from.query.artifact || confirmLeave())
 watch(() => route.query.artifact, id => {
   if (id === selectedId.value) return
   load(id === 'new' ? undefined : store.artifacts.find(item => item.id === id) || store.artifacts.find(item => item.status === 'draft') || store.artifacts[0])
@@ -98,14 +98,14 @@ async function upload(event: Event) {
 </script>
 
 <template>
-  <div class="page-heading"><div><h1><span class="step-number">04</span> 成果交流</h1><p>把证据整理成倡议书、研究总结或调查报告。</p></div><button class="button secondary" @click="preview?.showModal()"><Eye :size="16"/>预览作品</button></div>
+  <div class="page-heading"><div><StudyHeading><span class="step-number">04</span> 成果交流</StudyHeading><p>把证据整理成倡议书、研究总结或调查报告。</p></div><button class="button secondary" @click="preview?.showModal()"><Eye :size="16"/>预览作品</button></div>
 
   <div class="outcomes-layout">
     <section class="outcome-editor"><div class="section-heading"><div><h2>{{ current ? '完善研究成果' : '新的研究成果' }}</h2></div><div class="editor-status"><span v-if="dirty" class="status-tag amber">未保存</span><span v-else-if="current" class="status-tag green"><Check :size="13" />v{{ current.version }} 已保存</span><button class="icon-button" title="新建成果" aria-label="新建成果" :disabled="saving || uploading" @click="select()"><FilePlus2 :size="20" /></button></div></div>
       <form @submit.prevent="save('draft')"><fieldset :disabled="saving"><label class="field-label" for="outcome-title">成果标题<span class="required-mark"> *</span></label><input id="outcome-title" v-model="form.title" required maxlength="120" :placeholder="activeTemplate?.titleHint || '为你的研究拟一个明确的标题'" /><label class="field-label" for="outcome-summary">核心观点</label><textarea id="outcome-summary" v-model="form.summary" rows="2" maxlength="500" :placeholder="activeTemplate?.summaryHint || '你目前的主要判断是什么？'" /><div class="section-heading template-heading"><h3>选择成果类型</h3><span class="muted small">正文为空时直接填入提纲</span></div><div class="template-actions"><button v-for="template in outcomeTemplates" :key="template.id" type="button" class="button secondary compact" :title="template.summaryHint" :disabled="saving" @click="applyTemplate(template.id)">{{ template.label }}</button></div><label class="field-label" for="outcome-content">研究正文</label><textarea id="outcome-content" v-model="form.content" class="outcome-content" rows="12" maxlength="30000" placeholder="研究问题&#10;&#10;观察与证据&#10;&#10;解释与论证&#10;&#10;局限及进一步调查" />
-        <div class="section-heading evidence-heading"><h3>关联论证板证据</h3><RouterLink to="/inquiry?tab=board" class="text-link small">回看论证板<ArrowRight :size="14" /></RouterLink></div><div v-if="!cited.length" class="inline-empty"><FileText :size="20" /><span>尚无论证板证据。草稿可先保存，归档前需关联证据。</span></div><label v-for="item in cited" :key="item.id" class="evidence-choice"><input v-model="form.evidence_ids" type="checkbox" :value="item.id" /><span><strong>{{ store.resource(item.favorite_id).title }}</strong><small>{{ item.observed }}</small></span></label><p v-if="form.evidence_ids.some((id) => !cited.some((item) => item.id === id))" class="validation-note">部分引用已移出论证板。再次保存前，请先在工作台恢复该证据。</p>
+        <div class="section-heading evidence-heading"><h3>关联论证板证据</h3><StudyLink to="/inquiry?tab=board" class="text-link small">回看论证板<ArrowRight :size="14" /></StudyLink></div><div v-if="!cited.length" class="inline-empty"><FileText :size="20" /><span>尚无论证板证据。草稿可先保存，归档前需关联证据。</span></div><label v-for="item in cited" :key="item.id" class="evidence-choice"><input v-model="form.evidence_ids" type="checkbox" :value="item.id" /><span><strong>{{ store.resource(item.favorite_id).title }}</strong><small>{{ item.observed }}</small></span></label><p v-if="form.evidence_ids.some((id) => !cited.some((item) => item.id === id))" class="validation-note">部分引用已移出论证板。再次保存前，请先在工作台恢复该证据。</p>
         <label v-for="id in removedCitations" :key="id" class="evidence-choice"><input v-model="form.evidence_ids" type="checkbox" :value="id" /><span><strong>{{ store.resource(id)?.title || id }}</strong><small>已移出论证板，可取消引用或回工作台恢复。</small></span></label>
-      </fieldset><div class="form-actions outcome-actions"><button type="submit" class="button secondary" :disabled="saving || !form.title.trim()"><Save :size="16" />保存草稿</button><button type="button" class="button" :class="form.status === 'archived' && !dirty ? 'secondary' : 'primary'" :disabled="saving || !form.title.trim() || !form.content.trim() || !form.evidence_ids.length" @click="save('archived')"><Archive :size="16" />保存并归档</button><RouterLink v-if="form.status === 'archived' && !dirty" to="/feedback#reflection-text" class="button primary">进入学习反思<ArrowRight :size="16" /></RouterLink><a v-if="current" :href="`/api/v1/artifacts/${current.id}/export`" class="button subtle" download><Download :size="16" />导出已保存版本</a></div><p v-if="saveError" class="form-error" role="alert">{{ saveError }} 输入已保留，可再次保存。</p><p class="save-caption">{{ current ? `上次保存 ${formatDate(current.updated_at)} · ${current.status === 'archived' ? '已归档' : '草稿'}` : '尚未保存' }}</p></form>
+      </fieldset><div class="form-actions outcome-actions"><button type="submit" class="button secondary" :disabled="saving || !form.title.trim()"><Save :size="16" />保存草稿</button><button type="button" class="button" :class="form.status === 'archived' && !dirty ? 'secondary' : 'primary'" :disabled="saving || !form.title.trim() || !form.content.trim() || !form.evidence_ids.length" @click="save('archived')"><Archive :size="16" />保存并归档</button><StudyLink v-if="form.status === 'archived' && !dirty" to="/feedback#reflection-text" class="button primary">进入学习反思<ArrowRight :size="16" /></StudyLink><a v-if="current" :href="`/api/v1/artifacts/${current.id}/export`" class="button subtle" download><Download :size="16" />导出已保存版本</a></div><p v-if="saveError" class="form-error" role="alert">{{ saveError }} 输入已保留，可再次保存。</p><p class="save-caption">{{ current ? `上次保存 ${formatDate(current.updated_at)} · ${current.status === 'archived' ? '已归档' : '草稿'}` : '尚未保存' }}</p></form>
     </section>
     <aside class="outcome-shelf" aria-label="成果档案">
       <details class="outcome-list"><summary>已保存的研究成果 · {{ store.artifacts.length }} 份</summary><button v-for="item in store.artifacts" :key="item.id" class="outcome-list-item" :class="{ active: item.id === selectedId }" :disabled="saving || uploading" @click="select(item)"><FileText :size="19" /><span><strong>{{ item.title }}</strong><small>{{ item.status === 'archived' ? '个人归档' : '草稿' }} · v{{ item.version }} · {{ formatDate(item.updated_at) }}</small></span></button><div v-if="!store.artifacts.length" class="list-empty"><FileText :size="27" /><p>还没有保存的成果</p></div></details>

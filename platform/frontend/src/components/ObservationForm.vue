@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useActivityRoute, useActivityRouter } from '../inlineStudy'
 import { ArrowRight, CheckCircle2, NotebookPen, Save, Search } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
@@ -9,8 +9,8 @@ import { notify, reportError } from '../notice'
 const props = defineProps<{ nodeId: string }>()
 const emit = defineEmits<{ dirty: [value: boolean] }>()
 const store = useFieldworkStore()
-const route = useRoute()
-const router = useRouter()
+const route = useActivityRoute()
+const router = useActivityRouter()
 const fact = ref('')
 const evidence = ref('')
 const question = ref('')

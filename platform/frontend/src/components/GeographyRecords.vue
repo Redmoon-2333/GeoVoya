@@ -13,7 +13,7 @@ function exportRecords() {
 <template>
   <section class="section-band geography-records">
     <div class="section-heading"><div><h2>地带性探究记录</h2><p class="muted small">已浏览 {{ geographyState.visited.length }} 项资料 · 当前浏览器保存</p></div><button v-if="geographyRecords.length" class="text-link" @click="exportRecords">导出探究记录<ArrowRight :size="15" /></button></div>
-    <div v-if="!geographyRecords.length" class="inline-empty"><NotebookPen :size="22" /><span>在山地资料中收藏证据或记录观察后，可以在这里回看。</span><RouterLink to="/geography/tianmu" class="text-link">进入探究<ArrowRight :size="15" /></RouterLink></div>
-    <RouterLink v-for="record in geographyRecords" :key="record.id" :to="`/geography/tianmu?page=${record.id}`" class="note-row"><Bookmark v-if="record.saved" :size="20" /><NotebookPen v-else :size="20" /><div><h3>{{ record.title }}</h3><p>{{ record.note?.text || `${record.group} · 已收藏资料` }}</p><span class="muted small">{{ record.id }} · {{ record.group }}</span></div><ArrowRight :size="16" /></RouterLink>
+    <div v-if="!geographyRecords.length" class="inline-empty"><NotebookPen :size="22" /><span>在山地资料中收藏证据或记录观察后，可以在这里回看。</span><StudyLink to="/geography/tianmu" class="text-link">进入探究<ArrowRight :size="15" /></StudyLink></div>
+    <StudyLink v-for="record in geographyRecords" :key="record.id" :to="`/geography/tianmu?page=${record.id}`" class="note-row"><Bookmark v-if="record.saved" :size="20" /><NotebookPen v-else :size="20" /><div><h3>{{ record.title }}</h3><p>{{ record.note?.text || `${record.group} · 已收藏资料` }}</p><span class="muted small">{{ record.id }} · {{ record.group }}</span></div><ArrowRight :size="16" /></StudyLink>
   </section>
 </template>

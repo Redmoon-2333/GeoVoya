@@ -28,7 +28,7 @@ async function checkAnswer(page: Page, question: MethodQuestion) {
   await expect(page.locator('.method-result')).toContainText('回答正确')
 }
 
-test('a new learner completes all five outputs without running the tour', async ({ page }, info) => {
+test('the existing module pages still complete all five outputs without running the tour', async ({ page }, info) => {
   test.setTimeout(150000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
@@ -38,6 +38,7 @@ test('a new learner completes all five outputs without running the tour', async 
   await expect(page.locator('#current-task .primary')).toHaveCount(1)
   await expect(page.locator('.intro-videos')).toHaveCount(0)
   await page.getByRole('link', { name: '开始方法学习', exact: true }).click()
+  await visit(page, '/methods', info)
   for (const [index, id] of methods.default_route.entries()) {
     await checkAnswer(page, methods.questions.find(item => item.question_id === id)!)
     if (index < methods.default_route.length - 1) {

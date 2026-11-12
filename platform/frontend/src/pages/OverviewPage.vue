@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ArrowDown, ArrowRight, BookOpenCheck, FileStack, FolderOpen, NotebookPen } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
@@ -7,6 +7,7 @@ import { introVideos } from '../course/introVideos'
 import { studyModules, studyTools, useStudyModules } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
+import InlineChapter from '../components/InlineChapter.vue'
 
 const store = useFieldworkStore()
 const { modules, completed, currentTask } = useStudyModules()
@@ -99,11 +100,15 @@ function scheduleStory() {
   if (!frame) frame = requestAnimationFrame(updateStory)
 }
 
-onMounted(() => {
+onMounted(async () => {
   motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
   motionPreference.addEventListener('change', scheduleStory)
   window.addEventListener('scroll', scheduleStory, { passive: true })
   window.addEventListener('resize', scheduleStory)
+  await nextTick()
+  if (/^#(?:chapter-|activity-|reflection-text$)/.test(location.hash)) {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }
   scheduleStory()
 })
 onBeforeUnmount(() => {
@@ -123,7 +128,7 @@ onBeforeUnmount(() => {
       <p class="story-opening">一座山，一片森林。<br />那些正在发生的变化，藏着怎样的线索？</p>
       <div class="story-prologue-actions">
         <a class="story-button" href="#chapter-methods">沿着故事出发<ArrowDown :size="18" /></a>
-        <RouterLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></RouterLink>
+        <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
       </div>
     </div>
     <div class="story-prologue-bottom">
@@ -151,7 +156,7 @@ onBeforeUnmount(() => {
         <p>{{ allComplete ? '回看自己的记录、证据与判断变化。' : currentTask.task }}</p>
       </div>
       <p class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</p>
-      <RouterLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">{{ taskAction }}<ArrowRight :size="18" /></RouterLink>
+      <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">{{ taskAction }}<ArrowRight :size="18" /></StudyLink>
     </section>
   </section>
 
@@ -172,15 +177,21 @@ onBeforeUnmount(() => {
       <div class="story-reading-progress"><span /></div>
     </div>
     <div class="story-chapters">
-      <article v-for="item in chapters" :id="`chapter-${item.id}`" :key="item.id" class="story-chapter" :data-chapter="item.id">
+      <article v-for="(item, index) in chapters" :id="`chapter-${item.id}`" :key="item.id" class="story-chapter" :data-chapter="item.id">
+        <div class="story-chapter-intro">
         <div class="story-chapter-copy">
           <p class="story-chapter-label"><span>{{ item.number }}</span>{{ item.title }}</p>
           <h2><span v-for="line in item.heading" :key="line">{{ line }}</span></h2>
           <p class="story-chapter-text">{{ item.text }}</p>
           <p class="story-chapter-question">{{ item.question }}</p>
-          <RouterLink :to="item.target" class="story-button">进入{{ item.title }}<ArrowRight :size="18" /></RouterLink>
+          <a :href="`#activity-${item.id}`" class="story-button">在本章完成{{ item.title }}<ArrowDown :size="18" /></a>
           <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ item.output }}</p>
         </div>
+        </div>
+        <section :id="`activity-${item.id}`" class="story-activity" :aria-label="`${item.title}学习活动`">
+          <InlineChapter :chapter="item.id" />
+          <a v-if="index < chapters.length - 1" :href="`#chapter-${chapters[index + 1]!.id}`" class="inline-next-chapter">继续下一章 · {{ chapters[index + 1]!.title }}<ArrowDown :size="17" /></a>
+        </section>
       </article>
     </div>
   </div>
@@ -192,15 +203,18 @@ onBeforeUnmount(() => {
       <p>回到观察、资料和论证中，让每一个解释都能找到来处。</p>
     </div>
     <nav id="module-tools" class="module-tools" aria-label="研学工具">
-      <RouterLink v-for="tool in studyTools" :key="tool.path" :to="tool.path"><component :is="tool.icon" :size="19" /><span>{{ tool.title }}</span><ArrowRight :size="16" /></RouterLink>
+      <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path"><component :is="tool.icon" :size="19" /><span>{{ tool.title }}</span><ArrowRight :size="16" /></StudyLink>
     </nav>
+    <section id="activity-tools" class="story-tools" aria-label="研学档案与课程资料">
+      <InlineChapter chapter="tools" />
+    </section>
     <div class="overview-title"><h3>我的研学记录</h3><span class="muted small">基础任务完成 {{ completed }} / {{ studyModules.length }}</span></div>
     <div class="stats-row">
-      <RouterLink v-for="stat in stats" :key="stat.title" :to="stat.href" class="stat-item"><span class="stat-icon"><component :is="stat.icon" :size="22" /></span><div><strong>{{ stat.value }}<small> 条</small></strong><span>{{ stat.title }}</span></div><ArrowRight :size="17" /></RouterLink>
+      <StudyLink v-for="stat in stats" :key="stat.title" :to="stat.href" class="stat-item"><span class="stat-icon"><component :is="stat.icon" :size="22" /></span><div><strong>{{ stat.value }}<small> 条</small></strong><span>{{ stat.title }}</span></div><ArrowRight :size="17" /></StudyLink>
     </div>
     <section v-if="store.observations.length" class="section-band recent-notes">
-      <div class="section-heading"><h3>最近的观察</h3><RouterLink to="/archive" class="text-link">全部档案<ArrowRight :size="15" /></RouterLink></div>
-      <RouterLink v-for="item in store.observations.slice(0, 2)" :key="item.id" :to="`/explore?node=${item.node_id}`" class="note-row"><NotebookPen :size="20" /><div><h3>{{ store.node(item.node_id).title }}</h3><p>{{ item.fact }}</p></div><time>{{ formatDate(item.updated_at) }}</time><ArrowRight :size="16" /></RouterLink>
+      <div class="section-heading"><h3>最近的观察</h3><StudyLink to="/archive" class="text-link">全部档案<ArrowRight :size="15" /></StudyLink></div>
+      <StudyLink v-for="item in store.observations.slice(0, 2)" :key="item.id" :to="`/explore?node=${item.node_id}`" class="note-row"><NotebookPen :size="20" /><div><h3>{{ store.node(item.node_id).title }}</h3><p>{{ item.fact }}</p></div><time>{{ formatDate(item.updated_at) }}</time><ArrowRight :size="16" /></StudyLink>
     </section>
     <section v-if="availableVideos.length" class="section-band intro-videos">
       <div class="section-heading"><h3>考察导览</h3></div>

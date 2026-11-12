@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { useInlineStudy } from '../inlineStudy'
 import { ArrowRight, Bot, ChevronDown, Compass, Lightbulb, LoaderCircle, MessageCircle, Send, X } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { reportError } from '../notice'
@@ -21,9 +22,11 @@ onMounted(() => document.addEventListener('keydown', escape))
 onBeforeUnmount(() => document.removeEventListener('keydown', escape))
 const store = useFieldworkStore()
 const route = useRoute()
+const inlineStudy = useInlineStudy()
+const contextPath = computed(() => inlineStudy?.enabled.value ? inlineStudy.currentPath.value : route.path)
 const messages = ref<{ role: 'guide' | 'student'; text: string; sources?: string[] }[]>([])
 const hint = computed(() => {
-  switch (route.path) {
+  switch (contextPath.value) {
     case '/': return ['先看课程介绍和西天目山考察导览，再按五个板块依次推进。', '随时可以从研学路线进入你需要的环节。']
     case '/methods': return ['望闻问切的入门题可以帮助你练习区分事实与解释。', '先自己观察选项，再点开知识卡核对依据；答对后可以进入案例和下一步考察。']
     case '/library': return ['按植被、土壤、气候或方法筛选，找到与当前问题直接相关的摘要。', '把资料加入待读，再回到专题探究里说明它和你的问题有什么关系。']
@@ -47,7 +50,7 @@ async function ask(value = question.value) {
   asking.value = true
   error.value = ''
   try {
-    const reply = await store.askGuide(text, route.path)
+    const reply = await store.askGuide(text, contextPath.value)
     messages.value.push({ role: 'guide', text: reply.answer, sources: reply.sources })
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '暂时无法查阅资料，请重试。'
@@ -81,7 +84,7 @@ async function ask(value = question.value) {
     </form>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <button class="button subtle full" @click="expanded = !expanded"><MessageCircle :size="16" />{{ expanded ? '收起方法提示' : '展开方法提示' }}<ChevronDown :size="15" /></button>
-    <RouterLink to="/explore" class="button primary full" @click="open = false"><Compass :size="16" />回到实景观察<ArrowRight :size="16" /></RouterLink>
+    <StudyLink to="/explore" class="button primary full" @click="open = false"><Compass :size="16" />回到实景观察<ArrowRight :size="16" /></StudyLink>
     <button class="button subtle full" @click="open = false; start()"><Lightbulb :size="16" />重新查看新手引导</button>
   </section>
 </template>

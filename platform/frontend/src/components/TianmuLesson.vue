@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useActivityRoute, useActivityRouter } from '../inlineStudy'
 import { BookOpen, CircleHelp, FolderOpen, List, RotateCw } from 'lucide-vue-next'
 import { geographyPages, geographyState, loadTianmu, saveGeographyState, type TianmuInstance } from '../course/geography'
 import { useUnsaved } from '../useUnsaved'
 
-const route = useRoute(), router = useRouter()
+const route = useActivityRoute(), router = useActivityRouter()
 const host = ref<HTMLElement>()
 const loading = ref(true), error = ref(''), dirty = ref(false)
 useUnsaved(dirty)

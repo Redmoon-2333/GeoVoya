@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, type Ref } from 'vue'
-import { onBeforeRouteLeave } from 'vue-router'
+import { onBeforeActivityLeave } from './inlineStudy'
 
 export function useUnsaved(dirty: Ref<boolean>) {
   function confirmLeave() {
@@ -11,7 +11,7 @@ export function useUnsaved(dirty: Ref<boolean>) {
       event.returnValue = ''
     }
   }
-  onBeforeRouteLeave(confirmLeave)
+  onBeforeActivityLeave(confirmLeave)
   onMounted(() => window.addEventListener('beforeunload', beforeUnload))
   onBeforeUnmount(() => window.removeEventListener('beforeunload', beforeUnload))
   return confirmLeave

@@ -20,11 +20,12 @@ test('eight views render without a backend, with usable images and narrow layout
       await visit(page, url)
       await expect(page.locator('body')).not.toContainText(/地理组|对接|交流演示|前端演示|待接入|课程草案/)
       for (const img of await page.locator('.main-content img:visible').all()) {
+        await img.scrollIntoViewIfNeeded()
         await expect(img).toHaveJSProperty('complete', true)
         expect(await img.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${url}`).toBe(true)
-      if (width === 1440 || width === 390) await page.screenshot({ path: info.outputPath(`${width}-${url === '/' ? 'overview' : url.slice(1)}.png`), fullPage: true })
+      if (width === 1440 || width === 390) await page.screenshot({ path: info.outputPath(`${width}-${url === '/' ? 'overview' : url.slice(1)}.png`), fullPage: url !== '/' })
     }
   }
   expect(errors).toEqual([]); expect(api).toEqual([])
@@ -174,7 +175,7 @@ test('navigation returns home and the guide stays at the bottom right', async ({
     await expect(page.getByRole('button', { name: '打开研学导航', exact: true })).toBeFocused()
   }
   await navigate(page, '专题探究')
-  await expect(page.getByRole('heading', { name: '03 专题探究', exact: true })).toBeVisible()
+  await expect(page.locator('#activity-inquiry .page-heading')).toContainText('专题探究')
   await expect(page.locator('.study-sidebar')).not.toHaveClass(/open/)
   await expect(page.locator('.context-bar')).toHaveCount(0)
   const guide = page.getByRole('button', { name: '打开小目导学', exact: true })

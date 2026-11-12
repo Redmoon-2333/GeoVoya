@@ -8,7 +8,12 @@ import './course.css'
 import './geography.css'
 import './story.css'
 import { handleDemoDownload } from './demo'
+import StudyLink from './components/StudyLink.vue'
+import StudyHeading from './components/StudyHeading.vue'
 
 document.addEventListener('click', handleDemoDownload)
 
-createApp(App).use(createPinia()).use(router).mount('#app')
+createApp(App).use(createPinia()).use(router)
+  .component('StudyLink', StudyLink)
+  .component('StudyHeading', StudyHeading)
+  .mount('#app')

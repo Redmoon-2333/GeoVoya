@@ -19,7 +19,7 @@
   border-bottom: 1px solid #c9d9c522;
 }
 
-.home-header { background: #101a17ad; }
+.home-header { background: #101a17f5; }
 .brand-wrap, .brand { display: flex; align-items: center; gap: 10px; }
 .brand { white-space: nowrap; }
 .brand-mark { display: grid; place-items: center; width: 34px; color: var(--marker); }

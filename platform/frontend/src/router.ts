@@ -3,7 +3,13 @@ import { demoMode } from './demo'
 
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: to => to.hash ? { el: to.hash, top: 86 } : { top: 0 },
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
+    if (to.path === '/' && from.path === '/') return false
+    const top = (document.querySelector('.app-header')?.clientHeight || 64)
+      + (document.querySelector('.story-index')?.clientHeight || 0) + 18
+    return to.hash ? { el: to.hash, top } : { top: 0 }
+  },
   routes: [
     { path: '/', component: () => import('./pages/OverviewPage.vue'), meta: { title: '课程入口' } },
     { path: '/explore', component: () => import('./pages/ExplorePage.vue'), meta: { title: '空间探索' } },

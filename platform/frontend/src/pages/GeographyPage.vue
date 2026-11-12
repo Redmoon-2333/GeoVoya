@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useActivityRoute } from '../inlineStudy'
 import { ArrowRight, Maximize2, Minimize2, RotateCw } from 'lucide-vue-next'
 import { notify } from '../notice'
 import ModuleSubnav from '../components/ModuleSubnav.vue'
@@ -8,7 +8,7 @@ import ExplorationTasks from '../components/ExplorationTasks.vue'
 import { useStudyModules } from '../modules'
 
 const TianmuLesson = defineAsyncComponent(() => import('../components/TianmuLesson.vue'))
-const route = useRoute()
+const route = useActivityRoute()
 const { observationDone, noteDone } = useStudyModules()
 const atlas = computed(() => route.path.endsWith('/atlas'))
 const frame = ref<HTMLIFrameElement>(), workspace = ref<HTMLElement>()
@@ -29,7 +29,7 @@ onBeforeUnmount(() => { window.removeEventListener('message', receive); document
 </script>
 
 <template>
-  <div class="page-heading"><div><h1><span class="step-number">02</span> {{ atlas ? '星球植被图鉴' : '垂直地带性探究' }}</h1><p>{{ atlas ? '把森林放回全球，比较纬度与水分条件。' : '先查气候与土壤资料，再看植被带谱，最后归纳成因。' }}</p></div><RouterLink to="/explore?view=terrain" class="button secondary">回到样带考察<ArrowRight :size="16" /></RouterLink></div>
+  <div class="page-heading"><div><StudyHeading><span class="step-number">02</span> {{ atlas ? '星球植被图鉴' : '垂直地带性探究' }}</StudyHeading><p>{{ atlas ? '把森林放回全球，比较纬度与水分条件。' : '先查气候与土壤资料，再看植被带谱，最后归纳成因。' }}</p></div><StudyLink to="/explore?view=terrain" class="button secondary">回到样带考察<ArrowRight :size="16" /></StudyLink></div>
   <ModuleSubnav />
   <ExplorationTasks v-if="!atlas" />
   <section v-if="atlas" ref="workspace" class="atlas-workspace" aria-label="全球植被交互场景">
@@ -38,6 +38,6 @@ onBeforeUnmount(() => { window.removeEventListener('message', receive); document
     <iframe ref="frame" class="atlas-frame" src="/lessons/vegetation-atlas/index.html" title="星球植被图鉴：全球自然带、纬度与干湿度探究" allow="fullscreen" />
   </section>
   <TianmuLesson v-else />
-  <div v-if="!atlas && noteDone" class="learning-entry"><div><h2>课程笔记已保存</h2><p>{{ observationDone ? '把环境差异与实景观察联系起来，继续整理研究证据。' : '再保存一条实景观察，完成山地观察的两项产出。' }}</p></div><RouterLink :to="observationDone ? '/inquiry' : '/explore'" class="button primary">{{ observationDone ? '进入专题探究' : '继续实景观察' }}<ArrowRight :size="16" /></RouterLink></div>
-  <div class="lesson-continuation"><RouterLink :to="atlas ? '/geography/tianmu?page=VE01' : '/geography/atlas'" class="text-link">{{ atlas ? '回到西天目山比较垂直变化' : '去全球图鉴比较地域分异' }}<ArrowRight :size="16" /></RouterLink><RouterLink to="/archive" class="text-link">回看科考档案<ArrowRight :size="16" /></RouterLink></div>
+  <div v-if="!atlas && noteDone" class="learning-entry"><div><h2>课程笔记已保存</h2><p>{{ observationDone ? '把环境差异与实景观察联系起来，继续整理研究证据。' : '再保存一条实景观察，完成山地观察的两项产出。' }}</p></div><StudyLink :to="observationDone ? '/inquiry' : '/explore'" class="button primary">{{ observationDone ? '进入专题探究' : '继续实景观察' }}<ArrowRight :size="16" /></StudyLink></div>
+  <div class="lesson-continuation"><StudyLink :to="atlas ? '/geography/tianmu?page=VE01' : '/geography/atlas'" class="text-link">{{ atlas ? '回到西天目山比较垂直变化' : '去全球图鉴比较地域分异' }}<ArrowRight :size="16" /></StudyLink><StudyLink to="/archive" class="text-link">回看科考档案<ArrowRight :size="16" /></StudyLink></div>
 </template>
