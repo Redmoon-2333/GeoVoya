@@ -174,7 +174,7 @@
   margin: 0 auto 90px;
   padding: clamp(17px, 3vw, 42px);
   color: var(--ink);
-  background: var(--canvas);
+  background: var(--field);
   border-top: 2px solid var(--marker);
   scroll-margin-top: calc(var(--header-height) + 80px);
 }

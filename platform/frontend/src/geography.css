@@ -14,7 +14,7 @@
 .exploration-tasks { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 0 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 .exploration-tasks > strong { display: flex; flex-direction: column; font-size: 12px; font-weight: 600; }
 .exploration-tasks > strong > span { font-size: 10px; font-weight: 400; color: var(--muted); }
-.exploration-tasks a { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #426d55; }
+.exploration-tasks a { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .exploration-tasks a > span { display: flex; flex-direction: column; }
 .exploration-tasks small { color: var(--muted); font-size: 10px; }
 .tianmu-lesson[data-tianmu-root].tm-embedded .tm-layout { grid-template-columns: minmax(200px, .72fr) minmax(0, 1.7fr); gap: 18px; }
@@ -23,10 +23,10 @@
 .tianmu-lesson[data-tianmu-root] button, .tianmu-lesson[data-tianmu-root] input, .tianmu-lesson[data-tianmu-root] textarea { letter-spacing: 0; }
 .lesson-continuation { display: flex; gap: 16px 30px; flex-wrap: wrap; justify-content: space-between; padding: 24px 0 10px; }
 .atlas-workspace { position: relative; min-width: 0; background: #060e1b; }
-.atlas-toolbar { height: 42px; padding: 0 12px 0 16px; display: flex; align-items: center; justify-content: space-between; color: #dceae4; background: var(--deep); }
-.atlas-toolbar .icon-button { color: #dceae4; }
+.atlas-toolbar { height: 42px; padding: 0 12px 0 16px; display: flex; align-items: center; justify-content: space-between; color: var(--ink); background: var(--deep); }
+.atlas-toolbar .icon-button { color: var(--ink); }
 .atlas-frame { display: block; width: 100%; height: clamp(420px, 62vh, 720px); max-height: none; border: 0; }
-.atlas-loading { position: absolute; inset: 42px 0 0; display: flex; gap: 12px; align-items: center; justify-content: center; background: #060e1b; color: #dceae4; pointer-events: none; }
+.atlas-loading { position: absolute; inset: 42px 0 0; display: flex; gap: 12px; align-items: center; justify-content: center; background: #060e1b; color: var(--ink); pointer-events: none; }
 .atlas-workspace:fullscreen { display: flex; flex-direction: column; width: 100%; height: 100%; }
 .atlas-workspace:fullscreen .atlas-frame { height: auto; flex: 1; min-height: 0; }
 body:has(.atlas-workspace) .guide-launcher { width: 44px; height: 44px; padding: 0; justify-content: center; }
@@ -39,6 +39,49 @@ body:has(.atlas-workspace) .guide-launcher > span { display: none; }
 .geography-entry svg { color: var(--accent); }
 .geography-records .inline-empty { flex-wrap: wrap; }
 .geography-records .inline-empty .text-link { margin-left: auto; }
+
+/* Theme the course interface while keeping its original figures and scene content. */
+.tianmu-lesson[data-tianmu-root] {
+  --tm-forest: var(--accent);
+  --tm-forest-dark: var(--deep);
+  --tm-green-soft: var(--pale);
+  --tm-paper: var(--field);
+  --tm-white: var(--paper);
+  --tm-ink: var(--ink);
+  --tm-muted: var(--muted);
+  --tm-line: var(--line);
+  --tm-blue: #b0ced2;
+  --tm-blue-soft: #263d3c;
+  --tm-ochre: var(--warning);
+  --typo-color-text: var(--ink);
+  color-scheme: dark;
+}
+.tianmu-lesson[data-tianmu-root] :is(h1, h2, h3, h4, h5, h6) { color: var(--ink); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-guide, .tm-guide-body, .tm-reading, .tm-rain-note, .tm-process-explanation, .tm-model-layout, .tm-forest-layout, .tm-prose .tm-body-section-heading) { background: var(--field); border-color: var(--line); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-schematic-tag, .tm-status, .tm-mode-tabs, .tm-micro-tabs, .tm-rain-timeline button b, th) { background: var(--pale); color: var(--muted); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-sample, .tm-page-footer, .tm-rain-timeline button, .tm-model-tools button, .tm-belt-card, .tm-stand-info, .tm-stand-switch button, .tm-tour-card, .tm-tour-actions button, .tm-micro-hotspot, .tm-summit, .tm-model-label, .tm-model-help, .tm-model-loading) { background: var(--paper); color: var(--ink); border-color: var(--line); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-guide-top strong, .tm-belt-card strong, .tm-stand-info > strong, .tm-prose .tm-body-section-heading) { color: var(--accent); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-guide-steps button, .tm-guide-index, .tm-lab-top small, .tm-lab-condition, .tm-mode-tabs button, .tm-micro-tabs button, .tm-process-controls > span, .tm-belt-card span, .tm-original-fig-title, .tm-tour-top, .tm-tour-top button, .tm-tour-card p, .tm-paragraph-source, .tm-visual-heading .tm-kicker) { color: var(--muted); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-prose p, .tm-guide-body p, .tm-tour-card h3) { color: var(--ink); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-chart-source, .tm-sources p, .tm-guide-body, .tm-prose) { border-color: var(--line); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-button:hover, .tm-subtab:hover, .tm-result:hover, .tm-belt-card:hover, .tm-guide-steps button[aria-pressed=true], .tm-mode-tabs button[aria-pressed=true], .tm-micro-tabs button[aria-pressed=true], .tm-rain-timeline button[aria-pressed=true], .tm-stand-switch button[aria-pressed=true], .tm-micro-hotspot[aria-pressed=true], .tm-season button[aria-pressed=true]) { background: var(--pale); color: var(--ink); border-color: var(--accent); }
+.tianmu-lesson[data-tianmu-root] :is(.tm-button-primary, .tm-sample[aria-pressed=true], .tm-alt-marker span, .tm-tour-actions [data-tour-next], .tm-rain-timeline button[aria-pressed=true] b) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.tianmu-lesson[data-tianmu-root] .tm-button-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
+.tianmu-lesson[data-tianmu-root] .tm-dialog-body :is(input, textarea) { background: var(--field); color: var(--ink); border-color: var(--line); }
+.tianmu-lesson[data-tianmu-root] .tm-status.tm-pending { background: var(--warning-surface); color: var(--warning); }
+.tianmu-lesson[data-tianmu-root] .tm-plot svg text { fill: var(--muted); }
+/* The preserved mountain illustration has a light background. */
+.tianmu-lesson[data-tianmu-root] .tm-elevation-ruler :is(b, span) { color: #385744; }
+.tianmu-lesson[data-tianmu-root] :focus-visible { outline-color: var(--accent); }
+.driver-popover.tm-driver-popover { color: var(--ink); background: var(--paper); color-scheme: dark; }
+.driver-popover.tm-driver-popover :is(.driver-popover-title, .driver-popover-description, .driver-popover-progress-text) { color: var(--ink) !important; }
+.driver-popover.tm-driver-popover .driver-popover-footer button { color: var(--ink) !important; background: var(--pale) !important; border-color: var(--line) !important; }
+.driver-popover.tm-driver-popover .driver-popover-footer .driver-popover-next-btn { color: var(--on-accent) !important; background: var(--accent) !important; border-color: var(--accent) !important; }
+.driver-popover.tm-driver-popover .driver-popover-arrow { --arrow-color: var(--paper); }
+.driver-popover.tm-driver-popover .driver-popover-arrow-side-left { border-left-color: var(--arrow-color); }
+.driver-popover.tm-driver-popover .driver-popover-arrow-side-right { border-right-color: var(--arrow-color); }
+.driver-popover.tm-driver-popover .driver-popover-arrow-side-top { border-top-color: var(--arrow-color); }
+.driver-popover.tm-driver-popover .driver-popover-arrow-side-bottom { border-bottom-color: var(--arrow-color); }
 @media (max-width: 1150px) {
   .tianmu-lesson[data-tianmu-root].tm-embedded .tm-layout { grid-template-columns: minmax(0, 1fr); }
   .tianmu-lesson[data-tianmu-root] .tm-aside { position: static; }
