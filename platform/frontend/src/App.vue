@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   ArrowRight, BookOpenCheck, Check, CheckCircle2, House, Leaf, Menu, Mountain,
@@ -18,6 +18,7 @@ const route = useRoute()
 const sidebarOpen = ref(false)
 const sidebar = ref<HTMLElement>(), menuButton = ref<HTMLButtonElement>()
 const { modules, completed, next } = useStudyModules()
+const activeModule = computed(() => modules.value.find(item => item.matches(route.path)))
 watch(sidebarOpen, async open => { await nextTick(); if (open) requestAnimationFrame(() => { if (sidebarOpen.value) focusIfActive(sidebar.value?.querySelector<HTMLAnchorElement>('a')) }); else focusIfActive(menuButton.value) })
 function trapNavigation(event: KeyboardEvent) {
   if (!sidebarOpen.value) return
@@ -41,7 +42,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
 
 <template>
   <a href="#main-content" class="skip-link">跳到主要内容</a>
-  <header class="app-header">
+  <header class="app-header" :class="{ 'home-header': route.path === '/' }">
     <div class="brand-wrap">
       <button ref="menuButton" class="icon-button mobile-menu" title="打开研学导航" aria-label="打开研学导航" :aria-expanded="sidebarOpen" aria-controls="study-navigation" @click="sidebarOpen = !sidebarOpen">
         <Menu :size="21" />
@@ -83,7 +84,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     <Mountain :size="40" /><h1>暂时无法打开档案</h1><p>{{ store.error }}</p>
     <button class="button primary" @click="store.initialize()"><RotateCw :size="16" />重新连接</button>
   </div>
-  <main v-else id="main-content" class="main-content" :inert="sidebarOpen">
+  <main v-else id="main-content" class="main-content" :class="route.path === '/' ? 'story-home' : 'learning-workspace'" :data-chapter="activeModule?.id" :inert="sidebarOpen">
+    <RouterLink v-if="route.path !== '/'" :to="{ path: '/', hash: activeModule ? `#chapter-${activeModule.id}` : '#module-tools' }" class="learning-story-return"><ArrowRight :size="14" />回到研学故事</RouterLink>
     <RouterView />
     <footer class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
   </main>

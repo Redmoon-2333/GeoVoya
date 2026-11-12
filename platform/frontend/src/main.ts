@@ -6,6 +6,7 @@ import './style.css'
 import './station.css'
 import './course.css'
 import './geography.css'
+import './story.css'
 import { handleDemoDownload } from './demo'
 
 document.addEventListener('click', handleDemoDownload)

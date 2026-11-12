@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, NotebookPen } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ArrowDown, ArrowRight, BookOpenCheck, FileStack, FolderOpen, NotebookPen } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
@@ -27,72 +27,184 @@ const stats = computed(() => [
   { title: '发现收藏', value: store.favorites.length, icon: FolderOpen, href: '/archive' },
   { title: '论证板证据', value: store.board.length, icon: FileStack, href: '/inquiry?tab=board' },
 ])
+
+const chapterCopy = {
+  methods: {
+    navigation: '认一棵树',
+    heading: ['先认一棵树，', '再读一片森林。'],
+    text: '站在林中，先从树形、叶片和树干开始。练习用多种线索核验判断，让每一次辨认都有依据。',
+    question: '你看见了什么？哪些细节还需要核实？',
+    scene: 'detail',
+  },
+  explore: {
+    navigation: '走进森林',
+    heading: ['从林下到林冠，', '把观察放回环境。'],
+    text: '在实景、全景和沙盘之间移动视线。再查气候与土壤资料，比较植被的垂直变化，寻找环境与森林之间的联系。',
+    question: '同一座山上，植被为什么会有差异？',
+    scene: 'floor',
+  },
+  inquiry: {
+    navigation: '寻找线索',
+    heading: ['森林的变化，', '留下了什么线索？'],
+    text: '从柳杉衰退的问题出发，区分直接可见的现象和有待验证的解释。选择资料、寻找比较对象，把证据放到一起检验。',
+    question: '哪些证据支持你的解释？还缺少什么？',
+    scene: 'canopy',
+  },
+  outcomes: {
+    navigation: '连起证据',
+    heading: ['把零散的发现，', '连成自己的解释。'],
+    text: '回到论证板，挑选能支撑观点的证据。写下研究问题、观察与解释，也留下局限和进一步调查的方向。',
+    question: '怎样让别人沿着你的证据理解这个判断？',
+    scene: 'detail',
+  },
+  feedback: {
+    navigation: '回望变化',
+    heading: ['再回望一次，', '你的判断改变了吗？'],
+    text: '把最初的想法与现在的解释放在一起。回看哪份证据改变了你的判断，把新的问题留给下一次考察。',
+    question: '走出森林时，你还想继续追问什么？',
+    scene: 'floor',
+  },
+} as const
+
+const chapters = computed(() => modules.value.map(item => ({ ...item, ...chapterCopy[item.id] })))
+const scenes = [
+  { id: 'detail', src: '/media/forest-detail.webp', caption: '树干与周边植被' },
+  { id: 'floor', src: '/media/forest-floor.webp', caption: '林下与地表' },
+  { id: 'canopy', src: '/media/forest-canopy.webp', caption: '仰视林冠' },
+]
+const journey = ref<HTMLElement>()
+const activeChapter = ref(0)
+const sceneProgress = ref(0)
+const activeScene = computed(() => chapters.value[activeChapter.value]!.scene)
+const sceneCaption = computed(() => scenes.find(scene => scene.id === activeScene.value)!.caption)
+let frame = 0
+let motionPreference: MediaQueryList | undefined
+
+function updateStory() {
+  frame = 0
+  if (!journey.value) return
+  const sections = journey.value.querySelectorAll<HTMLElement>('.story-chapter')
+  const readingLine = window.innerHeight * .55
+  let chapterIndex = 0
+  sections.forEach((section, index) => {
+    if (section.getBoundingClientRect().top <= readingLine) chapterIndex = index
+  })
+  activeChapter.value = chapterIndex
+  const bounds = journey.value.getBoundingClientRect()
+  const distance = Math.max(1, bounds.height - window.innerHeight)
+  sceneProgress.value = motionPreference?.matches ? 0 : Math.min(1, Math.max(0, -bounds.top / distance))
+}
+
+function scheduleStory() {
+  if (!frame) frame = requestAnimationFrame(updateStory)
+}
+
+onMounted(() => {
+  motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
+  motionPreference.addEventListener('change', scheduleStory)
+  window.addEventListener('scroll', scheduleStory, { passive: true })
+  window.addEventListener('resize', scheduleStory)
+  scheduleStory()
+})
+onBeforeUnmount(() => {
+  cancelAnimationFrame(frame)
+  motionPreference?.removeEventListener('change', scheduleStory)
+  window.removeEventListener('scroll', scheduleStory)
+  window.removeEventListener('resize', scheduleStory)
+})
 </script>
 
 <template>
-  <section class="overview-banner" aria-labelledby="overview-title">
-    <div class="station-intro">
-      <div class="station-question">
-        <span class="station-location"><Compass :size="17" />西天目山自然地理考察</span>
-        <h1 id="overview-title">森林为什么变了？</h1>
-        <p>从柳杉衰退和群落变化出发，到天目山的影像和资料里找证据。</p>
+  <section class="overview-banner story-prologue" aria-labelledby="overview-title">
+    <img class="story-cover" src="/media/forest-canopy.webp" alt="团队拍摄的天目山林冠，阳光从枝叶间透过" fetchpriority="high" />
+    <div class="story-prologue-copy">
+      <p class="story-location">西天目山自然地理研学</p>
+      <h1 id="overview-title">天目<span>·</span>寻境</h1>
+      <p class="story-opening">一座山，一片森林。<br />那些正在发生的变化，藏着怎样的线索？</p>
+      <div class="story-prologue-actions">
+        <a class="story-button" href="#chapter-methods">沿着故事出发<ArrowDown :size="18" /></a>
+        <RouterLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></RouterLink>
       </div>
-      <figure class="station-view">
-        <div class="station-view-image"><img src="/media/forest-floor.webp" alt="团队拍摄的天目山林下植被、树干与地表" /></div>
-        <figcaption><span>林下与地表</span><span>团队实拍 · 普通照片</span></figcaption>
-      </figure>
     </div>
-    <div class="station-brief">
-      <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
-        <h2 id="welcome-title">第一次来？三步熟悉研学路线和工具</h2>
-        <div class="welcome-actions">
-          <button class="button secondary compact" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
-          <button class="text-link" @click="skip()">直接开始</button>
-        </div>
-      </section>
-      <section id="current-task" class="current-task" aria-labelledby="current-task-title">
-        <div class="current-task-copy">
-          <span class="current-task-label">当前任务</span>
-          <h2 id="current-task-title"><span v-if="!allComplete" class="step-number">{{ currentTask.number }}</span>{{ !allComplete ? ' ' : '' }}{{ allComplete ? '五个基础任务都已完成' : currentTask.title }}</h2>
-          <p>{{ allComplete ? '回看自己的记录、证据与判断变化。' : currentTask.task }}</p>
-        </div>
-        <span class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</span>
-        <RouterLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">
-          {{ taskAction }}<ArrowRight :size="19" />
-        </RouterLink>
-      </section>
+    <div class="story-prologue-bottom">
+      <a href="#study-route" class="story-scroll"><span>向下，走进森林</span><ArrowDown :size="17" /></a>
+      <span>团队实拍 · 仰视林冠</span>
     </div>
   </section>
 
-  <section class="section-band study-route" aria-labelledby="study-route-title">
-    <div class="section-heading">
-      <h2 id="study-route-title">研学路线</h2>
-      <span class="muted small">基础任务完成 {{ completed }} / {{ studyModules.length }}</span>
+  <section class="story-departure" aria-label="研学起点">
+    <div class="story-departure-heading">
+      <p class="story-location">从一份观察开始</p>
+      <h2>带着问题，<br />走进这片森林。</h2>
+      <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
+        <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具</h3>
+        <div class="welcome-actions">
+          <button class="story-text-button" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
+          <button class="story-text-button" @click="skip()">直接开始<ArrowRight :size="15" /></button>
+        </div>
+      </section>
     </div>
-    <ol id="study-route" class="route-list" role="list">
-      <li v-for="item in modules" :key="item.id">
-        <RouterLink :to="item.target" class="module-card" :class="{ done: item.done, recommended: !allComplete && currentTask.id === item.id }">
-          <span class="route-number">{{ item.number }}</span>
-          <span class="route-status"><span class="status-tag" :class="{ green: item.done }">{{ item.stateLabel }}</span></span>
-          <h3>{{ item.title }}</h3>
-          <div class="route-task"><p>{{ item.task }}</p><small>{{ item.output }}</small></div>
-        </RouterLink>
+    <section id="current-task" class="current-task" aria-labelledby="current-task-title">
+      <div>
+        <span class="current-task-label">{{ allComplete ? '研学回顾' : '建议继续' }}</span>
+        <h2 id="current-task-title"><span v-if="!allComplete" class="step-number">{{ currentTask.number }}</span>{{ !allComplete ? ' ' : '' }}{{ allComplete ? '五个基础任务都已完成' : currentTask.title }}</h2>
+        <p>{{ allComplete ? '回看自己的记录、证据与判断变化。' : currentTask.task }}</p>
+      </div>
+      <p class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</p>
+      <RouterLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">{{ taskAction }}<ArrowRight :size="18" /></RouterLink>
+    </section>
+  </section>
+
+  <nav id="study-route" class="story-index" aria-label="研学故事章节">
+    <ol role="list">
+      <li v-for="(item, index) in chapters" :key="item.id">
+        <a :href="`#chapter-${item.id}`" class="module-card" :class="{ done: item.done }" :aria-current="activeChapter === index ? 'location' : undefined">
+          <span>{{ item.number }}</span>{{ item.navigation }}<span v-if="item.done" class="story-complete">已完成</span>
+        </a>
       </li>
     </ol>
-  </section>
-
-  <section v-if="availableVideos.length" class="section-band intro-videos">
-    <div class="section-heading"><div><h2>考察导览</h2></div></div>
-    <div class="intro-video-grid"><IntroVideo v-for="video in availableVideos" :key="video.id" :video="video" /></div>
-  </section>
-
-  <nav id="module-tools" class="module-tools" aria-label="研学工具">
-    <RouterLink v-for="tool in studyTools" :key="tool.path" :to="tool.path"><component :is="tool.icon" :size="19" /><span>{{ tool.title }}</span><ArrowRight :size="16" /></RouterLink>
   </nav>
 
-  <div class="overview-title"><div><h2>我的研学记录</h2></div><span class="muted small">个人试学 · 本机保存</span></div>
-  <div class="stats-row">
-    <RouterLink v-for="stat in stats" :key="stat.title" :to="stat.href" class="stat-item"><span class="stat-icon"><component :is="stat.icon" :size="22" /></span><div><strong>{{ stat.value }}<small> 条</small></strong><span>{{ stat.title }}</span></div><ArrowRight :size="17" /></RouterLink>
+  <div ref="journey" class="story-journey" :style="{ '--story-progress': sceneProgress }">
+    <div class="story-scene" aria-hidden="true">
+      <img v-for="scene in scenes" :key="scene.id" :src="scene.src" alt="" class="story-scene-image" :class="{ active: scene.id === activeScene }" />
+      <div class="story-scene-caption"><span>{{ chapters[activeChapter]!.number }} / 05</span><span>{{ sceneCaption }}</span><small>团队实拍</small></div>
+      <div class="story-reading-progress"><span /></div>
+    </div>
+    <div class="story-chapters">
+      <article v-for="item in chapters" :id="`chapter-${item.id}`" :key="item.id" class="story-chapter" :data-chapter="item.id">
+        <div class="story-chapter-copy">
+          <p class="story-chapter-label"><span>{{ item.number }}</span>{{ item.title }}</p>
+          <h2><span v-for="line in item.heading" :key="line">{{ line }}</span></h2>
+          <p class="story-chapter-text">{{ item.text }}</p>
+          <p class="story-chapter-question">{{ item.question }}</p>
+          <RouterLink :to="item.target" class="story-button">进入{{ item.title }}<ArrowRight :size="18" /></RouterLink>
+          <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ item.output }}</p>
+        </div>
+      </article>
+    </div>
   </div>
-  <section v-if="store.observations.length" class="section-band recent-notes"><div class="section-heading"><h2>最近的观察</h2><RouterLink to="/archive" class="text-link">全部档案<ArrowRight :size="15" /></RouterLink></div><RouterLink v-for="item in store.observations.slice(0, 2)" :key="item.id" :to="`/explore?node=${item.node_id}`" class="note-row"><NotebookPen :size="20" /><div><h3>{{ store.node(item.node_id).title }}</h3><p>{{ item.fact }}</p></div><time>{{ formatDate(item.updated_at) }}</time><ArrowRight :size="16" /></RouterLink></section>
+
+  <section class="story-ledger">
+    <div class="story-ledger-heading">
+      <p class="story-location">把发现带回来</p>
+      <h2>故事的下一页，<br />写在你的记录里。</h2>
+      <p>回到观察、资料和论证中，让每一个解释都能找到来处。</p>
+    </div>
+    <nav id="module-tools" class="module-tools" aria-label="研学工具">
+      <RouterLink v-for="tool in studyTools" :key="tool.path" :to="tool.path"><component :is="tool.icon" :size="19" /><span>{{ tool.title }}</span><ArrowRight :size="16" /></RouterLink>
+    </nav>
+    <div class="overview-title"><h3>我的研学记录</h3><span class="muted small">基础任务完成 {{ completed }} / {{ studyModules.length }}</span></div>
+    <div class="stats-row">
+      <RouterLink v-for="stat in stats" :key="stat.title" :to="stat.href" class="stat-item"><span class="stat-icon"><component :is="stat.icon" :size="22" /></span><div><strong>{{ stat.value }}<small> 条</small></strong><span>{{ stat.title }}</span></div><ArrowRight :size="17" /></RouterLink>
+    </div>
+    <section v-if="store.observations.length" class="section-band recent-notes">
+      <div class="section-heading"><h3>最近的观察</h3><RouterLink to="/archive" class="text-link">全部档案<ArrowRight :size="15" /></RouterLink></div>
+      <RouterLink v-for="item in store.observations.slice(0, 2)" :key="item.id" :to="`/explore?node=${item.node_id}`" class="note-row"><NotebookPen :size="20" /><div><h3>{{ store.node(item.node_id).title }}</h3><p>{{ item.fact }}</p></div><time>{{ formatDate(item.updated_at) }}</time><ArrowRight :size="16" /></RouterLink>
+    </section>
+    <section v-if="availableVideos.length" class="section-band intro-videos">
+      <div class="section-heading"><h3>考察导览</h3></div>
+      <div class="intro-video-grid"><IntroVideo v-for="video in availableVideos" :key="video.id" :video="video" /></div>
+    </section>
+  </section>
 </template>
