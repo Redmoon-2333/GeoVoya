@@ -340,3 +340,65 @@ def test_restart_does_not_restore_personal_key_from_disk(client, monkeypatch, tm
     with TestClient(create_app(tmp_path)) as restarted:
         restarted.cookies.update(client.cookies)
         assert restarted.get("/api/v1/guide/config").json()["source"] == "none"
+
+
+@pytest.mark.parametrize("label", ["第五题", "第5题", "第五道题"])
+def test_tutoring_uses_displayed_ordinal_and_actual_knowledge_cards(client, monkeypatch, label):
+    calls = []
+    mock_chatecnu(monkeypatch, calls)
+    client.put("/api/v1/guide/config", json={"api_key": "test-key-tutor"})
+    data = context()
+    data["methods"]["current_question"] = {"id": "L1", "position": 1, "prompt": "先观察哪里？"}
+    data["methods"]["route_questions"] = [
+        {"id": "L1", "position": 1, "prompt": "先观察哪里？"},
+        {
+            "id": "H1",
+            "position": 5,
+            "prompt": "照片能传递真实气味吗？",
+            "knowledge_cards": [
+                {
+                    "title": "气味与观察",
+                    "body": "真实气味需要感官接触。",
+                    "sources": ["植物观察知识卡"],
+                }
+            ],
+        },
+    ]
+    response = ask(
+        client,
+        question=f"{label}我不懂，请讲相关知识",
+        context=data,
+        history=[{"role": "assistant", "content": "之前在第1题。"}],
+    )
+    assert response.status_code == 200
+    sent = json.loads(calls[-1]["body"]["messages"][-1]["content"])["learning_context"]
+    assert sent["current"]["question_id"] == "Q1"
+    assert sent["tutoring_focus"]["id"] == "H1"
+    assert sent["tutoring_focus"]["position"] == 5
+    assert sent["tutoring_focus"]["knowledge_cards"][0]["body"] == "真实气味需要感官接触。"
+    assert "植物观察知识卡" in response.json()["sources"]
+
+
+def test_tutoring_does_not_invent_missing_question_or_change_visible_task():
+    data = context()
+    data["methods"]["current_question"] = {"id": "H1", "position": 5}
+    assert guide.tutoring_focus("我现在是第五题", data)["id"] == "H1"
+    assert guide.tutoring_focus("第十一题怎么做？", data)["unavailable"]
+    assert data["methods"]["current_question"]["id"] == "H1"
+
+
+def test_rules_explain_requested_question_from_knowledge_cards(client):
+    data = context()
+    data["methods"]["route_questions"] = [
+        {
+            "id": "H1",
+            "position": 5,
+            "prompt": "照片能传递真实气味吗？",
+            "hint": "区分视觉资料和现场感官。",
+            "knowledge_cards": [{"body": "真实气味需要鼻子接触到挥发物质。"}],
+        },
+    ]
+    response = ask(client, question="第五题不会，讲讲相关知识", context=data)
+    assert response.json()["mode"] == "learning_context"
+    assert "鼻子接触到挥发物质" in response.json()["answer"]
+    assert "L5" not in response.json()["answer"]

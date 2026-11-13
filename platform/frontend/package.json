@@ -16,12 +16,14 @@
     "@photo-sphere-viewer/core": "^5.15.1",
     "@photo-sphere-viewer/markers-plugin": "^5.15.1",
     "lucide-vue-next": "^0.468.0",
+    "markdown-it": "^15.0.3",
     "pinia": "^3.0.0",
     "vue": "^3.5.0",
     "vue-router": "^4.6.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.0.0",
     "@vitejs/plugin-vue": "^6.0.0",
     "sharp": "^0.34.0",

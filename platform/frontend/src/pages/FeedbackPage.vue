@@ -7,6 +7,7 @@ import { notify, reportError } from '../notice'
 import { useUnsaved } from '../useUnsaved'
 import { useStudyModules } from '../modules'
 import { reactToStudy, useGuideDraft } from '../companion'
+import GuideConversationArchive from '../components/GuideConversationArchive.vue'
 
 const store = useFieldworkStore()
 const { modules, completed, currentTask, methodCount, observationDone, noteDone, lessonNotes } = useStudyModules()
@@ -64,6 +65,7 @@ async function save() {
   </section>
 
   </div>
+  <GuideConversationArchive />
   <section v-if="lessonNotes.length" class="section-band lesson-recap">
     <div class="section-heading"><h2>地带性课程笔记</h2><StudyLink to="/archive" class="text-link">全部课程记录<ArrowRight :size="16" /></StudyLink></div>
     <StudyLink v-for="note in lessonNotes" :key="note.id" :to="`/geography/tianmu?page=${note.id}`" class="note-row"><NotebookPen :size="19" /><div><h3>{{ note.title }}</h3><p>{{ note.text }}</p></div><ArrowRight :size="16" /></StudyLink>

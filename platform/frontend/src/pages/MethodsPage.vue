@@ -40,7 +40,7 @@ watch(selectedId, id => {
 function selectRoute(name: string) { selectedRoute.value = name; selectedId.value = routeQuestions.value[0]!; atlasOpen.value = false }
 function selectQuestion(id: string) { selectedId.value = id }
 function changed() { feedback.value = null }
-useGuideDraft('/methods', () => ({ label: '当前作答', saved: feedback.value !== null || (!answer.value.length && !Object.keys(pairings.value).length), data: { question_id: selectedId.value, answer: question.value.type === 'match' ? { ...pairings.value } : [...answer.value], checked: feedback.value !== null, correct: feedback.value } }))
+useGuideDraft('/methods', () => ({ label: '当前作答', saved: feedback.value !== null || (!answer.value.length && !Object.keys(pairings.value).length), data: { question_id: selectedId.value, route_name: selectedRoute.value, answer: question.value.type === 'match' ? { ...pairings.value } : [...answer.value], checked: feedback.value !== null, correct: feedback.value } }))
 function submit() {
   if (!ready.value) return
   const wasComplete = progress.value.completed_question_ids.includes(selectedId.value)

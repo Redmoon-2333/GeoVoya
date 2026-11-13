@@ -5,7 +5,7 @@ import { methodProgress, useStudyModules } from './modules'
 import { methods } from './course/methods'
 import { geographyPages, geographyState } from './course/geography'
 import { answerHistory, readGuideDraft } from './companion'
-import type { LearningContext } from './learningContext'
+import type { GuideQuestion, LearningContext } from './learningContext'
 import { useFieldworkStore } from './stores/fieldwork'
 
 function localTextMap(key: string): Record<string, string> {
@@ -23,16 +23,25 @@ export function useLearningContext(path: Ref<string>) {
     const query = currentRoute.value.query
     const id = typeof query.question === 'string' ? query.question : methods.default_route[0]!
     const question = path.value === '/methods' ? methods.questions.find(q => q.question_id === id) : null
+    const draft = readGuideDraft(path.value)
+    const routes = [{ name: '入门学习', questions: methods.default_route }, ...methods.case_tabs]
+    const studyRoute = routes.find(r => r.name === draft?.data.route_name) || routes.find(r => r.questions.includes(id)) || routes[0]!
+    function describeQuestion(id: string): GuideQuestion {
+      const q = methods.questions.find(q => q.question_id === id)!
+      return { id, prompt: q.prompt, options: q.options, position: studyRoute.questions.indexOf(id) + 1, route_name: studyRoute.name,
+        hint: (methodProgress.value.attempt_count[id] || 0) < 2 ? q.hint_1 : q.hint_2,
+        knowledge_cards: methods.cards.filter(card => q.card_ids.includes(card.card_id)).map(card => ({ title: card.title, body: card.body.slice(0, 1000), sources: card.source_ids.map(id => methods.references.find(r => r.id === id)?.title || id) })) }
+    }
     const module = modules.value.find(m => m.matches(path.value))
     const titles: Record<string, string> = { '/': '课程入口', '/archive': '科考档案馆', '/library': '课程资料库' }
     return {
       captured_at: new Date().toISOString(),
       current: { path: path.value, title: module?.title || titles[path.value] || '研学课程', question_id: question?.question_id || null, node_id: typeof query.node === 'string' ? query.node : path.value === '/explore' ? store.lastNode || null : null, lesson_page_id: path.value === '/geography/tianmu' ? String(query.page || 'CL01') : null, theme_id: String(query.theme || 'cryptomeria') },
       modules: modules.value.map(({ id, title, state, task }) => ({ id, title, state, task })),
-      methods: { completed: methodCount.value, total: methods.default_route.length, completed_question_ids: [...methodProgress.value.completed_question_ids], attempt_count: { ...methodProgress.value.attempt_count }, visited_card_ids: [...methodProgress.value.visited_card_ids], recent_attempts: answerHistory.value.slice(-30), current_question: question ? { id: question.question_id, prompt: question.prompt, options: question.options, hint: (methodProgress.value.attempt_count[question.question_id] || 0) < 2 ? question.hint_1 : question.hint_2 } : null },
+      methods: { completed: methodCount.value, total: methods.default_route.length, completed_question_ids: [...methodProgress.value.completed_question_ids], attempt_count: { ...methodProgress.value.attempt_count }, visited_card_ids: [...methodProgress.value.visited_card_ids], recent_attempts: answerHistory.value.slice(-30), current_question: question ? describeQuestion(question.question_id) : null, route_questions: path.value === '/methods' ? studyRoute.questions.map(describeQuestion) : [] },
       notes: geographyPages.flatMap(p => geographyState.value.notes[p.id]?.text.trim() ? [{ page_id: p.id, title: p.title, text: geographyState.value.notes[p.id]!.text.slice(0, 2000) }] : []).slice(0, 30),
       research: { plans: localTextMap('research-plans'), ideas: localTextMap('question-ideas') },
-      draft: readGuideDraft(path.value),
+      draft,
       record_counts: { observations: store.observations.length, analyses: store.analyses.length, artifacts: store.artifacts.length, favorites: store.favorites.length },
       // Service mode replaces these fields with the authenticated session's records.
       records: { observations: store.observations.slice(0, 30), analyses: store.analyses.slice(0, 30), artifacts: store.artifacts.slice(0, 15).map(a => ({ ...a, content: a.content.slice(0, 6000) })), favorites: store.favorites.slice(0, 30), reflection: store.data?.reflection || null },

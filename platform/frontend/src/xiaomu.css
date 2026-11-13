@@ -57,6 +57,34 @@
 .guide-key-storage { font-size: 11px; margin: 13px 0 3px; }
 .guide-connection-success { color: var(--success); font-size: 12px; line-height: 1.7; padding-top: 12px; }
 .guide-ai-settings .form-error { padding-top: 12px; }
+.guide-chat-message.guide { white-space: normal; }
+.guide-markdown { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.85; }
+.guide-markdown > :first-child { margin-top: 0; }
+.guide-markdown > :last-child { margin-bottom: 0; }
+.guide-markdown p { margin: 0 0 .8em; color: inherit; font-size: inherit; line-height: inherit; }
+.guide-markdown :is(h1,h2,h3,h4,h5,h6) { margin: 1em 0 .5em; font-size: 1.05em; font-weight: 600; line-height: 1.6; }
+.guide-markdown :is(ul,ol) { padding-left: 1.5em; margin: .4em 0 .9em; }
+.guide-markdown li { margin: .25em 0; }
+.guide-markdown li > p { margin-bottom: .3em; }
+.guide-markdown strong { font-weight: 700; color: var(--ink); }
+.guide-markdown a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.guide-markdown blockquote { margin: .8em 0; border-left: 2px solid var(--accent); padding-left: 11px; color: var(--muted); }
+.guide-markdown code { font-family: Consolas, monospace; font-size: .92em; background: var(--field); padding: .12em .3em; border-radius: 3px; }
+.guide-markdown pre { max-width: 100%; overflow: auto; padding: 10px; background: var(--field); border: 1px solid var(--line); border-radius: 5px; white-space: pre; }
+.guide-markdown pre code { padding: 0; background: none; }
+.guide-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: .8em 0; }
+.guide-markdown :is(th,td) { padding: 6px 9px; border: 1px solid var(--line); text-align: left; }
+.guide-markdown hr { border: 0; border-top: 1px solid var(--line); margin: 1em 0; }
+.guide-history-note { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+.guide-history-turn { border-top: 1px solid var(--line); }
+.guide-history-turn > summary { display: flex; flex-direction: column; gap: 5px; padding: 16px 0; color: var(--ink); }
+.guide-history-turn > summary > span { font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.guide-history-turn > summary > small { color: var(--muted); font-size: 11px; }
+.guide-history-body { max-width: 75ch; padding: 0 0 20px; font-size: 14px; }
+.guide-history-question { white-space: pre-wrap; margin-bottom: 18px; }
+.guide-history-question strong, .guide-history-teacher { display: block; color: var(--accent); font-size: 12px; margin-bottom: 7px; }
+.guide-history-body > .text-link { margin-top: 12px; }
+.guide-history-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 15px; margin-top: 15px; font-size: 12px; }
 body:has(.atlas-workspace) .guide-launcher.xiaomu-launcher { width: 76px; height: auto; }
 body:has(.atlas-workspace) .xiaomu-launcher > .xiaomu-avatar { display: inline-block; width: 65px; height: 65px; }
 @media (max-width: 700px) {

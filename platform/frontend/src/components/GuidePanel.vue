@@ -13,6 +13,8 @@ import { useLearningContext } from '../useLearningContext'
 import { demoMode } from '../demo'
 import GuideAISettings from './GuideAISettings.vue'
 import { guideAIActive, guideConnection, refreshGuideConnection } from '../guideConnection'
+import GuideMarkdown from './GuideMarkdown.vue'
+import { beginGuideTurn, completeGuideTurn, failGuideTurn, guideMessages as messages } from '../guideHistory'
 
 const open = ref(false)
 const settings = ref(false)
@@ -35,7 +37,6 @@ const route = useRoute()
 const inlineStudy = useInlineStudy()
 const contextPath = computed(() => inlineStudy?.enabled.value ? inlineStudy.currentPath.value : route.path)
 const { capture, summary } = useLearningContext(contextPath)
-const messages = ref<{ role: 'guide' | 'student'; text: string; sources?: string[]; mode?: string }[]>([])
 const activeReaction = ref<typeof reaction.value>()
 const mood = computed<CompanionMood>(() => activeReaction.value?.mood || (asking.value ? 'think' : open.value ? 'wave' : 'idle'))
 const speech = localState('xiaomu-speech', false)
@@ -80,19 +81,22 @@ async function ask(value = question.value) {
   const text = value.trim()
   if (!text || asking.value) return
   question.value = ''
-  messages.value.push({ role: 'student', text })
+  const context = capture()
+  const history = messages.value.slice(-6).map(m => ({ role: m.role === 'student' ? 'user' as const : 'assistant' as const, content: m.text.slice(0, 4000) }))
+  const current = context.methods.current_question
+  const turnId = beginGuideTurn({ question: text, task_title: context.current.title, task_label: current?.position ? `第 ${current.position} 题` : '', path: `${context.current.path}${context.current.question_id ? `?question=${encodeURIComponent(context.current.question_id)}` : ''}`, question_id: context.current.question_id })
   asking.value = true
   error.value = ''
   try {
-    const history = messages.value.slice(0, -1).slice(-6).map(m => ({ role: m.role === 'student' ? 'user' as const : 'assistant' as const, content: m.text.slice(0, 4000) }))
-    const reply = await store.askGuide(text, contextPath.value, capture(), history)
+    const reply = await store.askGuide(text, contextPath.value, context, history)
     if (reply.fallback_reason === 'not_configured' && guideAIActive.value) void refreshGuideConnection().catch(() => {})
-    messages.value.push({ role: 'guide', text: reply.answer, sources: reply.sources, mode: reply.mode === 'generative' ? 'AI 导学' : reply.fallback_reason === 'unavailable' ? 'AI 暂不可用 · 已切换规则与课程资料' : reply.mode === 'learning_context' ? '学习记录' : '课程资料' })
+    completeGuideTurn(turnId, reply, reply.mode === 'generative' ? 'AI 导学' : reply.fallback_reason === 'unavailable' ? 'AI 暂不可用 · 已切换规则与课程资料' : reply.mode === 'learning_context' ? '学习记录' : '课程资料')
     await nextTick()
     const chat = document.querySelector('.guide-chat')
     chat?.scrollTo({ top: chat.scrollHeight })
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : '暂时无法查阅资料，请重试。'
+    failGuideTurn(turnId, error.value)
     question.value = text
     reportError(cause)
   } finally {
@@ -116,8 +120,9 @@ async function ask(value = question.value) {
     <div v-if="activeReaction" class="xiaomu-inline-reaction" aria-live="polite" :data-reaction="activeReaction.mood">{{ activeReaction.text }}</div>
     <div v-if="!messages.length" class="guide-message"><Lightbulb :size="20" /><p>{{ hint }}</p></div>
     <div v-else class="guide-chat" aria-live="polite">
-      <div v-for="(message, index) in messages" :key="`${message.role}-${index}`" class="guide-chat-message" :class="message.role">
-        <span>{{ message.text }}</span>
+      <div v-for="message in messages" :key="message.id" class="guide-chat-message" :class="message.role">
+        <GuideMarkdown v-if="message.role === 'guide'" :text="message.text" />
+        <span v-else>{{ message.text }}</span>
         <small v-if="message.mode" class="guide-answer-mode">{{ message.mode }}</small>
         <small v-if="message.sources?.length">依据：{{ message.sources.join('；') }}</small>
       </div>
