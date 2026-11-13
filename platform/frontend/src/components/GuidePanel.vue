@@ -12,7 +12,7 @@ import { localState } from '../localState'
 import { useLearningContext } from '../useLearningContext'
 import { demoMode } from '../demo'
 import GuideAISettings from './GuideAISettings.vue'
-import { guideAIActive, guideConnection, refreshGuideConnection } from '../guideConnection'
+import { guideAIActive, guideConnection, refreshGuideConnection, sharedGuideAI } from '../guideConnection'
 import GuideMarkdown from './GuideMarkdown.vue'
 import { beginGuideTurn, completeGuideTurn, failGuideTurn, guideMessages as messages } from '../guideHistory'
 
@@ -113,7 +113,7 @@ async function ask(value = question.value) {
   <button v-if="!open" ref="launcher" class="guide-launcher xiaomu-launcher" title="打开小目导学" aria-label="打开小目导学" @click="show"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><span class="xiaomu-name">小目<small>陪你一起考察</small></span></button>
   <section v-else class="guide-panel" aria-label="小目导学助手" role="dialog" @keydown.esc.stop="close">
     <div class="guide-panel-head"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><div><h2>小目</h2><p>你的天目山科考伙伴</p></div><button v-if="speechSupported" class="icon-button" :aria-label="speech ? '关闭小目语音' : '开启小目语音'" :aria-pressed="speech" @click="toggleSpeech"><Volume2 v-if="speech" :size="17" /><VolumeX v-else :size="17" /></button><button class="icon-button" aria-label="收起小目" @click="close"><X :size="19" /></button></div>
-    <div class="guide-service-bar"><span :class="{ connected: guideAIActive }">{{ guideAIActive ? `AI · ${guideConnection?.model || '已连接'}` : '规则与课程资料' }}</span><button :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>
+    <div class="guide-service-bar"><span :class="{ connected: guideAIActive }">{{ guideAIActive ? `AI · ${guideConnection?.model || '已连接'}` : '规则与课程资料' }}</span><small v-if="sharedGuideAI">课程统一配置</small><button v-else :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>
     <GuideAISettings v-if="settings" @back="returnToChat" @enabled="error = ''" />
     <template v-else>
     <div class="xiaomu-context"><span>正在{{ summary.title }}</span><small>入门题 {{ summary.completed }} / {{ summary.total }}</small></div>

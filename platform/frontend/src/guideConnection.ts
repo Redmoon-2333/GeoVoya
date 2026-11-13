@@ -11,7 +11,8 @@ export interface GuideConnectionStatus {
 }
 const marker = 'geovoya:guide-ai-active'
 function readMarker() { try { return sessionStorage.getItem(marker) === '1' } catch { return false } }
-export const guideAIActive = ref(readMarker())
+export const sharedGuideAI = import.meta.env.VITE_SHARED_GUIDE_AI === 'true'
+export const guideAIActive = ref(sharedGuideAI || readMarker())
 export const guideConnection = ref<GuideConnectionStatus>()
 export function setGuideConnection(status: GuideConnectionStatus) {
   guideConnection.value = status
