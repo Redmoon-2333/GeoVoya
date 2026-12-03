@@ -7,6 +7,16 @@
   line-height: 1.65;
   letter-spacing: 0;
   --display: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+  --bg: #05070a;
+  --bg-raised: #0a0e12;
+  --bone: #dfe7e0;
+  --bone-dim: #aab4ad;
+  --line-soft: rgba(223,231,224,.07);
+  --line-hair: rgba(223,231,224,.13);
+  --accent-warm: var(--marker);
+  --ease: cubic-bezier(.22,.61,.36,1);
+  --ease-out: cubic-bezier(.16,1,.3,1);
+  --ease-io: cubic-bezier(.65,0,.35,1);
   --ink: #eef0e8;
   --deep: #112019;
   --accent: #a8c8a5;
