@@ -15,11 +15,11 @@
   height: var(--header-height);
   padding: 10px var(--gutter);
   color: var(--mist);
-  background: #101a17f2;
+  background: #101a17fc;
   border-bottom: 1px solid #c9d9c522;
 }
 
-.home-header { background: #101a17f5; }
+.home-header { background: #101a17fc; }
 .brand-wrap, .brand { display: flex; align-items: center; gap: 10px; }
 .brand { white-space: nowrap; }
 .brand-mark { display: grid; place-items: center; width: 34px; color: var(--marker); }
@@ -36,7 +36,7 @@
   gap: clamp(5px, 1vw, 16px);
   min-width: 0;
 }
-.sidebar-home { display: flex; align-items: center; gap: 8px; padding: 9px; border-radius: 3px; }
+.sidebar-home { display: flex; align-items: center; gap: 8px; padding: 9px; border-radius: 4px; }
 .sidebar-home[aria-current="page"], .sidebar-home:hover { background: var(--pale); color: var(--marker); }
 .sidebar-home > span { display: none; }
 .journey-nav { display: flex; justify-content: space-around; gap: 5px; }
@@ -57,35 +57,46 @@
 .sidebar-next > span { display: block; color: var(--muted); font-size: 10px; }
 .sidebar-next strong { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; }
 .sidebar-tools { display: flex; gap: 3px; justify-content: flex-end; }
-.sidebar-tools :is(a, button) { display: flex; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 3px; font-size: 12px; white-space: nowrap; }
+.sidebar-tools :is(a, button) { display: flex; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 4px; font-size: 12px; white-space: nowrap; }
 .sidebar-tools :is(a, button):hover, .sidebar-tools a[aria-current="page"] { background: var(--pale); color: var(--marker); }
 .sidebar-tools svg { color: var(--marker); }
 .app-header :focus-visible { outline-color: var(--marker); }
 
 .main-content { width: min(100%, 1600px); min-width: 0; margin-inline: auto; padding-inline: var(--gutter); }
+/* A dimmed forest stays behind every learning page so translucent panels have something to read through. */
+body:has(.learning-workspace)::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(16, 26, 23, .88), rgba(16, 26, 23, .96) 70%), url('/media/forest-detail.webp') center 30% / cover; }
 .learning-story-return { display: inline-flex; align-items: center; gap: 7px; margin-top: 20px; color: var(--muted); font-size: 12px; }
 .learning-story-return svg { transform: rotate(180deg); }
+/* Open title band: the chapter photo is a strip that fades into the page's forest backdrop, not a second boxed image. */
 .learning-workspace .page-heading {
-  min-height: 210px;
-  margin-top: 15px;
-  padding: clamp(20px, 3.5vw, 52px);
+  position: relative;
+  isolation: isolate;
+  min-height: 168px;
+  margin-top: 12px;
+  padding: clamp(20px, 3vw, 40px) 0;
   color: var(--mist);
-  border-radius: 2px;
-  background: linear-gradient(90deg, #101a17f5 15%, #101a17bb 62%, #101a1755), url('/media/forest-canopy.webp') center 42% / cover;
+  background: none;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
 }
-.learning-workspace[data-chapter="methods"] .page-heading,
-.learning-workspace[data-chapter="inquiry"] .page-heading {
-  background-image: linear-gradient(90deg, #101a17f5 15%, #101a17bb 62%, #101a1755), url('/media/forest-detail.webp');
+.learning-workspace .page-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 28%;
+  z-index: -1;
+  background: url('/media/forest-canopy.webp') center 42% / cover;
+  opacity: .5;
+  mask-image: linear-gradient(90deg, transparent, #000 55%), linear-gradient(180deg, transparent, #000 35%, #000 55%, transparent);
+  mask-composite: intersect;
 }
-.learning-workspace[data-chapter="explore"] .page-heading {
-  background-image: linear-gradient(90deg, #101a17f5 15%, #101a17bb 62%, #101a1755), url('/media/forest-floor.webp');
-}
+.learning-workspace[data-chapter="methods"] .page-heading::before,
+.learning-workspace[data-chapter="inquiry"] .page-heading::before { background-image: url('/media/forest-detail.webp'); }
+.learning-workspace[data-chapter="explore"] .page-heading::before { background-image: url('/media/forest-floor.webp'); }
 .learning-workspace .page-heading h1 { font-weight: 500; letter-spacing: .03em; }
 .learning-workspace .page-heading p { color: #d6e0d5; line-height: 1.8; }
 .learning-workspace .page-heading .step-number { background: transparent; color: var(--marker); padding: 0; vertical-align: .1em; }
 .learning-workspace .page-heading .button { background: #101a17b3; border-color: #a5b7a7; color: var(--mist); }
 .learning-workspace .page-heading .button:hover { background: #334b39; }
-.learning-workspace :is(.method-task, .observation-panel, .outcome-editor, .question-content, .analysis-form, .review-desk .section-band) { border-radius: 3px; }
 
 @media (max-width: 1230px) and (min-width: 761px) {
   :root { --header-height: 108px; }
@@ -110,11 +121,14 @@
   .journey-nav .active { background: var(--pale); }
   .journey-nav .journey-number { min-width: 18px; }
   .journey-link-copy strong { font-size: 14px; }
-  .journey-link-copy small { display: block; color: var(--muted); font-size: 11px; }
+  .journey-link-copy small { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; }
+  .journey-link-copy small[data-state="in_progress"] { color: var(--warning); }
+  .journey-link-copy small[data-state="complete"] { color: var(--success); }
   .journey-progress { padding: 12px 8px; }
   .journey-progress > div { font-size: 12px; }
   .sidebar-next { padding: 8px; }
   .sidebar-tools { display: grid; justify-content: stretch; margin-top: 5px; padding-top: 10px; border-top: 1px solid var(--line); }
   .sidebar-tools :is(a, button) { padding: 9px; font-size: 13px; }
-  .learning-workspace .page-heading { min-height: 180px; padding: 20px; }
+  .learning-workspace .page-heading { min-height: 140px; padding: 20px 0; }
+  .learning-workspace .page-heading::before { inset-inline-start: 0; opacity: .35; }
 }

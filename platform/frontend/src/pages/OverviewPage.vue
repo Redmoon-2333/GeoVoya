@@ -71,6 +71,7 @@ const scenes = [
 const journey = ref<HTMLElement>()
 const activeChapter = ref(0)
 const sceneProgress = ref(0)
+const captionCovered = ref(false)
 const activeScene = computed(() => chapters.value[activeChapter.value]!.scene)
 const sceneCaption = computed(() => scenes.find(scene => scene.id === activeScene.value)!.caption)
 let frame = 0
@@ -86,6 +87,12 @@ function updateStory() {
     if (section.getBoundingClientRect().top <= readingLine) chapterIndex = index
   })
   activeChapter.value = chapterIndex
+  // The scene caption sits at the viewport bottom; hide it while a translucent activity panel covers that spot.
+  const captionLine = window.innerHeight - 60
+  captionCovered.value = [...journey.value.querySelectorAll<HTMLElement>('.story-activity')].some(panel => {
+    const rect = panel.getBoundingClientRect()
+    return rect.top < captionLine && rect.bottom > captionLine
+  })
   const bounds = journey.value.getBoundingClientRect()
   const distance = Math.max(1, bounds.height - window.innerHeight)
   sceneProgress.value = motionPreference?.matches ? 0 : Math.min(1, Math.max(0, -bounds.top / distance))
@@ -158,7 +165,7 @@ onBeforeUnmount(() => {
   <div ref="journey" class="story-journey" :style="{ '--story-progress': sceneProgress }">
     <div class="story-scene" aria-hidden="true">
       <img v-for="scene in scenes" :key="scene.id" :src="scene.src" alt="" class="story-scene-image" :class="{ active: scene.id === activeScene }" />
-      <div class="story-scene-caption"><span>{{ chapters[activeChapter]!.number }} / 05</span><span>{{ sceneCaption }}</span><small>团队实拍</small></div>
+      <div class="story-scene-caption" :class="{ covered: captionCovered }"><span>{{ chapters[activeChapter]!.number }} / 05</span><span>{{ sceneCaption }}</span><small>团队实拍</small></div>
       <div class="story-reading-progress"><span /></div>
     </div>
     <div class="story-chapters">

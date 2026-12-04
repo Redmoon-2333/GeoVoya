@@ -59,7 +59,7 @@ async function save() {
       <StudyLink v-for="item in modules" :key="item.id" :to="item.target" :class="{ done: item.done, recommended: item.id === currentTask.id && completed < 5 }">
         <span class="journey-number"><Check v-if="item.done" :size="15" /><template v-else>{{ item.number }}</template></span>
         <div><h3>{{ item.title }}</h3><p>{{ item.task }}</p><small v-if="item.id === 'explore'">实景观察：{{ observationDone ? '已保存' : '待记录' }} · 课程笔记：{{ noteDone ? '已保存' : '待记录' }}</small><small v-else>产出：{{ item.output }}</small></div>
-        <span class="status-tag" :class="{ green: item.done }">{{ item.stateLabel }}</span><ArrowRight :size="17" />
+        <span class="status-tag" :class="{ green: item.done, amber: item.state === 'in_progress' }">{{ item.stateLabel }}</span><ArrowRight :size="17" />
       </StudyLink>
     </div>
   </section>

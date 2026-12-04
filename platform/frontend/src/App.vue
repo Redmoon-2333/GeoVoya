@@ -65,7 +65,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
           :aria-current="item.matches(activePath) ? 'step' : undefined"
           @click="sidebarOpen = false">
           <span class="journey-number"><Check v-if="item.done" :size="15" /><template v-else>{{ item.number }}</template></span>
-          <span class="journey-link-copy"><strong>{{ item.title }}</strong><small>{{ item.stateLabel }}</small></span>
+          <span class="journey-link-copy"><strong>{{ item.title }}</strong><small :data-state="item.state">{{ item.stateLabel }}</small></span>
         </StudyLink>
       </nav>
       <div class="journey-progress">
