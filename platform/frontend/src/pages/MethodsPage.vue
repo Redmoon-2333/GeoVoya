@@ -47,16 +47,19 @@ const brief = computed(() => {
   const tone: 'idle' | 'ready' | 'done' | 'retry' = feedback.value === true || (feedback.value === null && done.value) ? 'done' : feedback.value === false ? 'retry' : ready.value ? 'ready' : 'idle'
   return { kind, goal, how, state, tone }
 })
+function frameObservation(confirmed: boolean) {
+  reportObservation?.({ stop: index.value, confirmed, intro: selectedRoute.value === '入门学习', prompt: question.value.prompt })
+}
 watch(selectedId, id => {
   answer.value = []; pairings.value = {}; feedback.value = null; showCards.value = false
-  reportObservation?.({ stop: index.value, confirmed: false })
+  frameObservation(false)
   if (route.query.question !== id) router.replace({ query: { ...route.query, question: id } })
 }, { immediate: true })
 function selectRoute(name: string) { selectedRoute.value = name; selectedId.value = routeQuestions.value[0]!; atlasOpen.value = false }
 function selectQuestion(id: string) { selectedId.value = id }
 function changed() {
   feedback.value = null
-  reportObservation?.({ stop: index.value, confirmed: false })
+  frameObservation(false)
 }
 async function moveToQuestion(offset: number) {
   const next = routeQuestions.value[index.value + offset]
@@ -76,7 +79,7 @@ function submit() {
   if (correct && !progress.value.completed_question_ids.includes(selectedId.value)) progress.value.completed_question_ids.push(selectedId.value)
   if (!correct && attempts.value >= 2) { showCards.value = true; cards.value.forEach(visitCard) }
   recordAnswer({ question_id: selectedId.value, answer: question.value.type === 'match' ? { ...pairings.value } : [...answer.value], correct, attempted_at: new Date().toISOString() })
-  reportObservation?.({ stop: index.value, confirmed: correct })
+  frameObservation(correct)
   reactToStudy(correct ? wasComplete ? 'proud' : 'celebrate' : 'encourage', correct ? !wasUnlocked && unlocked.value ? 'Excellent！10 道入门题全部完成，方法图鉴已解锁。带着观察方法去看看森林吧！' : wasComplete ? '这次也答对了，继续保持！' : `Excellent！${question.value.feedback_correct}` : attempts.value < 2 ? question.value.hint_1 : question.value.hint_2)
 }
 function visitCard(card: typeof selectedCard.value) { if (!progress.value.visited_card_ids.includes(card.card_id)) progress.value.visited_card_ids.push(card.card_id) }
@@ -86,6 +89,12 @@ function enlarge(asset: MethodAsset) { enlarged.value = asset; zoom.value?.showM
 function exportProgress() { downloadText('望闻问切-学习记录.md', '# 望闻问切学习记录\n\n'+methods.questions.map(q => `- ${q.module} · ${q.prompt}：${progress.value.completed_question_ids.includes(q.question_id) ? '已完成' : '未完成'}；尝试 ${progress.value.attempt_count[q.question_id] || 0} 次`).join('\n')+`\n\n已阅读知识卡：${progress.value.visited_card_ids.join('、') || '暂无'}\n\n## 最近作答\n\n`+answerHistory.value.map(a => `- ${a.attempted_at} · ${a.question_id} · ${JSON.stringify(a.answer)} · ${a.correct ? '正确' : '需调整'}`).join('\n')) }
 </script>
 <template>
+  <div v-if="reportObservation && selectedRoute === '入门学习'" class="forest-field-heading">
+    <span>杉林观察 {{ index + 1 }} / {{ routeQuestions.length }}</span>
+    <p v-if="feedback === true">{{ unlocked ? '十处观察完成，可以走出杉林。' : '这棵树的线索已确认。读完解析，再走向下一处。' }}</p>
+    <p v-else>每通过一题，沿石阶前进一站。</p>
+    <a v-if="unlocked" class="button primary" href="#mountain-reveal">走出杉林<ArrowRight :size="16" /></a>
+  </div>
   <div class="page-heading"><div><StudyHeading><span class="step-number">01</span> 望闻问切</StudyHeading><p>先整体、再局部，用多种线索核验判断。</p></div><button class="button secondary" @click="exportProgress"><Download :size="16"/>导出学习记录</button></div>
   <div class="methods-progress"><span>入门学习 {{ completed }} / {{ methods.default_route.length }}</span><progress :value="completed" :max="methods.default_route.length" aria-label="入门任务完成进度"/><button class="text-link" :disabled="!unlocked" @click="atlasOpen = !atlasOpen"><BookOpen :size="16"/>{{ unlocked ? (atlasOpen ? '收起方法图鉴' : '打开方法图鉴') : '完成入门学习后解锁图鉴' }}</button></div>
   <div class="method-route-choice"><button class="text-link" :aria-pressed="selectedRoute === '入门学习'" @click="selectRoute('入门学习')">入门学习</button><details class="method-cases" :open="selectedRoute !== '入门学习'"><summary>拓展植物案例</summary><nav class="tab-bar methods-tabs" aria-label="植物观察案例"><button v-for="route in methods.case_tabs" :key="route.name" :class="{ active: selectedRoute === route.name }" :aria-pressed="selectedRoute === route.name" @click="selectRoute(route.name)">{{ route.name }}</button></nav></details></div>

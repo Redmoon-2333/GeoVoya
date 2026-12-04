@@ -5,17 +5,21 @@ import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
 import { localProducts, storyChapters, storyScenes, type StoryScene } from '../course/chapters'
-import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
+import { methodProgress, studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
+import { methods } from '../course/methods'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
 import InlineChapter from '../components/InlineChapter.vue'
 import StoryStage from '../components/StoryStage.vue'
 import StorySceneActivity from '../components/StorySceneActivity.vue'
 import JourneyLandscape from '../components/JourneyLandscape.vue'
-import { observeJourneyKey, type JourneyObservation } from '../course/journeyObservation'
+import { lookAtFeatureKey, observeJourneyKey, type ForestAnchor, type JourneyObservation } from '../course/journeyObservation'
 
 const store = useFieldworkStore()
-const { modules, completed, currentTask } = useStudyModules()
+const { modules, completed, currentTask, methodCount } = useStudyModules()
+const passedStations = computed(() => methods.default_route.flatMap((id, index) => methodProgress.value.completed_question_ids.includes(id) ? [index] : []))
+const trailComplete = computed(() => methodCount.value === methods.default_route.length)
+const nextTree = computed(() => methods.default_route.find(id => !methodProgress.value.completed_question_ids.includes(id)) ?? methods.default_route[0])
 const availableVideos = introVideos.filter(video => !!video.src)
 const allComplete = computed(() => completed.value === studyModules.length)
 const taskAction = computed(() => {
@@ -90,17 +94,34 @@ const landscapeReady = ref(false)
 const landscapeVisible = ref(true)
 const focusedActivity = ref('')
 const observation = ref<JourneyObservation>()
+const forestAnchor = ref<ForestAnchor>()
+const revealOnScreen = ref(false)
+const journalOnScreen = ref(false)
+const skipReveal = ref(false)
+const revealLanded = ref(false)
 const routeMap = ref<HTMLDialogElement>()
+const feature = ref<{ scene: string; offset: number }>()
 const currentStop = computed(() => incomingScene.value - Number(transitionProgress.value < .5))
 const stop = computed(() => storyScenes[currentStop.value]!)
 const cameraPosition = computed(() => {
   if (focusedActivity.value) return currentStop.value
   if (!motion.value) return currentStop.value
+  if (feature.value?.scene === stop.value.code) return currentStop.value + feature.value.offset
   return incomingScene.value === 1
     ? Math.max(prologueProgress.value * .61, transitionProgress.value)
     : incomingScene.value - 1 + transitionProgress.value
 })
 provide(observeJourneyKey, value => { observation.value = value })
+provide(lookAtFeatureKey, value => { feature.value = value })
+const observingForest = computed(() => focusedActivity.value === 'activity-methods' && observation.value?.intro)
+
+function bringQuestionIntoView() {
+  document.querySelector<HTMLElement>('#activity-methods .method-task > h2')?.focus()
+}
+
+watch(revealOnScreen, visible => {
+  if (!visible) { revealLanded.value = false; skipReveal.value = false }
+})
 
 // Scroll motion can be switched off; the system reduced-motion setting always wins.
 const MOTION_KEY = 'geovoya:story-motion'
@@ -126,6 +147,8 @@ let activityBounds: { top: number; bottom: number; id: string }[] = []
 let journeyTop = 0
 let journeyHeight = 0
 let coverHeight = 1
+let revealBounds: { top: number; bottom: number } | undefined
+let journalTop = Infinity
 const unit = (value: number) => Math.max(0, Math.min(1, value))
 
 function measureStory() {
@@ -140,6 +163,10 @@ function measureStory() {
     const bounds = panel.getBoundingClientRect()
     return { top: bounds.top + scroll, bottom: bounds.bottom + scroll, id: panel.id }
   })
+  const reveal = document.getElementById('mountain-reveal')?.getBoundingClientRect()
+  revealBounds = reveal ? { top: reveal.top + scroll, bottom: reveal.bottom + scroll } : undefined
+  const journal = document.getElementById('field-journal')
+  journalTop = journal ? journal.getBoundingClientRect().top + scroll : Infinity
   scheduleStory()
 }
 
@@ -155,7 +182,9 @@ function updateStory() {
   captionCovered.value = activityBounds.some(panel => panel.top < captionLine && panel.bottom > captionLine)
   const readingLine = scroll + view * .36
   focusedActivity.value = activityBounds.find(panel => panel.top < readingLine && panel.bottom > readingLine)?.id ?? ''
-  landscapeVisible.value = scroll < journeyTop + journeyHeight
+  revealOnScreen.value = !!revealBounds && trailComplete.value && revealBounds.top <= readingLine && revealBounds.bottom > readingLine
+  journalOnScreen.value = readingLine >= journalTop && readingLine < journalTop + view * .8
+  landscapeVisible.value = scroll < journeyTop + journeyHeight || journalOnScreen.value
   prologueProgress.value = motion.value ? unit(scroll / coverHeight) : 0
   sceneProgress.value = motion.value ? unit((scroll - journeyTop) / Math.max(1, journeyHeight - view)) : 0
 }
@@ -181,7 +210,7 @@ onMounted(async () => {
   for (const element of [cover.value, document.getElementById('story-departure'), ...measuredSections]) {
     if (element) layoutObserver.observe(element)
   }
-  if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$|field-journal$)/.test(location.hash)) {
+  if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$|field-journal$|mountain-(?:reveal|transect)$)/.test(location.hash)) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
   }
   scheduleStory()
@@ -196,19 +225,26 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="mountain-journey" :data-landscape="landscapeReady ? 'webgl' : 'static'">
+  <div class="mountain-journey" :data-landscape="landscapeReady ? 'webgl' : 'static'" :data-forest="observingForest" :data-revealing="revealOnScreen">
   <JourneyLandscape :position="cameraPosition" :visible="landscapeVisible" :motion="motion"
-    :observation="focusedActivity === 'activity-methods' ? observation : undefined" @ready="landscapeReady = $event" />
+    :observation="observingForest ? observation : undefined" :forest-preview="currentStop === 0"
+    :passed="passedStations" :revealing="revealOnScreen" :overlooking="journalOnScreen" :skip-reveal="skipReveal"
+    @anchor="forestAnchor = $event" @revealed="revealLanded = true" @ready="landscapeReady = $event" />
+  <button v-if="observingForest && landscapeReady && forestAnchor && observation" type="button" class="forest-projected-plate"
+    :class="{ confirmed: observation.confirmed }" :style="{ '--plate-x': `${forestAnchor.x}%`, '--plate-y': `${forestAnchor.y}%` }" @click="bringQuestionIntoView">
+    <span>{{ String(observation.stop + 1).padStart(2, '0') }}</span><strong>{{ observation.confirmed ? '线索已确认' : observation.prompt }}</strong>
+  </button>
   <section id="scene-00" ref="cover" class="overview-banner story-prologue" :class="{ 'story-still': !motion }" :style="{ '--prologue-progress': prologueProgress }" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="story-cover-mist" aria-hidden="true" />
     <div class="story-prologue-copy">
       <p class="story-location">西天目山自然地理考察</p>
       <h1 id="overview-title">天目<span>·</span>寻境</h1>
-      <p class="story-scene-title">{{ opening.code }} {{ opening.title }}</p>
+      <p class="story-scene-title">穿过杉林，才能看见整座山</p>
       <p class="story-opening">{{ opening.text }}</p>
       <div class="story-prologue-actions">
-        <a class="story-button journey-start" href="#scene-01">进入山径<ArrowRight :size="18" /></a>
+        <a v-if="trailComplete" class="story-button journey-start" href="#mountain-reveal">走出杉林<ArrowRight :size="18" /></a>
+        <StudyLink v-else :to="`/methods?question=${nextTree}`" class="story-button journey-start">进入杉林<ArrowRight :size="18" /></StudyLink>
         <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
         <button type="button" class="story-resume" @click="openGuide"><Sparkles :size="15" />认识 AI 向导小目</button>
       </div>
@@ -267,6 +303,19 @@ onBeforeUnmount(() => {
     <div ref="chapters" class="story-chapters">
       <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
         <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" tabindex="-1" class="story-chapter story-scene-article" :data-scene="scene.code">
+          <section v-if="scene.code === '05' && trailComplete" id="mountain-reveal" class="mountain-overlook" aria-labelledby="mountain-reveal-title" :data-landed="revealLanded || !landscapeReady || !motion">
+            <img class="overlook-fallback" :src="opening.images![0]!.src" alt="天目山层叠山脊" loading="lazy" />
+            <div>
+              <p>十处树牌已通过 <span class="overlook-model-label">{{ landscapeReady ? '原创地形意象' : '天目山实景' }}</span></p>
+              <h2 id="mountain-reveal-title">看见天目山</h2>
+              <p>山脊把雨水分向两边。沿着迎面的坡向上走，观察树木在哪一段改变。</p>
+              <div class="overlook-actions">
+                <a href="#mountain-transect" class="story-button journey-start">沿样带上山<ArrowDown :size="16" /></a>
+                <a href="#activity-methods" class="story-resume">回看杉林树牌</a>
+                <button v-if="landscapeReady && motion && !revealLanded && !skipReveal" type="button" class="story-resume" @click="skipReveal = true">跳过镜头</button>
+              </div>
+            </div>
+          </section>
           <div class="story-chapter-intro">
             <div class="story-chapter-copy story-scene-copy">
               <div v-if="sceneIndex === 0" class="story-chapter-kicker">
@@ -328,7 +377,7 @@ onBeforeUnmount(() => {
 
   <section id="field-journal" class="story-ledger" aria-labelledby="field-journal-title">
     <div class="story-ledger-heading">
-      <p class="story-location">把发现带回来</p>
+      <p class="story-location">回到林缘观景台</p>
       <h2 id="field-journal-title">我的科考手记</h2>
       <p>回到观察、资料和论证中，让每一个解释都能找到来处。未完成的场景，可以随时返回探索。</p>
     </div>

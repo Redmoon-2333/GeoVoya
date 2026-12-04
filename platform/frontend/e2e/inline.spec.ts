@@ -20,6 +20,7 @@ test('all five learning outputs can be completed in the story document', async (
   const feedback = page.locator('#activity-feedback')
   await page.locator('#chapter-methods .story-button').click()
   await expect(method.locator('.method-task')).toBeVisible()
+  await expect(page.locator('#mountain-reveal')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('inline-question.png') })
 
   for (const [index, id] of methods.default_route.entries()) {
@@ -38,6 +39,16 @@ test('all five learning outputs can be completed in the story document', async (
     if (index < methods.default_route.length - 1) await method.getByRole('button', { name: '下一题', exact: true }).click()
   }
   await expect(page.locator('.journey-progress strong')).toContainText('1')
+  await expect(method.getByRole('link', { name: '走出杉林' })).toBeVisible()
+  await method.getByRole('link', { name: '走出杉林' }).click()
+  await expect(page.getByRole('heading', { name: '看见天目山' })).toBeInViewport()
+  await expect(page.locator('#mountain-reveal')).toHaveAttribute('data-landed', 'true')
+  await page.screenshot({ path: info.outputPath('mountain-overlook.png') })
+  await page.getByRole('link', { name: '沿样带上山' }).click()
+  const transect = page.getByRole('region', { name: '沿样带看森林' })
+  await transect.getByRole('button').first().click()
+  await transect.getByRole('button').nth(1).click()
+  await expect(transect.getByRole('link', { name: /打开原图与观察记录/ })).toHaveCount(2)
   await page.screenshot({ path: info.outputPath('inline-methods.png') })
   await method.locator('.method-pagination').getByRole('link', { name: '开始山地观察' }).click()
   await explore.locator('#observation-fact').fill('林下可见倒木与地表植被。')

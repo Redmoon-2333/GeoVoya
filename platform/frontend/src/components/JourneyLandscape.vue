@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { JourneyObservation } from '../course/journeyObservation'
+import type { ForestAnchor, JourneyObservation } from '../course/journeyObservation'
 import type { createJourneyWorld } from '../course/journeyWorld'
 
-const props = defineProps<{ position: number; visible: boolean; motion: boolean; observation?: JourneyObservation }>()
-const emit = defineEmits<{ ready: [boolean] }>()
+const props = defineProps<{
+  position: number
+  visible: boolean
+  motion: boolean
+  observation?: JourneyObservation
+  forestPreview: boolean
+  passed: number[]
+  revealing: boolean
+  overlooking: boolean
+  skipReveal: boolean
+}>()
+const emit = defineEmits<{ ready: [boolean]; anchor: [ForestAnchor | undefined]; revealed: [] }>()
 const canvas = ref<HTMLCanvasElement>()
 let world: ReturnType<typeof createJourneyWorld> | undefined
 let resizeObserver: ResizeObserver | undefined
@@ -13,11 +23,13 @@ let last = 0
 let alive = true
 let contextLost = false
 let position = 0
-let offset = 0
-let confirmed = 0
+let forestStop: number | undefined
+let startedReveal = 0
+let revealed = false
 
-function targetOffset() {
-  return props.observation ? ((props.observation.stop % 5) - 2) * .47 : 0
+function targetStop() {
+  if (props.observation?.intro) return props.observation.stop
+  return props.forestPreview ? 0 : undefined
 }
 
 function animate(now: number) {
@@ -27,19 +39,27 @@ function animate(now: number) {
   const time = last ? Math.min(50, now - last) : 17
   last = now
   const ease = immediate ? 1 : 1 - Math.exp(-time / 96)
-  const target = targetOffset(), confirmation = Number(!!props.observation?.confirmed)
+  const target = targetStop()
   position += (props.position - position) * ease
-  offset += (target - offset) * ease
-  confirmed += (confirmation - confirmed) * ease
-  const settled = Math.abs(props.position - position) + Math.abs(target - offset) + Math.abs(confirmation - confirmed) < .008
+  forestStop = target === undefined || forestStop === undefined ? target : forestStop + (target - forestStop) * ease
+  let reveal: number | undefined
+  if (props.revealing) {
+    if (!startedReveal) startedReveal = now
+    const progress = !props.motion || props.skipReveal ? 1 : Math.min(1, (now - startedReveal) / 4300)
+    reveal = progress * progress * (3 - 2 * progress)
+    if (progress === 1 && !revealed) { revealed = true; emit('revealed') }
+  } else {
+    if (props.overlooking) reveal = 1
+  }
+  const settled = Math.abs(props.position - position) + Math.abs((target ?? 0) - (forestStop ?? 0)) < .008
   if (settled) {
     position = props.position
-    offset = target
-    confirmed = confirmation
+    forestStop = target
     last = 0
   }
-  world.draw(position, offset, confirmed)
-  if (!settled) schedule()
+  const anchor = world.draw(position, forestStop, props.passed, reveal)
+  emit('anchor', props.observation ? anchor : undefined)
+  if (!settled || (reveal !== undefined && reveal < 1)) schedule()
 }
 
 function schedule() {
@@ -58,9 +78,14 @@ function lost() {
   cancelAnimationFrame(frame)
   frame = 0
   emit('ready', false)
+  emit('anchor', undefined)
 }
 
-watch(() => [props.position, props.visible, props.motion, props.observation], schedule)
+watch(() => [props.position, props.visible, props.motion, props.observation, props.forestPreview, props.passed, props.overlooking, props.skipReveal], schedule)
+watch(() => props.revealing, active => {
+  if (!active) { startedReveal = 0; revealed = false }
+  schedule()
+})
 
 onMounted(async () => {
   const element = canvas.value
@@ -70,10 +95,9 @@ onMounted(async () => {
     if (!alive) return
     world = build(element)
     position = props.position
-    offset = targetOffset()
-    confirmed = Number(!!props.observation?.confirmed)
+    forestStop = targetStop()
     resize()
-    world.draw(position, offset, confirmed)
+    world.draw(position, forestStop, props.passed, undefined)
     emit('ready', true)
     resizeObserver = new ResizeObserver(resize)
     resizeObserver.observe(element)

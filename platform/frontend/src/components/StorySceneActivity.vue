@@ -1,9 +1,38 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref } from 'vue'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import type { StoryScene } from '../course/chapters'
+import { useFieldworkStore } from '../stores/fieldwork'
+import { lookAtFeatureKey } from '../course/journeyObservation'
+import CourseImage from './CourseImage.vue'
 
 defineProps<{ scene: StoryScene }>()
+const store = useFieldworkStore()
+const look = inject(lookAtFeatureKey, undefined)
+const stations = computed(() => store.nodes.slice(0, 3))
+const selected = ref<string[]>([])
+const comparison = computed(() => selected.value.flatMap(id => {
+  const node = stations.value.find(item => item.id === id)
+  return node ? [{ node, resource: store.resource(node.resource_id) }] : []
+}))
+
+function pickStation(id: string, index: number) {
+  selected.value = selected.value.includes(id) ? selected.value.filter(item => item !== id) : [...selected.value.slice(-1), id]
+  look?.({ scene: '05', offset: (index - 1) * .18 })
+}
+
+const evidenceIndex = ref(0)
+const evidenceLocations = [
+  { label: '树冠', target: '/explore?node=sample-03', prompt: '记下枝叶覆盖情况。单张林冠照能说明哪些可见现象？', source: '林冠实景照片' },
+  { label: '枝干', target: '/explore?node=sample-02', prompt: '先标记树干上能看到的细节，再列出需要复查的部分。', source: '树干实景照片' },
+  { label: '土壤', target: '/geography/tianmu', prompt: '用课程中的土壤资料比较生境条件，再讨论哪些线索还缺证据。', source: '山地土壤课程资料' },
+]
+const evidence = computed(() => evidenceLocations[evidenceIndex.value]!)
+
+function pickEvidence(index: number) {
+  evidenceIndex.value = index
+  look?.({ scene: '08', offset: (index - 1) * .14 })
+}
 
 const region = ref(0)
 const regions = [
@@ -41,6 +70,21 @@ const renewalNote = computed(() => renewalTypes[renewal.value]!)
     </div>
   </section>
 
+  <section v-else-if="scene.code === '05'" id="mountain-transect" class="story-scene-activities mountain-transect" aria-label="沿样带看森林">
+    <p>任选两处观察，比较林相。素材的位置和海拔仍以原资料为准。</p>
+    <div class="story-scene-options" role="group" aria-label="选择观察素材">
+      <button v-for="(node, index) in stations" :key="node.id" type="button" :aria-pressed="selected.includes(node.id)" @click="pickStation(node.id, index)">{{ node.title }}</button>
+    </div>
+    <div v-if="comparison.length" class="transect-comparison">
+      <StudyLink v-for="item in comparison" :key="item.node.id" :to="`/explore?node=${item.node.id}`">
+        <CourseImage :src="item.resource.thumbnail" :alt="item.node.title" />
+        <strong>{{ item.node.title }}</strong>
+        <small>打开原图与观察记录</small>
+      </StudyLink>
+    </div>
+    <a href="#scene-05A" class="story-resume">转到山体剖面<ArrowRight :size="16" /></a>
+  </section>
+
   <div v-else-if="scene.code === '05A'" class="story-scene-links">
     <StudyLink to="/explore?view=profile" class="story-button">打开山地剖面与带谱排序<ArrowRight :size="16" /></StudyLink>
   </div>
@@ -52,12 +96,13 @@ const renewalNote = computed(() => renewalTypes[renewal.value]!)
     </figure>
   </div>
 
-  <nav v-else-if="scene.code === '08'" class="story-scene-activities story-field-trail" aria-label="柳杉证据入口">
-    <StudyLink to="/explore?node=sample-03"><span>看树冠</span><small>林冠照片</small></StudyLink>
-    <StudyLink to="/explore?node=sample-02"><span>查枝干</span><small>树干照片</small></StudyLink>
-    <StudyLink to="/geography/tianmu"><span>读土壤</span><small>山地课程资料</small></StudyLink>
-    <StudyLink to="/inquiry?tab=workbench&question=symptoms"><span>整理证据</span><small>证据工作台</small></StudyLink>
-  </nav>
+  <section v-else-if="scene.code === '08'" class="story-scene-activities evidence-trace" aria-label="古杉的三个取证处">
+    <div class="story-scene-options" role="group" aria-label="切换古杉观察位置">
+      <button v-for="(item, index) in evidenceLocations" :key="item.label" type="button" :aria-pressed="index === evidenceIndex" @click="pickEvidence(index)">{{ item.label }}</button>
+    </div>
+    <div aria-live="polite"><p>{{ evidence.prompt }}</p><StudyLink :to="evidence.target" class="story-resume">{{ evidence.source }}<ArrowRight :size="16" /></StudyLink></div>
+    <StudyLink to="/inquiry?tab=workbench&question=symptoms" class="story-resume">带回证据工作台<ArrowRight :size="16" /></StudyLink>
+  </section>
 
   <section v-else-if="scene.code === '09'" class="story-scene-activities story-mechanism" aria-label="竹鞭扩张机制示意">
     <svg viewBox="0 0 420 124" aria-hidden="true">

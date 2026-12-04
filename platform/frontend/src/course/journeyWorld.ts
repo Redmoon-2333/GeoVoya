@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { barkTexture, buildForestPassage } from './forestPassage'
+import type { ForestAnchor } from './journeyObservation'
 
 const fog = new THREE.Color('#9ab4a9')
 const trailX = (z: number) => 3.1 * Math.sin(z * .14) + 2.4 * Math.sin(z * .045)
@@ -30,13 +32,37 @@ function randomFrom(seed: number) {
   }
 }
 
+function groundGrain() {
+  const canvas = document.createElement('canvas')
+  const size = 192
+  canvas.width = canvas.height = size
+  const context = canvas.getContext('2d')
+  if (!context) return undefined
+  const pixel = context.createImageData(size, size), random = randomFrom(209)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4
+      const fields = Math.sin(x / 4.1 + Math.cos(y / 8)) * Math.cos(y / 4.4 + Math.sin(x / 10))
+      const value = 203 + fields * 18 + random() * 30
+      pixel.data.set([value, value + 3, value - 7, 255], i)
+    }
+  }
+  context.putImageData(pixel, 0, 0)
+  const map = new THREE.CanvasTexture(canvas)
+  map.colorSpace = THREE.SRGBColorSpace
+  map.wrapS = map.wrapT = THREE.RepeatWrapping
+  map.repeat.set(12, 12)
+  map.anisotropy = 4
+  return map
+}
+
 function buildGround() {
   const geometry = new THREE.PlaneGeometry(208, 202, 156, 156)
   geometry.rotateX(-Math.PI / 2)
   geometry.translate(0, 0, -53)
   const vertices = geometry.attributes.position!
   const color = new THREE.Color()
-  const palette = [new THREE.Color('#334d3d'), new THREE.Color('#69806a'), new THREE.Color('#827c63')]
+  const palette = [new THREE.Color('#24392a'), new THREE.Color('#547050'), new THREE.Color('#827c63')]
   const colors: number[] = []
   for (let i = 0; i < vertices.count; i++) {
     const x = vertices.getX(i), z = vertices.getZ(i)
@@ -48,7 +74,27 @@ function buildGround() {
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   geometry.computeVertexNormals()
-  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }))
+  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundGrain(), roughness: 1 }))
+}
+
+function addMountainWalls(scene: THREE.Scene) {
+  const colors = ['#435e4d', '#557667', '#6b8b7c']
+  for (let layer = 0; layer < colors.length; layer++) {
+    const terrain = new THREE.PlaneGeometry(230, 90, 109, 40)
+    terrain.rotateX(-Math.PI / 2)
+    const points = terrain.attributes.position!
+    const base = -143 - layer * 18
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i)
+      const z = points.getZ(i) + base
+      const shift = (x + 12 * layer) * .054
+      const spine = 21 + 12 * Math.sin(shift + .8) + 8 * Math.cos(shift * 1.5 - .4) + 3.7 * Math.sin(shift * 4.1) + 1.4 * Math.sin(shift * 9.3)
+      const summit = Math.exp(-(((z - base - 1.4 * Math.sin(x / 9)) / 22) ** 2))
+      points.setXYZ(i, x, spine * summit + 8 + Math.sin(x / 8 + z / 21) * 2.7 * summit, z)
+    }
+    terrain.computeVertexNormals()
+    scene.add(new THREE.Mesh(terrain, new THREE.MeshStandardMaterial({ color: colors[layer]!, roughness: 1 })))
+  }
 }
 
 function makeInstances(geometry: THREE.BufferGeometry, count: number) {
@@ -115,7 +161,10 @@ function populateForest(scene: THREE.Scene) {
     boughs.setMatrixAt(i, transform.matrix)
     boughs.setColorAt(i, color.set(needlesColor[i % 4]!))
   }
-  scene.add(trunks, needles, boughs)
+  const forest = new THREE.Group()
+  forest.add(trunks, needles, boughs)
+  scene.add(forest)
+  return forest
 }
 
 function makeTrail(scene: THREE.Scene) {
@@ -260,16 +309,21 @@ export function createJourneyWorld(canvas: HTMLCanvasElement) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.11
   const scene = new THREE.Scene()
-  scene.fog = new THREE.Fog(fog, 16, 137)
+  const air = new THREE.Fog(fog, 12, 188)
+  scene.fog = air
   scene.add(buildGround())
+  addMountainWalls(scene)
   const camera = new THREE.PerspectiveCamera(53, 1, .09, 245)
-  const sun = new THREE.DirectionalLight('#fff2d1', 2)
+  const sun = new THREE.DirectionalLight('#ffe6b7', 2.05)
   sun.position.set(-29, 48, -22)
-  scene.add(sun, new THREE.HemisphereLight('#c9e1e1', '#384637', 2.15))
-  populateForest(scene)
+  const skylight = new THREE.HemisphereLight('#bdd9c8', '#364432', 1.66)
+  scene.add(sun, skylight)
+  const hillsideTrees = populateForest(scene)
   makeTrail(scene)
   makeStudyLandmarks(scene)
   const mist = makeMist(scene)
+  const forest = buildForestPassage(ground, trailX, barkTexture())
+  scene.add(forest.group)
 
   const position = new THREE.CatmullRomCurve3(viewpoints.map(([offset, height, z]) => {
     const x = trailX(z) + offset
@@ -280,30 +334,53 @@ export function createJourneyWorld(canvas: HTMLCanvasElement) {
     const x = trailX(distant) + (index === 0 ? 10 : index === 12 ? 7 : 0)
     return new THREE.Vector3(x, ground(x, distant) + Math.min(6, height * .4) + 1.1, distant)
   }))
-  const point = new THREE.Vector3(), aim = new THREE.Vector3()
+  const point = new THREE.Vector3(), aim = new THREE.Vector3(), projected = new THREE.Vector3()
+  const clearing = new THREE.Vector3(-14, 33, -35)
+  const overlook = new THREE.Vector3(7, 55, -41)
+  const farRidge = new THREE.Vector3(7, 24, -143)
+  const forestExit = new THREE.Vector3(), forestLook = new THREE.Vector3()
+  forest.pose(9, forestExit, forestLook)
+  const revealPath = new THREE.CatmullRomCurve3([forestExit, new THREE.Vector3(-4, ground(-4, -34) + 2.4, -34), clearing, overlook])
 
   function resize(width: number, height: number) {
     if (width < 1 || height < 1) return
     const narrow = width < 700
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.15 : 1.55))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, narrow ? 1.1 : 1.45))
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
   }
 
-  function draw(station: number, observationOffset: number, confirmed: number) {
+  function draw(station: number, forestStop: number | undefined, passed: readonly number[], reveal: number | undefined): ForestAnchor | undefined {
     const progress = THREE.MathUtils.clamp(station / (viewpoints.length - 1), 0, 1)
     position.getPoint(progress, point)
     view.getPoint(progress, aim)
-    point.x += observationOffset * .43
+    if (forestStop !== undefined) forest.pose(forestStop, point, aim)
+    if (reveal !== undefined) {
+      revealPath.getPoint(reveal, point)
+      aim.copy(forestLook).lerp(farRidge, Math.pow(reveal, .65))
+    }
+    const active = forestStop === undefined ? -1 : Math.round(forestStop)
+    forest.mark(active, passed)
     point.y = Math.max(point.y, ground(point.x, point.z) + 1.7)
-    aim.x += observationOffset * .9
     camera.position.copy(point)
     camera.lookAt(aim)
-    camera.fov = (camera.aspect < 1 ? 63 : 51) - confirmed * 2.6
+    camera.fov = (camera.aspect < 1 ? 62 : 49) + (reveal ?? 0) * 8
     camera.updateProjectionMatrix()
-    mist.forEach(({ layer, x }, i) => { layer.position.x = x + Math.sin(station * .54 + i) * 4 })
+    const opening = reveal ?? 0
+    hillsideTrees.visible = opening < .56
+    air.far = 188 + opening * 42
+    skylight.intensity = 1.66 + opening * .46
+    mist.forEach(({ layer, x }, i) => {
+      layer.position.x = x + Math.sin(station * .54 + i) * 4 + opening * (i % 2 ? 33 : -37)
+      layer.material.opacity = .66 - opening * .44
+    })
     renderer.render(scene, camera)
+    const target = forest.stations[active]?.point
+    if (!target || reveal !== undefined) return undefined
+    projected.copy(target).project(camera)
+    if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > .99 || Math.abs(projected.y) > .99) return undefined
+    return { x: (projected.x + 1) * 50, y: (1 - projected.y) * 50 }
   }
 
   function dispose() {
