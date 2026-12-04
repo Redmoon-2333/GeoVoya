@@ -51,7 +51,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
         <Menu :size="21" />
       </button>
       <StudyLink to="/" class="brand" aria-label="天目寻境，课程入口">
-        <span class="brand-mark"><Mountain :size="37" :stroke-width="1.6" /></span>
+        <picture class="brand-mark">
+          <source media="(max-width: 440px)" srcset="/story/brand-icon.webp" />
+          <img src="/story/brand.webp" alt="GeoVoya" />
+        </picture>
         <span><strong>天目<span class="brand-dot">·</span>寻境</strong><small>西天目山自然地理研学</small></span>
       </StudyLink>
     </div>

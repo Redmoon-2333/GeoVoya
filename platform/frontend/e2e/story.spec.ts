@@ -98,3 +98,46 @@ test('topic scenes open their inquiry topic inside the story', async ({ page }) 
   await expect(page.locator('#activity-inquiry')).toContainText('云雾茶适生条件报告')
   await expect(page.locator('#activity-inquiry')).toBeInViewport()
 })
+
+test('the forest transition follows scroll in both directions and a scene link lands directly', async ({ page }) => {
+  await page.goto('/?demo=1#scene-03')
+  const stage = page.locator('.story-scene')
+  const caption = stage.locator('.story-scene-caption > span').first()
+  await expect(caption).toHaveText('03')
+  await expect(stage.locator('img.active')).toHaveAttribute('src', '/story/forest-steps.webp')
+
+  const position = await page.locator('#scene-03').evaluate(scene => scene.getBoundingClientRect().top + scrollY)
+  const height = page.viewportSize()!.height
+  await page.evaluate(y => scrollTo(0, y), position - height * .54)
+  await expect(stage).toHaveAttribute('data-transition', 'trunk')
+  await expect(stage.locator('.story-transition-veil')).toBeVisible()
+  await expect(caption).toHaveText('02')
+  await page.evaluate(y => scrollTo(0, y), position - height * .36)
+  await expect(caption).toHaveText('03')
+  await page.evaluate(y => scrollTo(0, y), position - height * .54)
+  await expect(caption).toHaveText('02')
+})
+
+test('scene controls show their examples and the profile opens the existing band challenge', async ({ page }) => {
+  await page.goto('/?demo=1#scene-09')
+  const bamboo = page.getByRole('region', { name: '竹鞭扩张机制示意' })
+  await expect(bamboo.getByRole('button', { name: '上一步' })).toBeDisabled()
+  await bamboo.getByRole('button', { name: '下一步' }).click()
+  await expect(bamboo).toContainText('地下竹鞭可以沿土层向林缘外延伸')
+  await bamboo.getByRole('button', { name: '下一步' }).click()
+  await expect(bamboo.getByRole('button', { name: '下一步' })).toBeDisabled()
+  const tree = page.getByRole('region', { name: '古银杏更新方式比较' })
+  await tree.getByRole('button', { name: '种子更新' }).click()
+  await expect(tree).toContainText('种子萌发后形成幼苗')
+
+  await page.getByRole('link', { name: '打开山地剖面与带谱排序' }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('view')).toBe('profile')
+  const list = page.locator('#activity-explore .sort-list')
+  const first = await list.locator('li strong').first().textContent()
+  await list.locator('li').first().getByRole('button', { name: /^下移/ }).click()
+  await expect(list.locator('li strong').nth(1)).toHaveText(first!.trim())
+  if (page.viewportSize()!.width > 760) {
+    await list.locator('li').nth(1).locator('[draggable=true]').dragTo(list.locator('li').first())
+    await expect(list.locator('li strong').first()).toHaveText(first!.trim())
+  }
+})

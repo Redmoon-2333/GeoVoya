@@ -9,6 +9,8 @@ import { studyModules, studyTools, useStudyModules, type StudyModule } from '../
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
 import InlineChapter from '../components/InlineChapter.vue'
+import StoryStage from '../components/StoryStage.vue'
+import StorySceneActivity from '../components/StorySceneActivity.vue'
 
 const store = useFieldworkStore()
 const { modules, completed, currentTask } = useStudyModules()
@@ -77,17 +79,9 @@ function openGuide() {
   document.querySelector<HTMLButtonElement>('.xiaomu-launcher')?.click()
 }
 
-// The pinned forest backdrop follows the scene being read. Scenes without their own photo keep the team's forest photos.
-const forest = [
-  { src: '/media/forest-detail.webp', caption: '树干与周边植被', credit: '团队实拍' },
-  { src: '/media/forest-floor.webp', caption: '林下与地表', credit: '团队实拍' },
-  { src: '/media/forest-canopy.webp', caption: '仰视林冠', credit: '团队实拍' },
-]
-const journeyScenes = journeyChapters.flatMap(chapter => chapter.scenes)
-const backdrops = journeyScenes.map((scene, index) => ({ code: scene.code, ...(scene.images?.[0] || forest[index % forest.length]!) }))
-const backdropSources = [...new Set(backdrops.map(item => item.src))]
-const activeScene = ref(0)
-const activeBackdrop = computed(() => backdrops[activeScene.value]!)
+const incomingScene = ref(1)
+const transitionProgress = ref(0)
+const prologueProgress = ref(0)
 const captionCovered = ref(false)
 const sceneProgress = ref(0)
 
@@ -105,27 +99,45 @@ watch(motionSetting, value => {
 })
 
 const journey = ref<HTMLElement>()
+const chapters = ref<HTMLElement>()
+const cover = ref<HTMLElement>()
 let frame = 0
 let motionPreference: MediaQueryList | undefined
+let layoutObserver: ResizeObserver | undefined
+let anchors: number[] = []
+let activityBounds: { top: number; bottom: number }[] = []
+let journeyTop = 0
+let journeyHeight = 0
+let coverHeight = 1
+const unit = (value: number) => Math.max(0, Math.min(1, value))
+
+function measureStory() {
+  if (!journey.value || !chapters.value) return
+  const scroll = window.scrollY
+  const bounds = journey.value.getBoundingClientRect()
+  journeyTop = bounds.top + scroll
+  journeyHeight = bounds.height
+  coverHeight = cover.value?.offsetHeight || 1
+  anchors = [...chapters.value.querySelectorAll<HTMLElement>('[data-scene]')].map(section => section.getBoundingClientRect().top + scroll)
+  activityBounds = [...chapters.value.querySelectorAll<HTMLElement>('.story-activity')].map(panel => {
+    const bounds = panel.getBoundingClientRect()
+    return { top: bounds.top + scroll, bottom: bounds.bottom + scroll }
+  })
+  scheduleStory()
+}
 
 function updateStory() {
   frame = 0
-  if (!journey.value) return
-  const readingLine = window.innerHeight * .55
-  let sceneIndex = 0
-  journey.value.querySelectorAll<HTMLElement>('[data-scene]').forEach((section, index) => {
-    if (section.getBoundingClientRect().top <= readingLine) sceneIndex = index
-  })
-  activeScene.value = sceneIndex
-  // The scene caption sits at the viewport bottom; hide it while a translucent activity panel covers that spot.
-  const captionLine = window.innerHeight - 60
-  captionCovered.value = [...journey.value.querySelectorAll<HTMLElement>('.story-activity')].some(panel => {
-    const rect = panel.getBoundingClientRect()
-    return rect.top < captionLine && rect.bottom > captionLine
-  })
-  const bounds = journey.value.getBoundingClientRect()
-  const distance = Math.max(1, bounds.height - window.innerHeight)
-  sceneProgress.value = motion.value ? Math.min(1, Math.max(0, -bounds.top / distance)) : 0
+  const view = window.innerHeight
+  const scroll = window.scrollY
+  const next = anchors.findIndex(top => top > scroll + view * .18)
+  incomingScene.value = next < 0 ? anchors.length || 1 : next + 1
+  // A single viewport-relative window makes all joins reversible, including after an anchor jump.
+  transitionProgress.value = next < 0 ? 1 : unit((scroll + view * .88 - anchors[next]!) / (view * .7))
+  const captionLine = scroll + view - 60
+  captionCovered.value = activityBounds.some(panel => panel.top < captionLine && panel.bottom > captionLine)
+  prologueProgress.value = motion.value ? unit(scroll / coverHeight) : 0
+  sceneProgress.value = motion.value ? unit((scroll - journeyTop) / Math.max(1, journeyHeight - view)) : 0
 }
 
 function scheduleStory() {
@@ -141,8 +153,14 @@ onMounted(async () => {
   syncReducedMotion()
   motionPreference.addEventListener('change', syncReducedMotion)
   window.addEventListener('scroll', scheduleStory, { passive: true })
-  window.addEventListener('resize', scheduleStory)
+  window.addEventListener('resize', measureStory)
   await nextTick()
+  measureStory()
+  layoutObserver = new ResizeObserver(measureStory)
+  const measuredSections = chapters.value?.querySelectorAll('[data-scene], .story-activity') ?? []
+  for (const element of [cover.value, document.getElementById('story-departure'), ...measuredSections]) {
+    if (element) layoutObserver.observe(element)
+  }
   if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$)/.test(location.hash)) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
   }
@@ -150,15 +168,17 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
+  layoutObserver?.disconnect()
   motionPreference?.removeEventListener('change', syncReducedMotion)
   window.removeEventListener('scroll', scheduleStory)
-  window.removeEventListener('resize', scheduleStory)
+  window.removeEventListener('resize', measureStory)
 })
 </script>
 
 <template>
-  <section id="scene-00" class="overview-banner story-prologue" aria-labelledby="overview-title">
+  <section id="scene-00" ref="cover" class="overview-banner story-prologue" :class="{ 'story-still': !motion }" :style="{ '--prologue-progress': prologueProgress }" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
+    <div class="story-cover-mist" aria-hidden="true" />
     <div class="story-prologue-copy">
       <p class="story-location">{{ prologue.label }} · {{ prologue.name }}</p>
       <h1 id="overview-title">天目<span>·</span>寻境</h1>
@@ -219,14 +239,10 @@ onBeforeUnmount(() => {
   </section>
 
   <div ref="journey" class="story-journey" :class="{ 'story-still': !motion }" :style="{ '--story-progress': sceneProgress }">
-    <div class="story-scene" aria-hidden="true">
-      <img v-for="src in backdropSources" :key="src" :src="src" alt="" class="story-scene-image" :class="{ active: src === activeBackdrop.src }" />
-      <div class="story-scene-caption" :class="{ covered: captionCovered }"><span>{{ activeBackdrop.code }}</span><span>{{ activeBackdrop.caption }}</span><small>{{ activeBackdrop.credit }}</small></div>
-      <div class="story-reading-progress"><span /></div>
-    </div>
-    <div class="story-chapters">
+    <StoryStage :incoming="incomingScene" :progress="transitionProgress" :motion="motion" :covered="captionCovered" />
+    <div ref="chapters" class="story-chapters">
       <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
-        <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
+        <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" tabindex="-1" class="story-chapter story-scene-article" :data-scene="scene.code">
           <div class="story-chapter-intro">
             <div class="story-chapter-copy story-scene-copy">
               <div v-if="sceneIndex === 0" class="story-chapter-kicker">
@@ -238,6 +254,7 @@ onBeforeUnmount(() => {
               <h3>{{ scene.title }}</h3>
               <p class="story-chapter-text">{{ scene.text }}</p>
               <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
+              <StorySceneActivity :scene="scene" />
               <div v-if="scene.code === '02'" class="story-products" aria-label="临安六样物产">
                 <div v-for="group in ['老三宝', '新三宝'] as const" :key="group" class="story-product-group">
                   <strong>{{ group }}</strong>
@@ -250,7 +267,12 @@ onBeforeUnmount(() => {
               <div v-if="scene.links?.length" class="story-scene-links">
                 <StudyLink v-for="link in scene.links" :key="link.to" :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
               </div>
-              <figure v-if="scene.images?.[1]" class="story-scene-thumb"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
+              <figure v-if="scene.code !== '07' && scene.images?.[1]" class="story-scene-thumb"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
+              <nav v-if="scene.code === '11'" class="story-scene-activities story-field-trail" aria-label="我的研学足迹">
+                <StudyLink v-for="module in modules" :key="module.id" :to="module.target" :data-done="module.done">
+                  <span>{{ module.title }}</span><small>{{ module.stateLabel }}</small>
+                </StudyLink>
+              </nav>
               <p v-if="scene.images?.length" class="story-scene-credits">
                 <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
               </p>
