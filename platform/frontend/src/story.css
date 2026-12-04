@@ -221,3 +221,51 @@
 @media (prefers-reduced-motion: reduce) {
   .story-scene-image { transform: none; transition: none; }
 }
+
+/* 八章十三场景：沿用原有深色林景与半透明样式，只补充新内容所需的元素。 */
+.story-scene-title { margin-bottom: 12px; font: 400 clamp(17px, 1.7vw, 23px)/1.6 var(--display); letter-spacing: .08em; }
+.story-departure-text { max-width: 36em; color: #c4d1bf; font-size: 14px; line-height: 1.95; }
+.story-map { margin-top: 26px; border-top: 1px solid #65795866; border-bottom: 1px solid #65795866; }
+.story-map > summary { display: flex; align-items: center; gap: 10px; padding: 14px 0; color: var(--mist); font-size: 13px; }
+.story-map > summary:hover { color: var(--marker); }
+.story-map > summary small { margin-left: auto; color: #9fb198; font-size: 11px; }
+.story-map ol { display: grid; gap: 2px; margin: 0; padding: 0 0 16px; list-style: none; }
+.story-map li { padding: 10px 0 10px 14px; border-left: 1px solid #657958; }
+.story-map li:hover { border-left-color: var(--marker); }
+.story-map-chapter { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--mist); }
+.story-map-chapter span { color: var(--marker); font-size: 12px; }
+.story-map-chapter strong { font: 400 16px/1.5 var(--display); }
+.story-map li > p { color: #9fb198; font-size: 12px; }
+.story-map-scenes { display: flex; flex-wrap: wrap; gap: 3px 14px; margin-top: 4px; font-size: 12px; }
+.story-map-scenes a { color: #c4d1bf; }
+.story-map-scenes a:hover { color: var(--marker); }
+.story-map .story-map-task { margin-top: 4px; color: var(--accent); }
+
+.story-chapter-group { scroll-margin-top: var(--header-height); }
+.story-chapter-kicker { margin-bottom: 26px; padding-bottom: 20px; border-bottom: 1px solid #d7e2cd33; }
+.story-chapter-kicker h2 { margin-block: 10px 12px; }
+.story-chapter-kicker .story-chapter-text { font-size: 14px; line-height: 1.95; }
+.story-chapter-focus { margin-top: 10px; color: #bdcdb5; font-size: 12px; }
+.story-chapter-focus strong { margin-right: 10px; color: #9eb093; font-size: 11px; font-weight: 400; }
+.story-scene-copy h3 { margin-block: 14px 20px; font: 400 clamp(27px, 2.8vw, 42px)/1.5 var(--display); letter-spacing: .015em; }
+.story-scene-note { margin-top: 14px; padding-left: 13px; color: #bdcdb5; border-left: 1px solid #d7e2cd55; font-size: 12px; line-height: 1.85; }
+.story-scene-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.story-scene-credits { display: grid; gap: 3px; margin-top: 22px; color: #b6c6ae; font-size: 11px; }
+.story-scene-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.story-scene-credits a:hover { color: var(--marker); }
+.story-scene-thumb { width: min(260px, 70%); margin: 20px 0 0; }
+.story-scene-thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid #d7e2cd44; }
+.story-scene-source { margin-top: 14px; color: #b6c6ae; font-size: 11px; overflow-wrap: anywhere; }
+.story-scene-pending { display: inline-block; margin-top: 8px; padding: 2px 8px; color: var(--marker); border: 1px solid #d7c49d66; font-size: 11px; }
+.story-products { display: grid; gap: 10px; margin-top: 22px; }
+.story-product-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.story-product-group > strong { width: 4em; color: var(--marker); font-size: 12px; font-weight: 400; }
+.story-product { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; color: var(--mist); background: #101a1740; border: 1px solid #c7d3bf99; font-size: 13px; }
+.story-product small { color: #b6c6ae; font-size: 10px; }
+a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--marker); }
+.muted-product { color: #c4d1bf; border-style: dashed; border-color: #c7d3bf55; }
+.story-task-intro { min-height: 80svh; }
+.story-chapter-label small { padding: 1px 8px; color: var(--marker); border: 1px solid #d7c49d55; font-size: 11px; }
+.story-motion-toggle { display: inline-flex; align-items: center; gap: 6px; margin-block: 16px 6px; color: #b6c6ae; font-size: 11px; }
+.story-motion-toggle:hover:not(:disabled) { color: var(--marker); }
+.story-still .story-scene-image { transform: none; transition: none; }

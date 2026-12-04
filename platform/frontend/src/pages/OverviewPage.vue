@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowDown, ArrowRight, BookOpenCheck, FileStack, FolderOpen, NotebookPen } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ArrowDown, ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIcon, NotebookPen, Sparkles } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
-import { studyModules, studyTools, useStudyModules } from '../modules'
+import { localProducts, storyChapters, type StoryScene } from '../course/chapters'
+import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
 import InlineChapter from '../components/InlineChapter.vue'
@@ -29,64 +30,93 @@ const stats = computed(() => [
   { title: '论证板证据', value: store.board.length, icon: FileStack, href: '/inquiry?tab=board' },
 ])
 
-const chapterCopy = {
+// Each basic task sits inside the scene where the design introduces it.
+const taskCopy: Record<StudyModule['id'], { heading: string[]; text: string; question: string }> = {
   methods: {
     heading: ['先认一棵树，', '再读一片森林。'],
-    text: '站在林中，先从树形、叶片和树干开始。练习用多种线索核验判断，让每一次辨认都有依据。',
+    text: '沿古道看柳杉，先从树形、叶片和树干开始。练习用多种线索核验判断，让每一次辨认都有依据。',
     question: '你看见了什么？哪些细节还需要核实？',
-    scene: 'detail',
   },
   explore: {
     heading: ['从林下到林冠，', '把观察放回环境。'],
-    text: '在实景、全景和沙盘之间移动视线。再查气候与土壤资料，比较植被的垂直变化，寻找环境与森林之间的联系。',
+    text: '在实景、全景和沙盘之间移动视线。再查气候与土壤资料，重建植被带谱，寻找环境与森林之间的联系。',
     question: '同一座山上，植被为什么会有差异？',
-    scene: 'floor',
   },
   inquiry: {
     heading: ['森林的变化，', '留下了什么线索？'],
-    text: '从柳杉衰退的问题出发，区分直接可见的现象和有待验证的解释。选择资料、寻找比较对象，把证据放到一起检验。',
+    text: '看树冠、查枝干、读土样。区分直接可见的现象和有待验证的解释，选择资料、寻找比较对象，把证据放到一起检验。',
     question: '哪些证据支持你的解释？还缺少什么？',
-    scene: 'canopy',
   },
   outcomes: {
     heading: ['把零散的发现，', '连成自己的解释。'],
     text: '回到论证板，挑选能支撑观点的证据。写下研究问题、观察与解释，也留下局限和进一步调查的方向。',
     question: '怎样让别人沿着你的证据理解这个判断？',
-    scene: 'detail',
   },
   feedback: {
     heading: ['再回望一次，', '你的判断改变了吗？'],
     text: '把最初的想法与现在的解释放在一起。回看哪份证据改变了你的判断，把新的问题留给下一次考察。',
-    question: '走出森林时，你还想继续追问什么？',
-    scene: 'floor',
+    question: '走出山林时，你还想继续追问什么？',
   },
-} as const
+}
 
-const chapters = computed(() => modules.value.map(item => ({ ...item, ...chapterCopy[item.id] })))
-const scenes = [
-  { id: 'detail', src: '/media/forest-detail.webp', caption: '树干与周边植被' },
-  { id: 'floor', src: '/media/forest-floor.webp', caption: '林下与地表' },
-  { id: 'canopy', src: '/media/forest-canopy.webp', caption: '仰视林冠' },
+const moduleById = computed(() => new Map(modules.value.map(item => [item.id, item])))
+const prologue = storyChapters[0]!
+const opening = prologue.scenes[0]!
+const journeyChapters = storyChapters.slice(1)
+const sceneCount = storyChapters.reduce((sum, chapter) => sum + chapter.scenes.length, 0)
+
+function sceneTasks(scene: StoryScene) {
+  return (scene.tasks || []).map(id => moduleById.value.get(id)!).filter(Boolean)
+}
+
+function chapterTasks(chapter: (typeof storyChapters)[number]) {
+  return chapter.scenes.flatMap(sceneTasks)
+}
+
+function openGuide() {
+  document.querySelector<HTMLButtonElement>('.xiaomu-launcher')?.click()
+}
+
+// The pinned forest backdrop follows the scene being read. Scenes without their own photo keep the team's forest photos.
+const forest = [
+  { src: '/media/forest-detail.webp', caption: '树干与周边植被', credit: '团队实拍' },
+  { src: '/media/forest-floor.webp', caption: '林下与地表', credit: '团队实拍' },
+  { src: '/media/forest-canopy.webp', caption: '仰视林冠', credit: '团队实拍' },
 ]
-const journey = ref<HTMLElement>()
-const activeChapter = ref(0)
-const sceneProgress = ref(0)
+const journeyScenes = journeyChapters.flatMap(chapter => chapter.scenes)
+const backdrops = journeyScenes.map((scene, index) => ({ code: scene.code, ...(scene.images?.[0] || forest[index % forest.length]!) }))
+const backdropSources = [...new Set(backdrops.map(item => item.src))]
+const activeScene = ref(0)
+const activeBackdrop = computed(() => backdrops[activeScene.value]!)
 const captionCovered = ref(false)
-const activeScene = computed(() => chapters.value[activeChapter.value]!.scene)
-const sceneCaption = computed(() => scenes.find(scene => scene.id === activeScene.value)!.caption)
+const sceneProgress = ref(0)
+
+// Scroll motion can be switched off; the system reduced-motion setting always wins.
+const MOTION_KEY = 'geovoya:story-motion'
+const motionSetting = ref(readMotion())
+const systemReduced = ref(false)
+const motion = computed(() => motionSetting.value && !systemReduced.value)
+function readMotion() {
+  try { return localStorage.getItem(MOTION_KEY) !== 'off' } catch { return true }
+}
+watch(motionSetting, value => {
+  try { localStorage.setItem(MOTION_KEY, value ? 'on' : 'off') } catch { /* The choice still applies to this visit. */ }
+  scheduleStory()
+})
+
+const journey = ref<HTMLElement>()
 let frame = 0
 let motionPreference: MediaQueryList | undefined
 
 function updateStory() {
   frame = 0
   if (!journey.value) return
-  const sections = journey.value.querySelectorAll<HTMLElement>('.story-chapter')
   const readingLine = window.innerHeight * .55
-  let chapterIndex = 0
-  sections.forEach((section, index) => {
-    if (section.getBoundingClientRect().top <= readingLine) chapterIndex = index
+  let sceneIndex = 0
+  journey.value.querySelectorAll<HTMLElement>('[data-scene]').forEach((section, index) => {
+    if (section.getBoundingClientRect().top <= readingLine) sceneIndex = index
   })
-  activeChapter.value = chapterIndex
+  activeScene.value = sceneIndex
   // The scene caption sits at the viewport bottom; hide it while a translucent activity panel covers that spot.
   const captionLine = window.innerHeight - 60
   captionCovered.value = [...journey.value.querySelectorAll<HTMLElement>('.story-activity')].some(panel => {
@@ -95,56 +125,82 @@ function updateStory() {
   })
   const bounds = journey.value.getBoundingClientRect()
   const distance = Math.max(1, bounds.height - window.innerHeight)
-  sceneProgress.value = motionPreference?.matches ? 0 : Math.min(1, Math.max(0, -bounds.top / distance))
+  sceneProgress.value = motion.value ? Math.min(1, Math.max(0, -bounds.top / distance)) : 0
 }
 
 function scheduleStory() {
   if (!frame) frame = requestAnimationFrame(updateStory)
 }
+function syncReducedMotion() {
+  systemReduced.value = !!motionPreference?.matches
+  scheduleStory()
+}
 
 onMounted(async () => {
   motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
-  motionPreference.addEventListener('change', scheduleStory)
+  syncReducedMotion()
+  motionPreference.addEventListener('change', syncReducedMotion)
   window.addEventListener('scroll', scheduleStory, { passive: true })
   window.addEventListener('resize', scheduleStory)
   await nextTick()
-  if (/^#(?:chapter-|activity-|reflection-text$)/.test(location.hash)) {
+  if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$)/.test(location.hash)) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
   }
   scheduleStory()
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
-  motionPreference?.removeEventListener('change', scheduleStory)
+  motionPreference?.removeEventListener('change', syncReducedMotion)
   window.removeEventListener('scroll', scheduleStory)
   window.removeEventListener('resize', scheduleStory)
 })
 </script>
 
 <template>
-  <section class="overview-banner story-prologue" aria-labelledby="overview-title">
-    <img class="story-cover" src="/media/forest-canopy.webp" alt="团队拍摄的天目山林冠，阳光从枝叶间透过" fetchpriority="high" />
+  <section id="scene-00" class="overview-banner story-prologue" aria-labelledby="overview-title">
+    <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="story-prologue-copy">
-      <p class="story-location">西天目山自然地理研学</p>
+      <p class="story-location">{{ prologue.label }} · {{ prologue.name }}</p>
       <h1 id="overview-title">天目<span>·</span>寻境</h1>
-      <p class="story-opening">一座山，一片森林。<br />那些正在发生的变化，藏着怎样的线索？</p>
+      <p class="story-scene-title">{{ opening.code }} {{ opening.title }}</p>
+      <p class="story-opening">{{ opening.text }}</p>
       <div class="story-prologue-actions">
-        <a class="story-button" href="#chapter-methods">沿着故事出发<ArrowDown :size="18" /></a>
+        <a class="story-button" :href="`#story-${journeyChapters[0]!.id}`">开启山林之旅<ArrowDown :size="18" /></a>
         <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
+        <button type="button" class="story-resume" @click="openGuide"><Sparkles :size="15" />认识 AI 向导小目</button>
       </div>
     </div>
     <div class="story-prologue-bottom">
-      <a href="#current-task" class="story-scroll"><span>向下，走进森林</span><ArrowDown :size="17" /></a>
-      <span>团队实拍 · 仰视林冠</span>
+      <a href="#story-departure" class="story-scroll"><span>向下，展开研学地图</span><ArrowDown :size="17" /></a>
+      <span>{{ opening.images![0]!.caption }} · {{ opening.images![0]!.credit }}<template v-if="opening.pending"> · {{ opening.pending }}</template></span>
     </div>
   </section>
 
-  <section class="story-departure" aria-label="研学起点">
+  <section id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
-      <p class="story-location">从一份观察开始</p>
-      <h2>带着问题，<br />走进这片森林。</h2>
+      <p class="story-location">{{ prologue.focus }}</p>
+      <h2>青年地理考察者，<br />请收下这份邀请。</h2>
+      <p class="story-departure-text">{{ prologue.summary }}</p>
+      <details class="story-map">
+        <summary><MapIcon :size="17" />展开研学地图<small>{{ storyChapters.length }} 章 · {{ sceneCount }} 个场景</small></summary>
+        <nav aria-label="研学地图">
+          <ol>
+            <li v-for="chapter in storyChapters" :key="chapter.id">
+              <a :href="chapter.id === 'prologue' ? '#scene-00' : `#story-${chapter.id}`" class="story-map-chapter"><span>{{ chapter.label }}</span><strong>{{ chapter.name }}</strong></a>
+              <p>{{ chapter.focus }}</p>
+              <div class="story-map-scenes">
+                <a v-for="scene in chapter.scenes" :key="scene.code" :href="`#scene-${scene.code}`">{{ scene.code }} {{ scene.title }}</a>
+              </div>
+              <p v-for="task in chapterTasks(chapter)" :key="task.id" class="story-map-task" :data-state="task.state">本章任务：{{ task.title }} · {{ task.stateLabel }}</p>
+            </li>
+          </ol>
+        </nav>
+      </details>
+      <button type="button" class="story-motion-toggle" :aria-pressed="motionSetting" :disabled="systemReduced" :title="systemReduced ? '系统已设置减少动态效果' : undefined" @click="motionSetting = !motionSetting">
+        <Compass :size="15" />滚动动画：{{ motion ? '开' : '关' }}
+      </button>
       <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
-        <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具</h3>
+        <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具，也可跳过导览</h3>
         <div class="welcome-actions">
           <button class="story-text-button" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
           <button class="story-text-button" @click="skip()">直接开始<ArrowRight :size="15" /></button>
@@ -162,37 +218,72 @@ onBeforeUnmount(() => {
     </section>
   </section>
 
-  <div ref="journey" class="story-journey" :style="{ '--story-progress': sceneProgress }">
+  <div ref="journey" class="story-journey" :class="{ 'story-still': !motion }" :style="{ '--story-progress': sceneProgress }">
     <div class="story-scene" aria-hidden="true">
-      <img v-for="scene in scenes" :key="scene.id" :src="scene.src" alt="" class="story-scene-image" :class="{ active: scene.id === activeScene }" />
-      <div class="story-scene-caption" :class="{ covered: captionCovered }"><span>{{ chapters[activeChapter]!.number }} / 05</span><span>{{ sceneCaption }}</span><small>团队实拍</small></div>
+      <img v-for="src in backdropSources" :key="src" :src="src" alt="" class="story-scene-image" :class="{ active: src === activeBackdrop.src }" />
+      <div class="story-scene-caption" :class="{ covered: captionCovered }"><span>{{ activeBackdrop.code }}</span><span>{{ activeBackdrop.caption }}</span><small>{{ activeBackdrop.credit }}</small></div>
       <div class="story-reading-progress"><span /></div>
     </div>
     <div class="story-chapters">
-      <article v-for="(item, index) in chapters" :id="`chapter-${item.id}`" :key="item.id" class="story-chapter" :data-chapter="item.id">
-        <div class="story-chapter-intro">
-        <div class="story-chapter-copy">
-          <p class="story-chapter-label"><span>{{ item.number }}</span>{{ item.title }}</p>
-          <h2><span v-for="line in item.heading" :key="line">{{ line }}</span></h2>
-          <p class="story-chapter-text">{{ item.text }}</p>
-          <p class="story-chapter-question">{{ item.question }}</p>
-          <a :href="`#activity-${item.id}`" class="story-button">在本章完成{{ item.title }}<ArrowDown :size="18" /></a>
-          <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ item.output }}</p>
-        </div>
-        </div>
-        <section :id="`activity-${item.id}`" class="story-activity" :aria-label="`${item.title}学习活动`">
-          <InlineChapter :chapter="item.id" />
-          <a v-if="index < chapters.length - 1" :href="`#chapter-${chapters[index + 1]!.id}`" class="inline-next-chapter">继续下一章 · {{ chapters[index + 1]!.title }}<ArrowDown :size="17" /></a>
-        </section>
-      </article>
+      <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
+        <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
+          <div class="story-chapter-intro">
+            <div class="story-chapter-copy story-scene-copy">
+              <div v-if="sceneIndex === 0" class="story-chapter-kicker">
+                <p class="story-chapter-label"><span>{{ chapter.label }}</span>{{ chapter.focus }}</p>
+                <h2 :id="`story-${chapter.id}-title`">{{ chapter.name }}</h2>
+                <p class="story-chapter-text">{{ chapter.summary }}</p>
+              </div>
+              <p class="story-chapter-label"><span>{{ scene.code }}</span>{{ chapter.label }} · {{ chapter.name }}</p>
+              <h3>{{ scene.title }}</h3>
+              <p class="story-chapter-text">{{ scene.text }}</p>
+              <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
+              <div v-if="scene.code === '02'" class="story-products" aria-label="临安六样物产">
+                <div v-for="group in ['老三宝', '新三宝'] as const" :key="group" class="story-product-group">
+                  <strong>{{ group }}</strong>
+                  <template v-for="product in localProducts.filter(item => item.group === group)" :key="product.name">
+                    <a v-if="product.scene" :href="`#scene-${product.scene}`" class="story-product">{{ product.name }}<small>去 {{ product.scene }}</small></a>
+                    <span v-else class="story-product muted-product">{{ product.name }}<small>图鉴待补</small></span>
+                  </template>
+                </div>
+              </div>
+              <div v-if="scene.links?.length" class="story-scene-links">
+                <StudyLink v-for="link in scene.links" :key="link.to" :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
+              </div>
+              <figure v-if="scene.images?.[1]" class="story-scene-thumb"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
+              <p v-if="scene.images?.length" class="story-scene-credits">
+                <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
+              </p>
+              <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
+              <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
+            </div>
+          </div>
+
+          <div v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task" :data-chapter="task.id">
+            <div class="story-chapter-intro story-task-intro">
+              <div class="story-chapter-copy">
+                <p class="story-chapter-label"><span>{{ task.number }}</span>{{ task.title }}<small>{{ task.stateLabel }}</small></p>
+                <h2><span v-for="line in taskCopy[task.id].heading" :key="line">{{ line }}</span></h2>
+                <p class="story-chapter-text">{{ taskCopy[task.id].text }}</p>
+                <p class="story-chapter-question">{{ taskCopy[task.id].question }}</p>
+                <a :href="`#activity-${task.id}`" class="story-button">在本章完成{{ task.title }}<ArrowDown :size="18" /></a>
+                <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ task.output }}</p>
+              </div>
+            </div>
+            <section :id="`activity-${task.id}`" class="story-activity" :aria-label="`${task.title}学习活动`">
+              <InlineChapter :chapter="task.id" />
+            </section>
+          </div>
+        </article>
+      </section>
     </div>
   </div>
 
   <section class="story-ledger">
     <div class="story-ledger-heading">
       <p class="story-location">把发现带回来</p>
-      <h2>故事的下一页，<br />写在你的记录里。</h2>
-      <p>回到观察、资料和论证中，让每一个解释都能找到来处。</p>
+      <h2>今日所得，<br />记入科考手记。</h2>
+      <p>回到观察、资料和论证中，让每一个解释都能找到来处。未完成的场景，可以随时返回探索。</p>
     </div>
     <nav id="module-tools" class="module-tools" aria-label="研学工具">
       <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path"><component :is="tool.icon" :size="19" /><span>{{ tool.title }}</span><ArrowRight :size="16" /></StudyLink>
