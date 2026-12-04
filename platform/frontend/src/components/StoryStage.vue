@@ -2,7 +2,7 @@
 import { computed, reactive } from 'vue'
 import { storyVisuals } from '../course/storyVisuals'
 
-const props = defineProps<{ incoming: number; progress: number; motion: boolean; covered: boolean }>()
+const props = defineProps<{ incoming: number; progress: number; motion: boolean; covered: boolean; landscape: boolean }>()
 const ready = reactive(new Set<string>())
 const backup = reactive(new Set<string>())
 const target = computed(() => storyVisuals[props.incoming]!)
@@ -45,7 +45,7 @@ function imageLoaded(code: string, event: Event) {
         <path class="story-trace-guides" d="M18 236H582M18 182H582M18 128H582M18 74H582" fill="none" />
       </svg>
     </div>
-    <div class="story-scene-caption" :class="{ covered }"><span>{{ active.code }}</span><span>{{ backup.has(active.code) ? '西天目山 · 替代背景' : active.caption }}</span><small>{{ backup.has(active.code) ? '用户实地采集' : active.credit }}</small></div>
+    <div class="story-scene-caption" :class="{ covered }"><span>{{ active.code }}</span><span>{{ landscape ? '原创三维情境' : backup.has(active.code) ? '西天目山 · 替代背景' : active.caption }}</span><small v-if="!landscape">{{ backup.has(active.code) ? '用户实地采集' : active.credit }}</small></div>
     <div class="story-reading-progress"><span /></div>
   </div>
 </template>

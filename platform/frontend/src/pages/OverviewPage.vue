@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ArrowDown, ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIcon, NotebookPen, Sparkles } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { ArrowDown, ArrowLeft, ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIcon, NotebookPen, Sparkles, X } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
-import { localProducts, storyChapters, type StoryScene } from '../course/chapters'
+import { localProducts, storyChapters, storyScenes, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
 import InlineChapter from '../components/InlineChapter.vue'
 import StoryStage from '../components/StoryStage.vue'
 import StorySceneActivity from '../components/StorySceneActivity.vue'
+import JourneyLandscape from '../components/JourneyLandscape.vue'
+import { observeJourneyKey, type JourneyObservation } from '../course/journeyObservation'
 
 const store = useFieldworkStore()
 const { modules, completed, currentTask } = useStudyModules()
@@ -84,6 +86,21 @@ const transitionProgress = ref(0)
 const prologueProgress = ref(0)
 const captionCovered = ref(false)
 const sceneProgress = ref(0)
+const landscapeReady = ref(false)
+const landscapeVisible = ref(true)
+const focusedActivity = ref('')
+const observation = ref<JourneyObservation>()
+const routeMap = ref<HTMLDialogElement>()
+const currentStop = computed(() => incomingScene.value - Number(transitionProgress.value < .5))
+const stop = computed(() => storyScenes[currentStop.value]!)
+const cameraPosition = computed(() => {
+  if (focusedActivity.value) return currentStop.value
+  if (!motion.value) return currentStop.value
+  return incomingScene.value === 1
+    ? Math.max(prologueProgress.value * .61, transitionProgress.value)
+    : incomingScene.value - 1 + transitionProgress.value
+})
+provide(observeJourneyKey, value => { observation.value = value })
 
 // Scroll motion can be switched off; the system reduced-motion setting always wins.
 const MOTION_KEY = 'geovoya:story-motion'
@@ -105,7 +122,7 @@ let frame = 0
 let motionPreference: MediaQueryList | undefined
 let layoutObserver: ResizeObserver | undefined
 let anchors: number[] = []
-let activityBounds: { top: number; bottom: number }[] = []
+let activityBounds: { top: number; bottom: number; id: string }[] = []
 let journeyTop = 0
 let journeyHeight = 0
 let coverHeight = 1
@@ -121,7 +138,7 @@ function measureStory() {
   anchors = [...chapters.value.querySelectorAll<HTMLElement>('[data-scene]')].map(section => section.getBoundingClientRect().top + scroll)
   activityBounds = [...chapters.value.querySelectorAll<HTMLElement>('.story-activity')].map(panel => {
     const bounds = panel.getBoundingClientRect()
-    return { top: bounds.top + scroll, bottom: bounds.bottom + scroll }
+    return { top: bounds.top + scroll, bottom: bounds.bottom + scroll, id: panel.id }
   })
   scheduleStory()
 }
@@ -136,6 +153,9 @@ function updateStory() {
   transitionProgress.value = next < 0 ? 1 : unit((scroll + view * .88 - anchors[next]!) / (view * .7))
   const captionLine = scroll + view - 60
   captionCovered.value = activityBounds.some(panel => panel.top < captionLine && panel.bottom > captionLine)
+  const readingLine = scroll + view * .36
+  focusedActivity.value = activityBounds.find(panel => panel.top < readingLine && panel.bottom > readingLine)?.id ?? ''
+  landscapeVisible.value = scroll < journeyTop + journeyHeight
   prologueProgress.value = motion.value ? unit(scroll / coverHeight) : 0
   sceneProgress.value = motion.value ? unit((scroll - journeyTop) / Math.max(1, journeyHeight - view)) : 0
 }
@@ -161,7 +181,7 @@ onMounted(async () => {
   for (const element of [cover.value, document.getElementById('story-departure'), ...measuredSections]) {
     if (element) layoutObserver.observe(element)
   }
-  if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$)/.test(location.hash)) {
+  if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$|field-journal$)/.test(location.hash)) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
   }
   scheduleStory()
@@ -176,23 +196,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <div class="mountain-journey" :data-landscape="landscapeReady ? 'webgl' : 'static'">
+  <JourneyLandscape :position="cameraPosition" :visible="landscapeVisible" :motion="motion"
+    :observation="focusedActivity === 'activity-methods' ? observation : undefined" @ready="landscapeReady = $event" />
   <section id="scene-00" ref="cover" class="overview-banner story-prologue" :class="{ 'story-still': !motion }" :style="{ '--prologue-progress': prologueProgress }" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="story-cover-mist" aria-hidden="true" />
     <div class="story-prologue-copy">
-      <p class="story-location">{{ prologue.label }} · {{ prologue.name }}</p>
+      <p class="story-location">西天目山自然地理考察</p>
       <h1 id="overview-title">天目<span>·</span>寻境</h1>
       <p class="story-scene-title">{{ opening.code }} {{ opening.title }}</p>
       <p class="story-opening">{{ opening.text }}</p>
       <div class="story-prologue-actions">
-        <a class="story-button" :href="`#story-${journeyChapters[0]!.id}`">开启山林之旅<ArrowDown :size="18" /></a>
+        <a class="story-button journey-start" href="#scene-01">进入山径<ArrowRight :size="18" /></a>
         <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
         <button type="button" class="story-resume" @click="openGuide"><Sparkles :size="15" />认识 AI 向导小目</button>
       </div>
     </div>
     <div class="story-prologue-bottom">
       <a href="#story-departure" class="story-scroll"><span>向下，展开研学地图</span><ArrowDown :size="17" /></a>
-      <span>{{ opening.images![0]!.caption }} · {{ opening.images![0]!.credit }}<template v-if="opening.pending"> · {{ opening.pending }}</template></span>
+      <span v-if="landscapeReady">原创三维情境 · 西天目山意象</span>
+      <span v-else>{{ opening.images![0]!.caption }} · {{ opening.images![0]!.credit }}<template v-if="opening.pending"> · {{ opening.pending }}</template></span>
     </div>
   </section>
 
@@ -239,7 +263,7 @@ onBeforeUnmount(() => {
   </section>
 
   <div ref="journey" class="story-journey" :class="{ 'story-still': !motion }" :style="{ '--story-progress': sceneProgress }">
-    <StoryStage :incoming="incomingScene" :progress="transitionProgress" :motion="motion" :covered="captionCovered" />
+    <StoryStage :incoming="incomingScene" :progress="transitionProgress" :motion="motion" :covered="captionCovered" :landscape="landscapeReady" />
     <div ref="chapters" class="story-chapters">
       <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
         <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" tabindex="-1" class="story-chapter story-scene-article" :data-scene="scene.code">
@@ -248,9 +272,8 @@ onBeforeUnmount(() => {
               <div v-if="sceneIndex === 0" class="story-chapter-kicker">
                 <p class="story-chapter-label"><span>{{ chapter.label }}</span>{{ chapter.focus }}</p>
                 <h2 :id="`story-${chapter.id}-title`">{{ chapter.name }}</h2>
-                <p class="story-chapter-text">{{ chapter.summary }}</p>
               </div>
-              <p class="story-chapter-label"><span>{{ scene.code }}</span>{{ chapter.label }} · {{ chapter.name }}</p>
+              <p v-else class="story-chapter-label"><span>{{ scene.code }}</span>{{ chapter.name }}</p>
               <h3>{{ scene.title }}</h3>
               <p class="story-chapter-text">{{ scene.text }}</p>
               <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
@@ -278,6 +301,8 @@ onBeforeUnmount(() => {
               </p>
               <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
               <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
+              <a v-if="scene.code === '11'" class="story-button journey-scene-action" href="#field-journal">打开科考手记<ArrowDown :size="16" /></a>
+              <a v-else-if="scene.tasks?.[0]" class="story-button journey-scene-action" :href="`#activity-${scene.tasks[0]}`">{{ scene.code === '03' ? '驻足观察与作答' : `打开${sceneTasks(scene)[0]?.title}` }}<ArrowDown :size="16" /></a>
             </div>
           </div>
 
@@ -301,12 +326,17 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <section class="story-ledger">
+  <section id="field-journal" class="story-ledger" aria-labelledby="field-journal-title">
     <div class="story-ledger-heading">
       <p class="story-location">把发现带回来</p>
-      <h2>今日所得，<br />记入科考手记。</h2>
+      <h2 id="field-journal-title">我的科考手记</h2>
       <p>回到观察、资料和论证中，让每一个解释都能找到来处。未完成的场景，可以随时返回探索。</p>
     </div>
+    <nav class="journal-route" aria-label="回看考察产出">
+      <StudyLink v-for="module in modules" :key="module.id" :to="module.target" :data-done="module.done">
+        <span>{{ module.title }}</span><small>{{ module.done ? '已完成' : module.stateLabel }}</small>
+      </StudyLink>
+    </nav>
     <nav id="module-tools" class="module-tools" aria-label="研学工具">
       <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path"><component :is="tool.icon" :size="19" /><span>{{ tool.title }}</span><ArrowRight :size="16" /></StudyLink>
     </nav>
@@ -326,4 +356,21 @@ onBeforeUnmount(() => {
       <div class="intro-video-grid"><IntroVideo v-for="video in availableVideos" :key="video.id" :video="video" /></div>
     </section>
   </section>
+  <nav v-if="landscapeVisible && !focusedActivity" class="journey-dock" aria-label="山径站点">
+    <a v-if="currentStop > 0" :href="`#scene-${storyScenes[currentStop - 1]!.code}`" aria-label="上一站"><ArrowLeft :size="18" /></a>
+    <button type="button" class="journey-dock-route" @click="routeMap?.showModal()"><MapIcon :size="17" /><span>{{ stop.title }}</span><small>{{ currentStop + 1 }}/{{ sceneCount }}</small><span class="sr-only">打开路线</span></button>
+    <a v-if="currentStop < sceneCount - 1" :href="`#scene-${storyScenes[currentStop + 1]!.code}`" aria-label="下一站"><ArrowRight :size="18" /></a>
+  </nav>
+  <dialog ref="routeMap" class="journey-route-dialog" aria-labelledby="journey-route-title" @click.self="routeMap?.close()">
+    <header><h2 id="journey-route-title">研学路线</h2><button class="icon-button" type="button" aria-label="关闭路线" @click="routeMap?.close()"><X :size="20" /></button></header>
+    <ol>
+      <li v-for="scene in storyScenes" :key="scene.code">
+        <a :href="`#scene-${scene.code}`" :aria-current="stop.code === scene.code ? 'location' : undefined" @click="routeMap?.close()">
+          <span>{{ scene.code }}</span><span>{{ scene.title }}</span><small>{{ scene.chapter.label }}</small>
+        </a>
+      </li>
+    </ol>
+    <button type="button" class="journey-route-motion" :aria-pressed="motionSetting" :disabled="systemReduced" @click="motionSetting = !motionSetting"><Compass :size="15" />镜头动效：{{ motion ? '开' : '关' }}</button>
+  </dialog>
+  </div>
 </template>

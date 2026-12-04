@@ -141,3 +141,42 @@ test('scene controls show their examples and the profile opens the existing band
     await expect(list.locator('li strong').first()).toHaveText(first!.trim())
   }
 })
+
+test('the route and observation workflow work when the landscape is static', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(this: HTMLCanvasElement, type: string, ...options: unknown[]) {
+        return type.startsWith('webgl') ? null : Reflect.apply(getContext, this, [type, ...options])
+      },
+    })
+  })
+  await page.goto('/?demo=1')
+  await expect(page.locator('.mountain-journey')).toHaveAttribute('data-landscape', 'static')
+  await expect(page.locator('.brand-mark')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await page.getByRole('button', { name: /打开路线/ }).click()
+  const map = page.getByRole('dialog', { name: '研学路线' })
+  await expect(map.getByRole('link')).toHaveCount(13)
+  await map.getByRole('link', { name: /古寺杉阴何人植/ }).click()
+  await expect(map).not.toBeVisible()
+  await expect.poll(() => new URL(page.url()).hash).toBe('#scene-03')
+  await page.getByRole('link', { name: '驻足观察与作答' }).click()
+
+  const task = page.locator('#activity-methods')
+  const next = task.getByRole('button', { name: '下一题', exact: true })
+  const check = task.getByRole('button', { name: '检查答案', exact: true })
+  await task.getByRole('radio', { name: '只猜名字' }).check()
+  await check.click()
+  await expect(task.locator('.method-task')).toHaveAttribute('data-result', 'retry')
+  await expect(next).toBeDisabled()
+  await task.getByRole('radio', { name: '先看整体树形与生长位置' }).check()
+  await check.click()
+  await expect(task.locator('.method-task')).toHaveAttribute('data-result', 'correct')
+  await expect(task.locator('.method-field-track li[aria-current]')).toHaveAttribute('data-answered', 'true')
+  await expect(task.getByRole('heading', { name: '先观察哪里？' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('observation-confirmed.png') })
+  await next.click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('question')).toBe('L2')
+  await expect(task.locator('.method-task > h2')).toBeFocused()
+  await expect(page.locator('.mountain-journey')).toHaveAttribute('data-landscape', 'static')
+})
