@@ -8,12 +8,10 @@ export interface SceneImage {
   caption: string
   credit: string
   href?: string
+  portrait?: boolean
 }
 
-export interface SceneLink {
-  label: string
-  to: string
-}
+type SceneLink = { label: string } & ({ to: string } | { href: string })
 
 export interface StoryScene {
   code: string
@@ -86,7 +84,7 @@ export const storyChapters: StoryChapter[] = [
         source: 'mdaily.hangzhou.com.cn',
         images: [
           { src: landmark('chanyuan.webp'), caption: '禅源寺外景', credit: 'Yxh1433 · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Chanyuan_Temple_Outside.jpg' },
-          { src: '/media/forest-canopy.webp', caption: '仰视林冠', credit: '团队实拍' },
+          { src: '/story/geography/forest-stone-steps.webp', caption: '林间石阶（古道场景配图）', credit: '地理组提供', portrait: true },
         ],
         pending: '720云古道全景与栽杉故事卡待补',
         tasks: ['methods'],
@@ -109,8 +107,11 @@ export const storyChapters: StoryChapter[] = [
         text: '秋风过岭，有的树冠渐染金黄，有的依然苍翠。循着测线向上走，山坡上的色彩与林相不断变化。且选两处山林，看看它们有何不同。',
         source: 'www.unesco.org',
         images: [{ src: landmark('xianrending-view-2.webp'), caption: '山坡灌木与远处山脊', credit: fieldPhoto }],
-        pending: '秋色全景、实测路线与样点数据待补',
-        links: [{ label: '进入实景观察', to: '/explore' }],
+        pending: '秋色全景、实测路线叠加及两站并排对照待补',
+        links: [
+          { label: '打开《山间寒暖录》', href: '/lessons/mountain-weather/index.html' },
+          { label: '进入实景观察', to: '/explore' },
+        ],
       },
       {
         code: '05A', title: '同山何故不同林',
@@ -156,7 +157,7 @@ export const storyChapters: StoryChapter[] = [
         source: 'xblk.ecnu.edu.cn',
         images: [
           { src: landmark('cedar-12.webp'), caption: '柳杉树干纵向裂隙与凹洞（未据照片推断成因）', credit: fieldPhoto },
-          { src: landmark('cedar-16.webp'), caption: '柳杉树干长条状剥落', credit: fieldPhoto },
+          { src: '/story/geography/exposed-tree-bark.webp', caption: '树干表面长条状裸露（仅作形态观察）', credit: '地理组提供', portrait: true },
         ],
         pending: '720云观测点待补',
         tasks: ['inquiry'],

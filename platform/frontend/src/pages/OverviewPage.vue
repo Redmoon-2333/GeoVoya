@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ArrowDown, ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIcon, NotebookPen, Sparkles } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
@@ -11,6 +12,7 @@ import { onboarding, skip, start } from '../onboarding'
 import InlineChapter from '../components/InlineChapter.vue'
 
 const store = useFieldworkStore()
+const route = useRoute()
 const { modules, completed, currentTask } = useStudyModules()
 const availableVideos = introVideos.filter(video => !!video.src)
 const allComplete = computed(() => completed.value === studyModules.length)
@@ -248,9 +250,12 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div v-if="scene.links?.length" class="story-scene-links">
-                <StudyLink v-for="link in scene.links" :key="link.to" :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
+                <template v-for="link in scene.links" :key="link.label">
+                  <a v-if="'href' in link" :href="route.query.demo === '1' ? link.href + '?demo=1' : link.href" class="story-button">{{ link.label }}<ArrowRight :size="16" /></a>
+                  <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
+                </template>
               </div>
-              <figure v-if="scene.images?.[1]" class="story-scene-thumb"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
+              <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
               <p v-if="scene.images?.length" class="story-scene-credits">
                 <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
               </p>

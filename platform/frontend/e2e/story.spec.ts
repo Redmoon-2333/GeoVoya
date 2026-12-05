@@ -98,3 +98,54 @@ test('topic scenes open their inquiry topic inside the story', async ({ page }) 
   await expect(page.locator('#activity-inquiry')).toContainText('云雾茶适生条件报告')
   await expect(page.locator('#activity-inquiry')).toBeInViewport()
 })
+
+test('geography handoff assets and the mountain weather lesson work from scene 05', async ({ page }, info) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?demo=1#scene-05')
+
+  const logo = page.getByRole('link', { name: '天目寻境，课程入口' }).locator('img')
+  const expectedLogo = page.viewportSize()!.width >= 1231 ? 'geovoya-wordmark.png' : 'geovoya-mark.png'
+  await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.currentSrc)).toContain(expectedLogo)
+  await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+
+  for (const code of ['03', '08']) {
+    const image = page.locator(`#scene-${code} .story-scene-thumb img`)
+    await image.scrollIntoViewIfNeeded()
+    await expect(image).toBeVisible()
+    await expect.poll(() => image.evaluate((item: HTMLImageElement) => item.naturalWidth)).toBeGreaterThan(0)
+  }
+
+  const scene = page.locator('#scene-05')
+  await expect(scene.getByRole('link', { name: '进入实景观察' })).toBeVisible()
+  await scene.getByRole('link', { name: '打开《山间寒暖录》' }).click()
+  await expect(page).toHaveURL(/\/lessons\/mountain-weather\/index\.html\?demo=1#intro$/)
+  await expect(page.getByRole('heading', { name: '山间寒暖录', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath('mountain-weather-opening.png') })
+
+  for (const label of ['展卷入山', '循迹寻踪', '拾级问暖', '静观一日']) {
+    await page.getByRole('link', { name: label }).click()
+  }
+  const chart = page.locator('#dayChart svg')
+  await expect(chart).toBeVisible()
+  const originalChart = await chart.innerHTML()
+  await page.locator('#dayMetric').selectOption({ label: '相对湿度' })
+  await expect.poll(() => chart.innerHTML()).not.toBe(originalChart)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.locator('#dayChart').scrollIntoViewIfNeeded()
+  await page.screenshot({ path: info.outputPath('mountain-weather-chart.png') })
+
+  const response = await page.request.get(new URL('research/report.pdf', page.url()).href)
+  expect(response.ok()).toBe(true)
+  expect((await response.body()).subarray(0, 4).toString()).toBe('%PDF')
+  const csv = await page.request.get(new URL('research/thermal_monthly.csv', page.url()).href)
+  expect(csv.ok()).toBe(true)
+  expect(await csv.text()).toContain('time_CST,300,600,900,1200,1500')
+
+  await page.getByRole('link', { name: '返回场景 05' }).click()
+  await expect(page).toHaveURL(/\?demo=1#scene-05$/)
+  await expect(scene.getByRole('heading', { name: '循径拾秋辨山色' })).toBeInViewport()
+  expect(errors).toEqual([])
+})
