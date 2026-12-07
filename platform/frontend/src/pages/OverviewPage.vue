@@ -5,12 +5,15 @@ import { ArrowDown, ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, M
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
-import { localProducts, storyChapters, type StoryScene } from '../course/chapters'
+import { storyChapters, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
+import SceneFieldwork from '../components/SceneFieldwork.vue'
+import { localState } from '../localState'
 import InlineChapter from '../components/InlineChapter.vue'
 
+const fieldNotes = localState<Record<string, string>>('scene-field-notes', {})
 const store = useFieldworkStore()
 const route = useRoute()
 const { modules, completed, currentTask } = useStudyModules()
@@ -89,6 +92,9 @@ const journeyScenes = journeyChapters.flatMap(chapter => chapter.scenes)
 const backdrops = journeyScenes.map((scene, index) => ({ code: scene.code, ...(scene.images?.[0] || forest[index % forest.length]!) }))
 const backdropSources = [...new Set(backdrops.map(item => item.src))]
 const activeScene = ref(0)
+const turningChapter = ref(0)
+const chapterAt = (index: number) => journeyChapters.find(chapter => chapter.scenes.includes(journeyScenes[index]!))
+watch(activeScene, (next, last) => { if (chapterAt(next) !== chapterAt(last)) turningChapter.value++ })
 const activeBackdrop = computed(() => backdrops[activeScene.value]!)
 const captionCovered = ref(false)
 const sceneProgress = ref(0)
@@ -174,7 +180,7 @@ onBeforeUnmount(() => {
     </div>
     <div class="story-prologue-bottom">
       <a href="#story-departure" class="story-scroll"><span>向下，展开研学地图</span><ArrowDown :size="17" /></a>
-      <span>{{ opening.images![0]!.caption }} · {{ opening.images![0]!.credit }}<template v-if="opening.pending"> · {{ opening.pending }}</template></span>
+      <span>山水插画与实景 · {{ opening.images![0]!.caption }} · {{ opening.images![0]!.credit }}<template v-if="opening.pending"> · {{ opening.pending }}</template></span>
     </div>
   </section>
 
@@ -223,6 +229,7 @@ onBeforeUnmount(() => {
   <div ref="journey" class="story-journey" :class="{ 'story-still': !motion }" :style="{ '--story-progress': sceneProgress }">
     <div class="story-scene" aria-hidden="true">
       <img v-for="src in backdropSources" :key="src" :src="src" alt="" class="story-scene-image" :class="{ active: src === activeBackdrop.src }" />
+      <div v-if="motion && turningChapter" :key="turningChapter" class="scroll-turn"></div>
       <div class="story-scene-caption" :class="{ covered: captionCovered }"><span>{{ activeBackdrop.code }}</span><span>{{ activeBackdrop.caption }}</span><small>{{ activeBackdrop.credit }}</small></div>
       <div class="story-reading-progress"><span /></div>
     </div>
@@ -240,15 +247,7 @@ onBeforeUnmount(() => {
               <h3>{{ scene.title }}</h3>
               <p class="story-chapter-text">{{ scene.text }}</p>
               <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
-              <div v-if="scene.code === '02'" class="story-products" aria-label="临安六样物产">
-                <div v-for="group in ['老三宝', '新三宝'] as const" :key="group" class="story-product-group">
-                  <strong>{{ group }}</strong>
-                  <template v-for="product in localProducts.filter(item => item.group === group)" :key="product.name">
-                    <a v-if="product.scene" :href="`#scene-${product.scene}`" class="story-product">{{ product.name }}<small>去 {{ product.scene }}</small></a>
-                    <span v-else class="story-product muted-product">{{ product.name }}<small>图鉴待补</small></span>
-                  </template>
-                </div>
-              </div>
+              <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
               <div v-if="scene.links?.length" class="story-scene-links">
                 <template v-for="link in scene.links" :key="link.label">
                   <a v-if="'href' in link" :href="route.query.demo === '1' ? link.href + '?demo=1' : link.href" class="story-button">{{ link.label }}<ArrowRight :size="16" /></a>

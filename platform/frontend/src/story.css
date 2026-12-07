@@ -271,3 +271,42 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .story-motion-toggle { display: inline-flex; align-items: center; gap: 6px; margin-block: 16px 6px; color: #b6c6ae; font-size: 11px; }
 .story-motion-toggle:hover:not(:disabled) { color: var(--marker); }
 .story-still .story-scene-image { transform: none; transition: none; }
+
+/* Mountain scrolls use the type and painted paper of the weather lesson. */
+.story-home { --brush: STXingkai, "Xingkai SC", STKaiti, KaiTi, serif; --kai: STKaiti, "Kaiti SC", KaiTi, serif; }
+.story-prologue h1, .story-chapter-copy h2, .story-scene-copy h3, .story-ledger-heading h2 { font-family: var(--brush); }
+.story-prologue .story-opening, .story-chapter-text { font-family: var(--kai); font-size: clamp(17px,1.35vw,22px); }
+.story-prologue::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#132b25dd,#15292225),url('/lessons/mountain-weather/assets/painting.jpg') center/cover; pointer-events:none; }
+.story-prologue-copy { position:relative; z-index:1; }
+.story-prologue-bottom { z-index:1; }
+.story-prologue::before { mask-image:linear-gradient(90deg,#000 0%,#000c 42%,transparent 92%); }
+.scroll-crossings {display:flex;gap:10px;flex-wrap:wrap}.field-scroll .story-product{color:#274937}
+.story-chapter-kicker .story-chapter-label > span { background:#853e30; color:#fff3d7; border:1px solid #c99679; padding:2px 9px; }
+.scroll-turn { position:absolute; z-index:1; inset:0; pointer-events:none; transform-origin:left; background:linear-gradient(90deg,#e4d7b5cc 0%,#bba77977 85%,#8b7253aa 97%,#e3cda0 99%,transparent),url('/lessons/mountain-weather/assets/painting.jpg') center/cover; animation:unroll-mountain .78s ease-out both; }
+@keyframes unroll-mountain { from {clip-path:inset(0 0 0 0);opacity:.92} to {clip-path:inset(0 100% 0 0);opacity:0} }
+.field-scroll { position:relative; margin:24px 0; padding:clamp(16px,2vw,28px); background:linear-gradient(100deg,#d8c7a4,#f4ecd9 5%,#f4ecd9 93%,#d9c9a8); border-block:3px double #987e52; color:#233f34; box-shadow:0 8px 25px #0003; }
+.field-scroll::before,.field-scroll::after { content:""; position:absolute; left:-4px; right:-4px; height:5px; background:linear-gradient(#998159,#483625,#80613f); border-radius:3px; }
+.field-scroll::before {top:-5px} .field-scroll::after {bottom:-5px}
+.field-scroll h4 { margin:0 0 14px; font:600 clamp(22px,2vw,30px)/1.35 var(--brush); }
+.field-scroll p { margin:12px 0; line-height:1.65; } .field-scroll small { display:block; color:#506454; }
+.field-scroll button,.field-scroll select { color:#254535; background:#fbf6e9; border:1px solid #948767; border-radius:2px; padding:7px 10px; min-height:42px; }
+.field-scroll button[aria-pressed=true],.field-scroll > button {color:#fff5db;background:#365343;}
+.field-scroll > button {margin-top:12px} .field-scroll button:disabled {opacity:.7}
+.scroll-tabs,.station-pair {display:flex;gap:8px;flex-wrap:wrap}
+.station-pair {display:grid;grid-template-columns:1fr 1fr}.station-pair > div {min-width:0}
+.station-pair img,.archive-photo {width:100%;height:145px;object-fit:contain;background:#d9d4c2;margin-top:8px}
+.archive-photo {height:auto;max-height:350px}
+.field-scroll label {display:block;margin-block:8px}
+.field-scroll select,.field-scroll textarea {display:block;width:100%}
+.field-scroll textarea {background:#fff9ee;color:#263d33;border-color:#928567}
+.field-scroll a {color:#314e40;text-decoration:underline}
+.soil-section {height:104px;position:relative;display:flex;justify-content:space-around;padding-top:10px;color:white;background:linear-gradient(90deg,transparent 49.7%,#f1ead7 50%,transparent 50.4%),linear-gradient(#43714f 40%,#74583c 40%)}
+.soil-section i {position:absolute;left:0;top:68%;height:5px;background:#e9cb85;transform:rotate(2deg);transform-origin:left}
+.story-task .story-task-intro {min-height:auto;padding-block:65px 32px}
+@media(prefers-reduced-motion:reduce){.scroll-turn{display:none}}
+@media(max-width:760px){.field-scroll {margin-block:18px}.station-pair img{height:108px}}
+
+
+.chapter-navigation a {white-space:nowrap;font-family:STKaiti,KaiTi,serif;font-size:14px}.chapter-navigation{flex-wrap:wrap}
+
+.topic-leaf {margin-top:18px;border-top:1px solid #998660;padding-top:12px}.topic-leaf summary{font-weight:650;min-height:40px}.topic-leaf ol{padding-left:1.5em}

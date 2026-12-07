@@ -25,7 +25,7 @@ test('the story follows the prologue, six chapters and finale with the five task
     await page.keyboard.press('Escape')
     await expect(page.locator('.study-sidebar')).not.toHaveClass(/open/)
   }
-  await expect(page.locator('.journey-nav a')).toHaveCount(5)
+  await expect(page.locator('.chapter-navigation a')).toHaveCount(8)
 
   const map = page.locator('.story-map')
   await map.locator('summary').click()
@@ -92,11 +92,11 @@ test('scroll motion can be switched off and the choice is kept', async ({ page }
 
 test('topic scenes open their inquiry topic inside the story', async ({ page }) => {
   await page.goto('/?demo=1')
-  await page.locator('#scene-06').getByRole('link', { name: '进入云雾茶专题' }).click()
-  await expect.poll(() => new URL(page.url()).searchParams.get('theme')).toBe('tea')
-  expect(new URL(page.url()).pathname).toBe('/')
-  await expect(page.locator('#activity-inquiry')).toContainText('云雾茶适生条件报告')
-  await expect(page.locator('#activity-inquiry')).toBeInViewport()
+  const scene = page.locator('#scene-06')
+  await scene.getByText('云雾茶适生条件报告', { exact: true }).click()
+  await scene.getByLabel('我的判断和证据').fill('湿润缓坡的排水条件更适合茶树')
+  await scene.getByRole('button', { name: '收录专题草记' }).click()
+  await expect(page.locator('#scene-11')).toContainText('湿润缓坡的排水条件更适合茶树')
 })
 
 test('geography handoff assets and the mountain weather lesson work from scene 05', async ({ page }, info) => {
@@ -148,4 +148,16 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await expect(page).toHaveURL(/\?demo=1#scene-05$/)
   await expect(scene.getByRole('heading', { name: '循径拾秋辨山色' })).toBeInViewport()
   expect(errors).toEqual([])
+})
+
+test('field scrolls compare stations and collect evidence in the finale', async ({ page }) => {
+  await page.goto('/?demo=1#scene-05')
+  const sheet = page.locator('#scene-05 .field-scroll')
+  await sheet.getByLabel('观察站').selectOption('1')
+  await expect(sheet).toContainText('17.14')
+  await sheet.getByRole('button', { name: '记入手记' }).click()
+  await expect(page.locator('#scene-11 .field-scroll')).toContainText('600 m')
+  await page.reload()
+  await expect(page.locator('#scene-11 .field-scroll')).toContainText('600 m')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

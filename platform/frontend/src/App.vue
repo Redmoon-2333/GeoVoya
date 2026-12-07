@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { storyChapters } from './course/chapters'
 import { useRoute } from 'vue-router'
 import {
   ArrowRight, BookOpenCheck, Check, CheckCircle2, House, Leaf, Menu, Mountain,
@@ -62,7 +63,12 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     <div v-if="!store.loading && !store.error" id="study-navigation" ref="sidebar" class="study-sidebar" :class="{ open: sidebarOpen }" :role="sidebarOpen ? 'dialog' : undefined" :aria-modal="sidebarOpen || undefined" aria-label="研学导航">
       <div class="sidebar-heading"><span>研学路线</span><button class="icon-button mobile-menu" aria-label="收起研学导航" @click="sidebarOpen = false"><PanelLeftClose :size="18" /></button></div>
       <StudyLink to="/" class="sidebar-home" aria-label="首页" title="首页" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="18" /><span>首页</span></StudyLink>
-      <nav class="journey-nav" aria-label="研学流程">
+      <nav v-if="route.path==='/'" class="journey-nav chapter-navigation" aria-label="山行章节">
+        <a v-for="chapter in storyChapters" :key="chapter.id" :href="chapter.id==='prologue' ? '#scene-00' : '#story-'+chapter.id" :title="chapter.name" @click="sidebarOpen=false">
+          {{ chapter.name.split(' · ')[0] }}
+        </a>
+      </nav>
+      <nav v-else class="journey-nav" aria-label="研学流程">
         <StudyLink v-for="item in modules" :key="item.id" :to="item.target"
           :class="{ active: item.matches(activePath), complete: item.done, recommended: next?.id === item.id }"
           :aria-current="item.matches(activePath) ? 'step' : undefined"

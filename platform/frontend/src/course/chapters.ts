@@ -107,7 +107,7 @@ export const storyChapters: StoryChapter[] = [
         text: '秋风过岭，有的树冠渐染金黄，有的依然苍翠。循着测线向上走，山坡上的色彩与林相不断变化。且选两处山林，看看它们有何不同。',
         source: 'www.unesco.org',
         images: [{ src: landmark('xianrending-view-2.webp'), caption: '山坡灌木与远处山脊', credit: fieldPhoto }],
-        pending: '秋色全景、实测路线叠加及两站并排对照待补',
+        pending: '秋色全景与实测路线叠加待补',
         links: [
           { label: '打开《山间寒暖录》', href: '/lessons/mountain-weather/index.html' },
           { label: '进入实景观察', to: '/explore' },
@@ -132,8 +132,8 @@ export const storyChapters: StoryChapter[] = [
       code: '06', title: '一盏清茗何处生',
       text: '雾过茶垄，嫩叶含翠。一盏天目青顶的清香，始于山间的一面坡。茶树喜湿，却不耐根部积水；山间的光照、温度与土壤，也都影响着茶叶的生长。若由你来择地种茶，又会选哪一面山坡？',
       source: 'www.cnipa.gov.cn',
-      pending: '茶园实拍与坡地条件数据待补',
-      links: [{ label: '进入云雾茶专题', to: '/inquiry?theme=tea' }],
+      pending: '真实茶园照片与候选坡地实测资料待补',
+
     }],
   },
   {
@@ -173,15 +173,15 @@ export const storyChapters: StoryChapter[] = [
         code: '09', title: '一笋悄生林界外',
         text: '林缘似有界，竹鞭却无声。地面上，最后一排竹竿仿佛划出了一道边界；地下，竹鞭可能早已伸向林外。待新笋破土，山林的变化才渐渐显露。',
         source: 'zlxb.zafu.edu.cn',
-        pending: '竹林实拍与竹鞭剖面示意待补',
-        links: [{ label: '进入毛竹扩张专题', to: '/inquiry?theme=bamboo' }],
+        pending: '三类林分对照照片及控竹案例待补',
+
       },
       {
         code: '10', title: '千秋古杏又生枝',
         text: '一株古杏，数干相依。循着树干向下，便能发现基部萌生的新枝。古树以这样的方式延续自身，而古老植物谱系的长久留存，还需要适宜的生境与种群更新。',
         source: 'paper.people.com.cn',
         pending: '古银杏实拍与萌蘖示意待补',
-        links: [{ label: '进入孑遗植物专题', to: '/inquiry?theme=relict' }],
+
       },
     ],
   },
