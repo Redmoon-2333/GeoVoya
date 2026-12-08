@@ -20,7 +20,7 @@
 .method-task { min-width: 0; padding: clamp(17px, 2.3vw, 34px); background: var(--paper); border-radius: 8px; }
 .method-task > h2 { max-width: 26em; font: 500 clamp(22px, 2.2vw, 30px)/1.45 var(--display); letter-spacing: .01em; }
 .method-prompt { color: var(--muted); font-size: 13px; margin: 10px 0 17px; }
-.method-exercise { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 48px); align-items: start; }
+.method-exercise { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 48px); align-items: stretch; }
 .method-specimen, .method-response { min-width: 0; }
 .method-response { padding: clamp(15px, 2vw, 28px); background: var(--pale); border-radius: 8px; }
 .method-specimen > .method-images { margin-top: 0; }

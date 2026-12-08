@@ -1,46 +1,91 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { Compass, ArrowUpRight } from 'lucide-vue-next'
+import { computed, nextTick, ref } from 'vue'
+import { ArrowUpRight, Compass, X } from 'lucide-vue-next'
 
 const props = defineProps<{ scene: '03' | '10' }>()
 const tours = {
   '03': {
     title: '遇见·西天目山（阳坡）',
-    prompt: '打开场景目录，沿阳坡寻找柳杉、高峰塔院与老殿，观察石阶两旁树冠的变化。',
+    prompt: '沿阳坡进山，在场景目录中寻找柳杉、高峰塔院与老殿。转动视角，看看树冠怎样遮蔽古道。',
+    poster: '/story/geography/forest-stone-steps.webp',
+    caption: '导览配图 · 地理组提供的林间石阶',
     url: 'https://www.720yun.com/vr/267jezhavO4',
   },
   '10': {
     title: '孑遗植物保护',
-    prompt: '在“五世同堂”银杏旁转动视角，找一找主干周围的新干，再与上方的萌蘖示意对照。',
+    prompt: '走近海拔 1070 米的“五世同堂”银杏。转动视角寻找主干周围的新干，再与萌蘖示意对照。',
+    poster: '/story/geography/ginkgo-leaf.webp',
+    caption: '导览配图 · 银杏叶｜Merlin · CC BY 2.5',
     url: 'https://www.720yun.com/vr/e6bjegtasy8?scene_id=34995482',
   },
 } as const
 const tour = computed(() => tours[props.scene])
 const open = ref(false)
+const enterButton = ref<HTMLButtonElement>()
+const closeButton = ref<HTMLButtonElement>()
+async function toggle() {
+  open.value = !open.value
+  await nextTick()
+  const control = open.value ? closeButton.value : enterButton.value
+  control?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
-  <section class="geography-tour">
-    <div class="tour-intro"><div class="tour-title"><small>地理组实景 · 720 云</small>
-    <h3>{{ tour.title }}</h3>
-    </div><div class="tour-actions"><p>{{ tour.prompt }}</p>
-    <button type="button" :aria-expanded="open" @click="open = !open"><Compass :size="18" aria-hidden="true" />{{ open ? '收起全景' : '展开全景' }}</button>
-    <a :href="tour.url" target="_blank" rel="noopener">单独打开 <ArrowUpRight :size="16" aria-hidden="true" /></a></div></div>
-    <iframe v-if="open" :src="tour.url" :title="tour.title" allow="fullscreen; gyroscope; accelerometer" allowfullscreen></iframe>
+  <section class="geography-tour" :aria-label="tour.title + '全景导览'">
+    <div v-if="!open" class="tour-cover">
+      <img :src="tour.poster" alt="" class="tour-poster">
+      <div class="tour-copy">
+        <span class="tour-kicker"><Compass :size="19" aria-hidden="true" /> 360° 实景漫游 · 地理组</span>
+        <h3><span v-for="part in tour.title.split(/(?=（)/)" :key="part">{{ part }}</span></h3>
+        <p>{{ tour.prompt }}</p>
+        <div class="tour-actions">
+          <button ref="enterButton" type="button" :aria-expanded="open" @click="toggle"><Compass :size="20" aria-hidden="true" />进入全景</button>
+          <a :href="tour.url" target="_blank" rel="noopener">单独打开 <ArrowUpRight :size="16" aria-hidden="true" /></a>
+        </div>
+      </div>
+      <small class="tour-credit">{{ tour.caption }}</small>
+    </div>
+    <div v-else class="tour-player">
+      <div class="tour-toolbar">
+        <span>{{ tour.title }}</span>
+        <a :href="tour.url" target="_blank" rel="noopener">单独打开 <ArrowUpRight :size="15" aria-hidden="true" /></a>
+        <button ref="closeButton" type="button" :aria-expanded="open" @click="toggle"><X :size="16" aria-hidden="true" />收起全景</button>
+      </div>
+      <iframe :src="tour.url" :title="tour.title" allow="fullscreen; gyroscope; accelerometer" allowfullscreen></iframe>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.geography-tour {margin-block:2rem;padding-block:1.5rem;border-block:1px solid var(--volume-rule);color:var(--volume-cream)}
-.tour-intro {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(18px,4vw,70px);align-items:center;padding:clamp(18px,3vw,46px);background:linear-gradient(95deg,#0b211de8,#142d25ec),url('/lessons/mountain-weather/assets/painting.jpg') center 65%/cover}
-.tour-title small {font:16px var(--kai);color:#dbca9e}
-.tour-actions p {margin:0 0 1rem;font-size:18px;line-height:1.7}
-.tour-actions :is(a,button){display:inline-flex;align-items:center;gap:.4em;min-height:42px;color:#f6eac9}
-@media(max-width:760px){.tour-intro{grid-template-columns:1fr}}
-h3 {margin:.4rem 0;font:400 clamp(24px,3vw,38px)/1.4 var(--brush)}
-p {font-family:var(--kai)}
-button,a {color:inherit;font:inherit}
-button {background:#20392f;border:1px solid var(--volume-rule);padding:.5rem 1rem;cursor:pointer}
-a {margin-inline-start:1rem}
-iframe {display:block;margin-top:1rem;width:100%;height:clamp(280px,62vh,760px);border:0}
+.geography-tour {
+  --view-height:clamp(330px,54svh,650px);
+  border-block:1px solid #c6ad785e;
+  color:#f8edd3;background:#132a23;
+}
+.tour-cover {position:relative;isolation:isolate;min-height:var(--view-height);display:grid;align-content:center;overflow:hidden}
+.tour-poster {position:absolute;z-index:-2;inset:0 0 0 auto;width:72%;height:100%;object-fit:cover;object-position:center 55%}
+.tour-cover::before {content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#11291ffb 14%,#11291ff2 34%,#11291fbf 49%,#11291f20 75%),linear-gradient(0deg,#091b17a8,transparent 22%)}
+.tour-copy {padding:clamp(26px,4vw,70px);max-width:min(60%,48rem)}
+.tour-kicker,.tour-actions,.tour-toolbar,.tour-actions :is(button,a),.tour-toolbar :is(button,a) {display:flex;align-items:center;gap:.5em}
+.tour-kicker {color:#f1d79f;font:clamp(14px,1.1vw,18px) var(--kai);letter-spacing:.1em}
+.tour-copy h3 {margin:.4em 0 .32em;font:400 clamp(32px,3.8vw,64px)/1.2 var(--brush);color:#fff4d8;text-wrap:balance}
+.tour-copy h3 span {display:inline-block}
+.tour-copy p {max-width:32em;margin:0;font:clamp(16px,1.3vw,21px)/1.7 var(--kai)}
+.tour-actions {margin-top:clamp(18px,2.4vw,36px);gap:1.3em;flex-wrap:wrap}
+.tour-actions button {border:1px solid #eed5a2;background:#ecd6a7;color:#20372a;padding:12px 22px;font:600 17px var(--kai);cursor:pointer}
+.tour-actions button:hover {background:#ffeabf}
+.tour-actions a,.tour-toolbar a {min-height:44px;color:#f0e6cf;font:16px var(--kai)}
+.tour-credit {position:absolute;bottom:10px;right:18px;color:#fffae9;text-shadow:0 1px 4px #071910;font-size:12px}
+.tour-toolbar {min-height:50px;padding:4px 16px;gap:18px;border-bottom:1px solid #b69e6b5c}
+.tour-toolbar span {margin-right:auto;font:clamp(17px,1.5vw,23px) var(--kai)}
+.tour-toolbar button {padding:7px 10px;min-height:40px;border:1px solid #a89571;background:transparent;color:inherit;cursor:pointer}
+.geography-tour :is(button,a):focus-visible {outline:2px solid #f9e29a;outline-offset:3px}
+.tour-player iframe {display:block;width:100%;height:calc(var(--view-height) - 50px);min-height:300px;border:0}
+@media(max-width:700px){
+  .tour-copy {max-width:100%;padding:34px 20px 46px}
+  .tour-poster {width:100%}
+  .tour-cover::before {background:linear-gradient(90deg,#0e251aec 5%,#0e251acb 52%,#122c2290)}
+  .tour-toolbar {flex-wrap:wrap;gap:4px 12px}
+}
 </style>

@@ -129,6 +129,18 @@ async function arrive() {
   book.value?.focus({preventScroll:true})
 }
 const weatherLesson = ref<InstanceType<typeof MountainWeatherLesson>>()
+const chapterPages = computed(() => folios.filter(page => page.chapter.id === folio.value.chapter.id))
+function jumpToChapterPage(event: Event) {
+  window.location.hash = (event.target as HTMLSelectElement).value
+}
+const subnavigation = ref<HTMLElement>()
+watch([() => folio.value.id, () => weatherLesson.value?.current], () => {
+  const rail = subnavigation.value
+  const active = rail?.querySelector<HTMLElement>('[aria-current="page"]')
+  if (!rail || !active) return
+  const delta = active.getBoundingClientRect().left - rail.getBoundingClientRect().left
+  if (delta < 0 || delta + active.offsetWidth > rail.clientWidth) rail.scrollLeft += delta - 8
+}, { flush: 'post' })
 const transition = ref<InstanceType<typeof VolumeTransition>>()
 const turn: VolumeTurn = (mode, label, title, reveal) => {
   if (motion.value && transition.value) transition.value.play(mode,label,title,reveal)
@@ -174,9 +186,26 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05') }">
-    <nav v-if="!isPage('scene-00')" class="folio-bar" aria-label="卷页导航">
-      <a href="#route-paper">卷目</a>
-      <span>{{ folio.chapter.label }} · {{ folio.title }}</span>
+    <nav class="folio-bar chapter-rail" aria-label="卷页导航" :class="{ 'opening-rail': isPage('scene-00') }">
+      <a class="index-link" href="#route-paper">卷目</a>
+      <label class="rail-caption">
+        {{ folio.chapter.label }} · {{ isPage('experience-05') ? '山间寒暖录' : folio.chapter.name.split(' · ')[0] }}
+        <select aria-label="跳转本章卷页" :value="folio.id" @change="jumpToChapterPage">
+          <option v-for="page in chapterPages" :key="page.id" :value="page.id">{{ page.title }}</option>
+        </select>
+      </label>
+      <div ref="subnavigation" class="rail-items" :aria-label="isPage('experience-05') ? '山间寒暖录篇目' : '本章篇目'" role="group">
+        <template v-if="isPage('experience-05')">
+          <button v-for="[id, name] in weatherLesson?.sections" :key="id" type="button"
+            :aria-current="weatherLesson?.current === id ? 'page' : undefined" :aria-pressed="weatherLesson?.current === id"
+            @click="weatherLesson?.show(id)">{{ name }}</button>
+        </template>
+        <template v-else>
+          <a v-for="page in chapterPages" :key="page.id" :href="'#' + page.id" :aria-current="page.id === folio.id ? 'page' : undefined">
+            {{ page.id.startsWith('scene-') ? page.scene.code + ' ' + page.title : page.id.startsWith('experience-') && page.scene.code !== '05' ? page.scene.code + ' 研学' : page.title }}
+          </a>
+        </template>
+      </div>
     </nav>
     <VolumeTransition ref="transition" />
     <FolioSteps :index="pageIndex" :lesson="isPage('experience-05') ? weatherLesson : undefined" />
@@ -276,15 +305,15 @@ onBeforeUnmount(() => {
           </div>
           <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
               <MountainWeatherLesson v-if="scene.code === '05'" :turn="turn" :ref="el => { weatherLesson = el as InstanceType<typeof MountainWeatherLesson> }" />
-              <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
               <GeographyTour v-if="isPage('experience-'+scene.code) && (scene.code === '03' || scene.code === '10')" :scene="scene.code" />
-              <div v-if="scene.links?.length" class="story-scene-links">
+              <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
+              <div v-if="scene.code !== '05' && scene.links?.length" class="story-scene-links">
                 <template v-for="link in scene.links" :key="link.label">
                   <a v-if="'href' in link" :href="route.query.demo === '1' ? link.href + '?demo=1' : link.href" class="story-button">{{ link.label }}<ArrowRight :size="16" /></a>
                   <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
                 </template>
               </div>
-              <details v-if="scene.note || scene.images?.length || scene.source || scene.pending" class="scene-references"><summary>影像与资料出处</summary>
+              <details v-if="scene.code !== '05' && (scene.note || scene.images?.length || scene.source || scene.pending)" class="scene-references"><summary>影像与资料出处</summary>
                 <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
               <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
               <p v-if="scene.images?.length" class="story-scene-credits">
@@ -402,5 +431,29 @@ onBeforeUnmount(() => {
   .mountain-book .cover-spread { grid-template-columns: 1fr; row-gap: 22px; }
   .cover-spread .scene-introduction { border-inline-start: 0; padding: 20px 0 0; border-top: 1px solid #d1b77e66; }
   .mountain-book :is(.scene-cover,.story-task-intro,.story-prologue) { padding-inline: clamp(44px, 8vw, 65px); }
+}
+/* A single secondary rail sits immediately below the chapter progress line. */
+.mountain-book .chapter-rail {
+  position:relative;z-index:2;display:flex;align-items:center;gap:clamp(10px,1.5vw,25px);
+  min-width:0;padding:0 clamp(16px,3.5vw,66px);background:linear-gradient(#162c23cf,#162c237a);
+}
+.mountain-book .chapter-rail.opening-rail,.mountain-book.weather-open .chapter-rail {position:absolute;inset:var(--header-height) 0 auto}
+.chapter-rail .index-link,.chapter-rail .rail-caption {flex:none;white-space:nowrap}
+.mountain-book .chapter-rail .rail-caption {font:clamp(14px,1.15vw,20px)/1.4 var(--kai);color:#e7dfc6}
+.chapter-rail .rail-caption {position:relative;display:flex;align-items:center;gap:6px;min-height:44px}
+.chapter-rail .rail-caption::after {content:'';width:6px;height:6px;flex:none;border-right:1px solid currentColor;border-bottom:1px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.chapter-rail .rail-caption:focus-within {outline:2px solid var(--volume-gold);outline-offset:2px}
+.chapter-rail .rail-caption select {position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0}
+.chapter-rail .rail-items {display:flex;gap:clamp(10px,1.35vw,24px);align-items:center;overflow-x:auto;min-width:0;scrollbar-width:thin}
+.mountain-book .rail-items :is(a,button) {
+  flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 1px;background:none;white-space:nowrap;
+  color:#dfddc9;font:clamp(14px,1.03vw,17px)/1.3 var(--kai);border:0;border-bottom:2px solid transparent;
+}
+.mountain-book .rail-items [aria-current=page] {color:#ffe2a1;border-bottom-color:#dfbd7f}
+.mountain-book .rail-items :is(a,button):hover {color:#fff4d9}
+.mountain-book .rail-items :focus-visible {outline-offset:-3px}
+@media(max-width:600px){
+  .mountain-book .chapter-rail {gap:10px;padding-inline:12px}
+  .mountain-book .chapter-rail .rail-caption {max-width:32vw;white-space:normal;font-size:13px}
 }
 </style>

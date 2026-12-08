@@ -241,4 +241,16 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
 .field-sample {width:min(100%,250px);max-height:180px;object-fit:contain;display:block;margin:1rem 0}
 @media(prefers-reduced-motion:no-preference){.harvest{animation:turn-tray .38s ease-out}@keyframes turn-tray{from{transform:perspective(750px) rotateX(25deg);opacity:.55}}}
 @media(max-width:820px){.folio-work{grid-template-columns:minmax(0,1fr)}.field-notes{padding:18px}.map-mark{max-width:55%}}
+@media(min-width:821px){
+  .folio-work {align-items:stretch}
+  .folio-work > .specimen-figure {display:flex;flex-direction:column;border-bottom:1px solid #c9b58270;background:#152d25}
+  .specimen-figure > :is(.harvest,.photo-wipe,.ginkgo-plate,.botany) {flex:1 0 auto}
+  .specimen-figure > figcaption {padding:9px 12px}
+  .specimen-figure > .botany,.ginkgo-plate {background:#e7e3c9}
+  .ginkgo-plate {display:grid;align-items:center}
+  .ginkgo-plate .botany {height:100%;min-height:0}
+  .folio-work .lens,.photo-wipe {min-height:clamp(270px,29vw,450px)}
+  .folio-work .lens > img,.photo-wipe img {position:absolute;inset:0;height:100%}
+  .folio-work .slope-map {height:auto;min-height:clamp(288px,30vw,470px)}
+}
 </style>

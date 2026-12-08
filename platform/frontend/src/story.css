@@ -523,6 +523,12 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .letter-atlas a {text-decoration:none}
 .letter-atlas a:hover {text-decoration:underline}
 .letter-atlas .route-drawing {min-height:310px}
+@media(min-width:851px){
+  .letter-atlas .letter-map {display:flex;flex-direction:column}
+  .letter-atlas .letter-map nav {display:flex;flex:1}
+  .letter-atlas .route-drawing {width:100%;height:auto;align-self:stretch}
+  .letter-atlas .route-drawing svg {position:absolute;inset:0}
+}
 #story-departure .story-motion-toggle,#story-departure .welcome-strip {display:block;width:fit-content;margin:16px auto}
 @keyframes receive-letter {from {opacity:0;transform:translateY(46px) rotate(-4deg) scale(.9)} to {opacity:1;transform:none}}
 @keyframes lift-flap {from {transform:rotateX(0)} to {transform:rotateX(155deg)}}

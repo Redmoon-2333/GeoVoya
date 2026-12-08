@@ -98,4 +98,10 @@ function drag(item: number, event: DragEvent) {
 .belt-key p {color:#e9dfc0;font:16px/1.6 var(--kai);margin:16px 0 0}
 @media(max-width:840px){.belt-lab{grid-template-columns:1fr}.belt-key{order:-1}.belt-bank{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.belt-slope{height:340px}}
 @media(max-width:480px){.belt-key{padding:14px}.belt-bank button{font-size:15px;gap:6px}.altitude b{font-size:14px}.altitude small{max-width:7em}}
+@media(min-width:841px){
+  .belt-lab {align-items:stretch}
+  .belt-profile {display:flex;flex-direction:column;background:#142e25;border-bottom:1px solid #bfaa776b}
+  .belt-slope {flex:1 0 auto}
+  .belt-profile figcaption {padding:8px 12px}
+}
 </style>

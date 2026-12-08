@@ -125,7 +125,7 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await page.goto('/?demo=1#story-ch3')
   await page.locator('.folio-steps a[rel=next]').click()
   const scene = page.locator('#scene-05')
-  const nav = scene.getByRole('navigation', { name: '山间寒暖录篇目' })
+  const nav = page.getByRole('group', { name: '山间寒暖录篇目' })
   const lesson = scene.frameLocator('iframe[title="山间寒暖录互动正文"]')
   await nav.getByRole('button', { name: '五候寻踪' }).click()
   const steps = page.getByRole('navigation', { name: '卷内翻页' })
@@ -147,9 +147,8 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
     return cover.height === 0 && experience.width >= innerWidth * .9
   })
   expect(layout).toBe(true)
-  await expect(scene.getByRole('link', { name: '进入实景观察' })).toBeVisible()
-  await scene.getByRole('link', { name: '打开《山间寒暖录》' }).click()
-  await expect(page).toHaveURL(/\/lessons\/mountain-weather\/index\.html\?demo=1#intro$/)
+  await expect(scene.locator('.story-scene-links, .scene-references')).toHaveCount(0)
+  await page.goto('/lessons/mountain-weather/index.html?demo=1#intro')
   await expect(page.getByRole('heading', { name: '山间寒暖录', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: info.outputPath('mountain-weather-opening.png') })
@@ -197,6 +196,42 @@ test('field scrolls compare stations and collect evidence in the finale', async 
   await page.reload()
   await expect(page.locator('#scene-11 .field-scroll')).toContainText('600 m')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('chapter rail jumps between weather stops and sibling scenes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?demo=1&study=explore#experience-05')
+  const rail = page.getByRole('navigation', {name: '卷页导航'})
+  const stops = rail.getByRole('group', {name: '山间寒暖录篇目'})
+  await expect(stops.getByRole('button')).toHaveCount(9)
+  await stops.getByRole('button', {name: '观测仪器'}).click()
+  await expect(stops.getByRole('button', {name: '观测仪器'})).toHaveAttribute('aria-current','page')
+  await rail.getByLabel('跳转本章卷页').selectOption('experience-05A')
+  await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href','#experience-05A')
+  await rail.getByRole('link',{name:'山间寒暖录',exact:true}).click()
+  await expect(stops.getByRole('button',{name:'观测仪器'})).toHaveAttribute('aria-current','page')
+})
+
+test('paired fieldwork panels stay aligned when their content changes', async ({ page }) => {
+  await page.setViewportSize({width: 1440, height: 900})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  for (const [code, selector] of [['01','.geo-atlas'], ['05A','.belt-lab'], ['06','.folio-work'], ['11','.field-journal']] as const) {
+    await page.goto('/?demo=1#experience-'+code)
+    const pair = page.locator('#experience-'+code+' '+selector).first()
+    await expect(pair).toBeVisible()
+    async function checkEdges() {
+      await expect.poll(() => pair.evaluate(el => {
+        const [left, right] = Array.from(el.children, child => child.getBoundingClientRect())
+        return left && right && right.left >= left.right - 1
+          ? Math.max(Math.abs(left.top-right.top), Math.abs(left.bottom-right.bottom)) : Infinity
+      })).toBeLessThanOrEqual(1)
+    }
+    await checkEdges()
+    if (code === '01') {
+      await pair.getByRole('button', {name:'山名史料',exact:true}).click()
+      await checkEdges()
+    }
+  }
 })
 
 test('standalone weather stations share the course journal', async ({ page }) => {

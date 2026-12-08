@@ -15,7 +15,6 @@ const current = ref<Stop>('intro')
 const frame = ref<HTMLIFrameElement>()
 const panel = ref<HTMLElement>()
 const height = ref(600)
-const navigation = ref<HTMLElement>()
 let observer: ResizeObserver | undefined
 let chromeObserver: ResizeObserver | undefined
 
@@ -45,16 +44,15 @@ function step(direction: number) {
   const target = sections[position.value+direction]
   if (target) show(target[0])
 }
-defineExpose({previous,next,step})
+defineExpose({previous,next,step,sections,current,show})
 function syncViewport() {
   const panelEl = panel.value
-  const nav = navigation.value
   const root = frame.value?.contentDocument?.documentElement
-  if (!panelEl || !root || !nav || !panelEl.offsetWidth) return
+  if (!panelEl || !root || !panelEl.offsetWidth) return
   const bar = panelEl.closest('.mountain-book')?.querySelector('.folio-bar')
-  panelEl.style.setProperty('--volume-bar-height', (bar?.getBoundingClientRect().height || 0) + 'px')
+  if (!bar) return
   root.style.setProperty('--page-vh', (window.innerHeight / 100) + 'px')
-  root.style.setProperty('--volume-inset', (nav.getBoundingClientRect().bottom - panelEl.getBoundingClientRect().top + 22) + 'px')
+  root.style.setProperty('--volume-inset', (bar.getBoundingClientRect().bottom - panelEl.getBoundingClientRect().top + 22) + 'px')
   measure()
 }
 function ready() {
@@ -108,7 +106,6 @@ function ready() {
   observer.observe(main)
   chromeObserver?.disconnect()
   chromeObserver = new ResizeObserver(syncViewport)
-  if (navigation.value) chromeObserver.observe(navigation.value)
   const bar = panel.value?.closest('.mountain-book')?.querySelector('.folio-bar')
   if (bar) chromeObserver.observe(bar)
   window.addEventListener('resize', syncViewport)
@@ -122,22 +119,11 @@ onBeforeUnmount(() => {
 
 <template>
   <section ref="panel" class="weather-volume" aria-label="山间寒暖录专题">
-    <nav ref="navigation" aria-label="山间寒暖录篇目">
-      <button v-for="[id, name] in sections" :key="id" :aria-pressed="current === id" @click="show(id)">{{ name }}</button>
-    </nav>
     <iframe ref="frame" loading="lazy" title="山间寒暖录互动正文" src="/lessons/mountain-weather/index.html?embedded=1" :style="{height:height+'px'}" @load="ready" />
   </section>
 </template>
 
 <style scoped>
 .weather-volume{position:relative;isolation:isolate;color:#f4ead4}
-.weather-volume nav{
-  position:absolute;z-index:1;inset:calc(var(--header-height) + var(--volume-bar-height,48px)) 0 auto;
-  display:flex;gap:4px clamp(8px,1.5vw,24px);padding:2px clamp(16px,5vw,88px) 14px;
-  overflow-x:auto;scrollbar-width:thin;align-items:center;
-  background:linear-gradient(to bottom,#12271ed9,#12271ea8 69%,transparent);
-}
-.weather-volume button{flex:none;color:inherit;min-height:44px;font-family:var(--volume-script);font-size:16px;border:0;border-bottom:1px solid transparent;background:transparent;padding:4px 2px}
-.weather-volume button[aria-pressed=true]{color:#ffe3a6;border-color:#d4b77f}
 .weather-volume iframe{display:block;border:0;width:100%;background:transparent}
 </style>

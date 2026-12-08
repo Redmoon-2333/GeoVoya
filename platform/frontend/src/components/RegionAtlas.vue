@@ -162,4 +162,9 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
 .atlas-topics button:is([aria-pressed=true],:hover) {color:#f7d69d;background:#e4c79b12}
 .atlas-marginalia .atlas-entry {border:0;border-top:2px solid #bcab7e;padding:1rem;background:#eee6d2;color:#253e31}
 @media(max-width:840px){.geo-atlas{grid-template-columns:1fr}}
+@media(min-width:841px){
+  .geo-atlas {align-items:stretch}
+  .atlas-plate {display:flex;flex-direction:column}
+  .atlas-plate .terrain-map {flex:1 0 auto}
+}
 </style>
