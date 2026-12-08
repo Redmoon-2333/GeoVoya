@@ -133,7 +133,7 @@ function updateStory() {
   activeScene.value = sceneIndex
   // The scene caption sits at the viewport bottom; hide it while a translucent activity panel covers that spot.
   const captionLine = window.innerHeight - 60
-  captionCovered.value = [...journey.value.querySelectorAll<HTMLElement>('.story-activity')].some(panel => {
+  captionCovered.value = [...journey.value.querySelectorAll<HTMLElement>('.story-activity, .story-scene-copy, .story-task-intro')].some(panel => {
     const rect = panel.getBoundingClientRect()
     return rect.top < captionLine && rect.bottom > captionLine
   })
@@ -242,7 +242,7 @@ onBeforeUnmount(() => {
     <div class="story-chapters">
       <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
         <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
-          <div class="story-chapter-intro">
+          <div class="story-chapter-intro story-spread">
             <div class="story-chapter-copy story-scene-copy">
               <div v-if="sceneIndex === 0" class="story-chapter-kicker">
                 <p class="story-chapter-label"><span>{{ chapter.label }}</span>{{ chapter.focus }}</p>
@@ -253,13 +253,6 @@ onBeforeUnmount(() => {
               <h3>{{ scene.title }}</h3>
               <p class="story-chapter-text">{{ scene.text }}</p>
               <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
-              <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
-              <div v-if="scene.links?.length" class="story-scene-links">
-                <template v-for="link in scene.links" :key="link.label">
-                  <a v-if="'href' in link" :href="route.query.demo === '1' ? link.href + '?demo=1' : link.href" class="story-button">{{ link.label }}<ArrowRight :size="16" /></a>
-                  <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
-                </template>
-              </div>
               <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
               <p v-if="scene.images?.length" class="story-scene-credits">
                 <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
@@ -267,9 +260,18 @@ onBeforeUnmount(() => {
               <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
               <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
             </div>
+            <div class="story-scene-work">
+              <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
+              <div v-if="scene.links?.length" class="story-scene-links">
+                <template v-for="link in scene.links" :key="link.label">
+                  <a v-if="'href' in link" :href="route.query.demo === '1' ? link.href + '?demo=1' : link.href" class="story-button">{{ link.label }}<ArrowRight :size="16" /></a>
+                  <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
+                </template>
+              </div>
+            </div>
           </div>
 
-          <div v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task" :data-chapter="task.id">
+          <div v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task story-spread" :data-chapter="task.id">
             <div class="story-chapter-intro story-task-intro">
               <div class="story-chapter-copy">
                 <p class="story-chapter-label"><span>{{ task.number }}</span>{{ task.title }}<small>{{ task.stateLabel }}</small></p>

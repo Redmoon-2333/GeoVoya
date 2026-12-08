@@ -312,3 +312,36 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .topic-leaf {margin-top:18px;border-top:1px solid #998660;padding-top:12px}.topic-leaf summary{font-weight:650;min-height:40px}.topic-leaf ol{padding-left:1.5em}
 
 .transect{width:100%;background:#e9e6d5}.transect g{cursor:pointer}.transect text{font-size:12px}.route-trace{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.route-trace a{border:1px solid #8a826d;padding:5px;border-radius:50%}.route-trace a.marked{background:#355341;color:white}.geo-atlas input[type=checkbox]{width:auto}.field-scroll:has(.geo-atlas){padding-inline:12px}
+
+/* The landscape runs behind a reading column and a wider working surface. */
+.story-scene::after {
+  background: linear-gradient(90deg, #101d18ec, #101d18ce 32%, #101d186b 62%, #101d1878);
+}
+.story-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: clamp(24px, 3.5vw, 68px);
+  width: min(100%, 1700px);
+  min-height: auto;
+  margin-inline: auto;
+  padding: clamp(64px, 7vw, 108px) clamp(24px, 4vw, 76px);
+}
+.story-spread .story-chapter-copy,
+.story-spread .story-activity {
+  width: 100%;
+  max-width: none;
+}
+.story-scene-work, .story-spread .story-task-intro { min-width: 0; }
+.story-scene-work > .field-scroll { margin: 4px 0 16px; }
+.story-task.story-spread { padding-top: 20px; }
+.story-task.story-spread .story-task-intro { padding: 0; }
+.story-spread .story-activity { min-width: 0; margin: 0; }
+@media (max-width: 900px) {
+  .story-spread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 48px clamp(16px, 4vw, 32px);
+  }
+  .story-scene::after { background: linear-gradient(90deg, #101d18e3, #101d18bf); }
+}
