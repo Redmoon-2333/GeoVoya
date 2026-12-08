@@ -101,7 +101,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
   <main v-else id="main-content" class="main-content" :class="route.path === '/' ? 'story-home' : 'learning-workspace'" :data-chapter="activeModule?.id" :inert="sidebarOpen">
     <StudyLink v-if="route.path !== '/'" :to="{ path: '/', hash: activeModule ? `#chapter-${activeModule.id}` : '#module-tools' }" class="learning-story-return"><ArrowRight :size="14" />回到研学故事</StudyLink>
     <RouterView />
-    <footer class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
+    <footer v-if="route.path !== '/'" class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
   </main>
   <div :inert="sidebarOpen"><GuidePanel /></div>
   <OnboardingTour />

@@ -66,7 +66,7 @@ test('reduced motion, a deep chapter link and returning from a learning task pre
   await expect(page.locator('.story-journey')).toHaveClass(/story-still/)
   await expect(page.locator('.story-motion-toggle')).toBeDisabled()
   await expect(page.locator('.folio-unroll')).toHaveCount(0)
-  await section.locator('.story-button').focus()
+  await section.locator('.folio-steps a[rel=next]').focus()
   await page.keyboard.press('Enter')
   expect(new URL(page.url()).pathname).toBe('/')
   await expect(section.locator('.page-heading h3')).toContainText('专题探究')

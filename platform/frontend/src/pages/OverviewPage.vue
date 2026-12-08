@@ -11,6 +11,7 @@ import { studyModules, studyTools, useStudyModules, type StudyModule } from '../
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
 import VolumeTransition, { type TurnMode, type VolumeTurn } from '../components/VolumeTransition.vue'
+import FolioSteps from '../components/FolioSteps.vue'
 import MountainWeatherLesson from '../components/MountainWeatherLesson.vue'
 import SceneFieldwork from '../components/SceneFieldwork.vue'
 import { localState } from '../localState'
@@ -168,12 +169,10 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
 </script>
 
 <template>
-  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion }">
+  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05') }">
     <nav v-if="!isPage('scene-00')" class="folio-bar" aria-label="卷页导航">
       <a href="#route-paper">卷目</a>
       <span>{{ folio.chapter.label }} · {{ folio.title }}</span>
-      <a v-if="pageIndex > 0" :href="'#'+folios[pageIndex-1]!.id" aria-label="上一页">← 上一页</a>
-      <a v-if="pageIndex+1 < folios.length" :href="'#'+folios[pageIndex+1]!.id" aria-label="下一页">下一页 →</a>
     </nav>
     <VolumeTransition ref="transition" />
   <div v-show="isPage('scene-00')" id="scene-00" class="scroll-landscape prologue-landscape" :class="{ animated: motion, 'has-entered': isPage('scene-00') }"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
@@ -185,7 +184,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
       <p class="story-scene-title">{{ opening.code }} {{ opening.title }}</p>
       <p class="story-opening">{{ opening.text }}</p>
       <div class="story-prologue-actions">
-        <a class="story-button" href="#story-departure">开启山林之旅<ArrowDown :size="18" /></a>
+        <a class="story-button" href="#story-departure">开启山林之旅<ArrowRight :size="18" /></a>
         <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
         <button type="button" class="story-resume" @click="openGuide"><Sparkles :size="15" />认识 AI 向导小目</button>
       </div>
@@ -243,6 +242,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
       <p class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</p>
       <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">{{ taskAction }}<ArrowRight :size="18" /></StudyLink>
     </section>
+    <FolioSteps v-if="isPage('story-departure')" :index="pageIndex" />
   </section>
 
   <div v-show="folio.scene.code !== '00' && !isPage('module-tools')" class="story-journey folio-scene" :class="{ 'story-still': !motion }">
@@ -261,7 +261,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
               <p class="story-chapter-label">场景 {{ scene.code }}</p>
               <h3>{{ scene.title }}</h3>
               <p class="story-chapter-text">{{ scene.text }}</p>
-              <a class="story-button" :href="`#experience-${scene.code}`">{{ scene.code === '05' ? '展卷 · 山间寒暖录' : '展卷研学' }}<ArrowRight :size="16" /></a>
+              <FolioSteps v-if="isPage('scene-'+scene.code)" :index="pageIndex" :next-label="scene.code === '05' ? '展卷 · 山间寒暖录' : '展卷研学'" />
             </div>
               <div v-if="scene.code === '01'" class="ridge-locator"><div class="summit-inset" aria-hidden="true"><i></i></div><span>仙人顶</span><b>1506 m</b><small>观景位置 · 西天目山主峰</small></div>
 
@@ -284,6 +284,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
               <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
               <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
               </aside>
+              <FolioSteps v-if="isPage('experience-'+scene.code)" :index="pageIndex" />
           </div>
 
           <div v-show="isPage('chapter-'+task.id) || isPage('activity-'+task.id)" v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task" :data-chapter="task.id">
@@ -293,12 +294,14 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
                 <h2><span v-for="line in taskCopy[task.id].heading" :key="line">{{ line }}</span></h2>
                 <p class="story-chapter-text">{{ taskCopy[task.id].text }}</p>
                 <p class="story-chapter-question">{{ taskCopy[task.id].question }}</p>
-                <a :href="`#activity-${task.id}`" class="story-button">在本章完成{{ task.title }}<ArrowDown :size="18" /></a>
+
                 <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ task.output }}</p>
+                <FolioSteps v-if="isPage('chapter-'+task.id)" :index="pageIndex" :next-label="'在本章完成'+task.title" />
               </div>
             </div>
             <section v-if="visited.has('activity-'+task.id)" v-show="isPage('activity-'+task.id)" :id="`activity-${task.id}`" class="story-activity" :aria-label="`${task.title}学习活动`">
               <InlineChapter :chapter="task.id" />
+              <FolioSteps v-if="isPage('activity-'+task.id)" :index="pageIndex" />
             </section>
           </div>
         </article>
@@ -330,11 +333,8 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
       <div class="section-heading"><h3>考察导览</h3></div>
       <div class="intro-video-grid"><IntroVideo v-for="video in availableVideos" :key="video.id" :video="video" /></div>
     </section>
+    <FolioSteps v-if="isPage('module-tools')" :index="pageIndex" />
   </section>
-  <nav class="folio-footer" aria-label="卷末翻页">
-    <a v-if="pageIndex" :href="'#'+folios[pageIndex-1]!.id" rel="prev"><span aria-hidden="true">←</span>{{ folios[pageIndex-1]!.title }}</a>
-    <a v-if="pageIndex+1 < folios.length" :href="'#'+folios[pageIndex+1]!.id" rel="next">{{ folios[pageIndex+1]!.title }}<span aria-hidden="true">→</span></a>
-    <a v-else href="#route-paper">合卷归目<span aria-hidden="true">↗</span></a>
-  </nav>
+
   </div>
 </template>
