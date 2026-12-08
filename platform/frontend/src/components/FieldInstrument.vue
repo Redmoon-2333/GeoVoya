@@ -69,6 +69,11 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
     <aside class="field-notes">
       <h5>{{ active?.[0] || '临安物产' }}</h5>
       <p aria-live="polite">{{ active?.[1] || '点选竹匾中的物产，辨认原植物与取用部位。' }}</p>
+      <ul class="pantry-register" aria-label="竹匾上的三件物产">
+        <li v-for="i in (flip ? [3,4,5] : [0,1,2])" :key="i">
+          <span>{{ entries[i]![0] }}</span><span>{{ productCollection.includes(i) ? '已收藏' : '待收藏' }}</span>
+        </li>
+      </ul>
       <div class="field-actions"><button @click="turnTray">翻转竹匾 · {{ flip ? '看老三宝' : '看新三宝' }}</button>
         <button v-if="active" :disabled="productCollection.includes(pick)" @click="collectProduct">{{ productCollection.includes(pick) ? '已收藏' : '收藏这件物产' }}</button>
       </div>
@@ -87,6 +92,10 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
       <aside class="field-notes">
         <h5>{{ scene.code === '03' ? '古道杉影' : '枝干与土样' }}</h5>
         <p aria-live="polite">{{ active?.[1] || (scene.code === '03' ? entries[0]![1] : '先点选照片上的裸露处，再对照不同海拔的土样。') }}</p>
+        <figure v-if="scene.code === '03' && scene.images?.[0]" class="evidence-print">
+          <img :src="scene.images[0].src" :alt="scene.images[0].caption">
+          <figcaption>{{ scene.images[0].caption }} · <a :href="scene.images[0].href" target="_blank" rel="noopener">{{ scene.images[0].credit }}</a></figcaption>
+        </figure>
         <template v-if="scene.code === '08'">
           <h6>海拔与土壤酸碱度</h6>
           <div class="ph-bars" aria-label="选择土样海拔"><button v-for="([h,v],i) in ph" :key="h" :aria-pressed="soilIndex === i" @click="soil(i)"><i :style="{height:(v!*10)+'px'}"></i>{{ h }} m</button></div>
@@ -129,7 +138,10 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
         <dl class="slope-readings"><template v-for="(name,i) in ['排水','风况','土壤']" :key="name"><dt>{{ name }}</dt><dd>{{ slopes[pick]![i+1] }}</dd></template></dl>
         <button @click="guess=pick;select(pick)">在这里种茶</button>
       </template>
-      <p v-else>比较谷底、缓坡与山脊的排水、风况和土壤，再决定茶树种在哪里。</p>
+      <template v-else>
+        <p>比较三处坡地的水分条件，再到图上查风况与土壤。</p>
+        <dl class="slope-readings"><template v-for="s in slopes" :key="s[0]"><dt>{{ s[0] }}</dt><dd>{{ s[1] }}</dd></template></dl>
+      </template>
       <p v-if="guess >= 0" aria-live="polite">{{ entries[guess]![1] }}</p>
       <a href="#scene-02">返回物产图鉴 ↗</a>
     </aside>
@@ -139,6 +151,10 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
       <figcaption>左 · 历史影像　右 · 团队影像</figcaption>
     </figure>
     <aside class="field-notes"><h5>老大树王</h5><p>{{ entries[1]![1] }}</p>
+      <dl class="image-register"><template v-for="(photo,i) in scene.images" :key="photo.src">
+        <dt>{{ i===0 ? '历史影像' : '团队记录' }}</dt>
+        <dd>{{ photo.caption }}<small><a v-if="photo.href" :href="photo.href" target="_blank" rel="noopener">{{ photo.credit }}</a><template v-else>{{ photo.credit }}</template></small></dd>
+      </template></dl>
       <label>拖动影像分界线<input v-model.number="amount" type="range" @input="emit('observe','对照老大树王历史影像与团队记录，视角不同。')"></label></aside>
   </div>
   <div v-else-if="scene.code === '09'" class="folio-work">
@@ -191,7 +207,10 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
     </figure>
     <aside class="field-notes"><h5>新枝从哪里来</h5>
       <p aria-live="polite">{{ active?.[1] || '分别选取基部萌蘖和种子更新，对照新株与母树的位置关系。' }}</p>
-      <img v-if="pick===1" class="field-sample" src="/story/geography/ginkgo-seed.webp" alt="地理组提供的银杏种子观察照片" loading="lazy"/>
+      <figure class="evidence-print">
+        <img :src="pick===1 ? '/story/geography/ginkgo-seed.webp' : '/story/geography/ginkgo-leaf.webp'" :alt="pick===1 ? '银杏种子观察照片' : '银杏叶形观察照片'" loading="lazy">
+        <figcaption>地理组观察素材 · {{ pick===1 ? '银杏种子' : '银杏叶' }}</figcaption>
+      </figure>
       <a href="#scene-02">返回白果图鉴 ↗</a>
     </aside>
   </div>
@@ -252,5 +271,20 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
   .folio-work .lens,.photo-wipe {min-height:clamp(270px,29vw,450px)}
   .folio-work .lens > img,.photo-wipe img {position:absolute;inset:0;height:100%}
   .folio-work .slope-map {height:auto;min-height:clamp(288px,30vw,470px)}
+}
+.pantry-register,.image-register {margin:0;padding:0;list-style:none}
+.pantry-register li,.image-register dd {margin:0;padding:7px 0;border-bottom:1px solid #b4a47a55}
+.pantry-register li {display:flex;justify-content:space-between;align-items:center;font:17px/1.6 var(--kai)}
+.pantry-register li span+span,.image-register dt {color:#d5c599;font:14px var(--kai)}
+.image-register dt {margin-top:10px}
+.field-notes .image-register a,.field-notes .evidence-print a {display:inline;min-height:0;margin:0}
+.folio-work .evidence-print {margin-block:8px}
+.evidence-print img {display:block;width:100%;height:clamp(130px,12vw,210px);object-fit:cover}
+.evidence-print figcaption {padding:6px 0;font:14px/1.45 var(--kai)}
+@media(min-width:821px){
+  .field-notes {display:flex;flex-direction:column;align-items:stretch}
+  .field-notes > :is(button,a) {align-self:flex-start}
+  .field-notes > :is(a,label,small,.scroll-crossings):last-child {margin-block-start:auto;padding-top:14px}
+  .field-notes .evidence-print:last-child {margin-top:auto}
 }
 </style>

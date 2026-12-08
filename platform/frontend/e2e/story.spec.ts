@@ -13,10 +13,9 @@ test('the story follows the prologue, six chapters and finale with the five task
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/?demo=1')
-  await expect(page.locator('.story-prologue h1')).toHaveText('天目·寻境')
-  await expect(page.locator('#scene-00 .story-opening')).toContainText('浮云过岭，万木依山。')
-  await expect(page.locator('.story-cover')).toHaveJSProperty('complete', true)
-  expect(await page.locator('.story-cover').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  await expect(page.locator('#field-invitation')).toBeVisible()
+  await expect(page.locator('.volume-turn')).toHaveCount(0)
+  await expect(page.locator('.rail-caption select')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('story-opening.png') })
   if (page.viewportSize()!.width <= 760) {
     await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
@@ -27,7 +26,6 @@ test('the story follows the prologue, six chapters and finale with the five task
   }
   await expect(page.locator('.chapter-navigation a')).toHaveCount(8)
 
-  await page.getByRole('link', { name: '开启山林之旅' }).click()
   const map = page.locator('.letter-map')
   await expect(page.locator('.mountain-envelope > summary')).toBeVisible()
   await expect(map).toBeHidden()
@@ -49,9 +47,8 @@ test('the story follows the prologue, six chapters and finale with the five task
 
   for (const code of sceneCodes) {
     await page.goto(`/?demo=1#scene-${code}`)
-    const heading = page.locator(`#scene-${code} .story-scene-copy h3`)
-    await heading.scrollIntoViewIfNeeded()
-    await expect(heading).toBeInViewport()
+    await expect(page.locator('#experience-'+code)).toBeVisible()
+    await expect(page.locator('.volume-turn')).toHaveCount(0)
     await expect(page.locator('article[data-scene]:visible')).toHaveCount(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     if (['02', '05A', '07'].includes(code)) await page.screenshot({ path: info.outputPath(`story-scene-${code}.png`) })
@@ -65,21 +62,20 @@ test('reduced motion, a deep chapter link and returning from a learning task pre
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?demo=1#chapter-inquiry')
   const section = page.locator('#chapter-inquiry')
-  await expect(section.locator('.story-chapter-copy h2')).toBeInViewport()
+  await expect(section.locator('#activity-inquiry')).toBeVisible()
   await expect(page.locator('.story-journey')).toHaveClass(/story-still/)
   await expect(page.locator('.story-motion-toggle')).toBeDisabled()
-  await expect(page.locator('.folio-unroll')).toHaveCount(0)
+  await expect(page.locator('.volume-turn')).toHaveCount(0)
   await page.locator('.folio-steps a[rel=next]').focus()
   await page.keyboard.press('Enter')
   expect(new URL(page.url()).pathname).toBe('/')
-  await expect(section.locator('.page-heading h3')).toContainText('专题探究')
+  await expect(page.locator('#experience-09')).toBeVisible()
   await page.goBack()
-  await expect(page.locator('#chapter-inquiry .story-chapter-copy h2')).toBeInViewport()
+  await expect(section.locator('#activity-inquiry')).toBeVisible()
 })
 
 test('scroll motion can be switched off and the choice is kept', async ({ page }) => {
   await page.goto('/?demo=1')
-  await page.getByRole('link',{name:'开启山林之旅'}).click()
   const toggle = page.locator('.story-motion-toggle')
   await expect(page.locator('.story-journey')).not.toHaveClass(/story-still/)
   await toggle.scrollIntoViewIfNeeded()
@@ -88,7 +84,7 @@ test('scroll motion can be switched off and the choice is kept', async ({ page }
   await expect(page.locator('.story-journey')).toHaveClass(/story-still/)
   await page.reload()
   await expect(page.locator('.story-journey')).toHaveClass(/story-still/)
-  await expect(page.locator('.folio-unroll')).toHaveCount(0)
+  await expect(page.locator('.volume-turn')).toHaveCount(0)
 })
 
 test('topic scenes open their inquiry topic inside the story', async ({ page }) => {
@@ -107,7 +103,7 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?demo=1#scene-05')
 
-  await expect(page.locator('#scene-05 .scene-cover')).toBeVisible()
+  await expect(page.locator('#experience-05')).toBeVisible()
   const logo = page.getByRole('link', { name: '天目寻境，课程入口' }).locator('img')
   const expectedLogo = page.viewportSize()!.width >= 1231 ? 'geovoya-wordmark.png' : 'geovoya-mark.png'
   await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.currentSrc)).toContain(expectedLogo)
@@ -123,7 +119,6 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   }
 
   await page.goto('/?demo=1#story-ch3')
-  await page.locator('.folio-steps a[rel=next]').click()
   const scene = page.locator('#scene-05')
   const nav = page.getByRole('group', { name: '山间寒暖录篇目' })
   const lesson = scene.frameLocator('iframe[title="山间寒暖录互动正文"]')
@@ -140,13 +135,9 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await nav.getByRole('button', { name: '一日寒暑' }).click()
   await lesson.locator('#dayMetric').selectOption({ label: '相对湿度' })
   await expect(lesson.locator('#dayChart svg')).toBeVisible()
-  await expect(page).toHaveURL(/#experience-05$/)
-  const layout = await scene.evaluate(el => {
-    const cover = el.querySelector('.scene-cover')!.getBoundingClientRect()
-    const experience = el.querySelector('.story-scene-work')!.getBoundingClientRect()
-    return cover.height === 0 && experience.width >= innerWidth * .9
-  })
-  expect(layout).toBe(true)
+  await expect(page.locator('#experience-05')).toBeVisible()
+  const fullWidth = await scene.locator('.story-scene-work').evaluate(el => el.getBoundingClientRect().width >= innerWidth * .9)
+  expect(fullWidth).toBe(true)
   await expect(scene.locator('.story-scene-links, .scene-references')).toHaveCount(0)
   await page.goto('/lessons/mountain-weather/index.html?demo=1#intro')
   await expect(page.getByRole('heading', { name: '山间寒暖录', exact: true })).toBeVisible()
@@ -174,13 +165,12 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
 
   await page.getByRole('link', { name: '返回场景 05' }).click()
   await expect(page).toHaveURL(/\?demo=1#scene-05$/)
-  await expect(scene.getByRole('heading', { name: '循径拾秋辨山色' })).toBeInViewport()
+  await expect(scene.locator('.weather-volume')).toBeVisible()
   expect(errors).toEqual([])
 })
 
 test('field scrolls compare stations and collect evidence in the finale', async ({ page }) => {
   await page.goto('/?demo=1#scene-05')
-  await page.locator('.folio-steps a[rel=next]').click()
   await page.getByRole('button', { name:'五候寻踪', exact:true }).click()
   const weather = page.frameLocator('.weather-volume iframe')
   await weather.locator('#mount .pin').nth(1).click()
@@ -206,9 +196,10 @@ test('chapter rail jumps between weather stops and sibling scenes', async ({ pag
   await expect(stops.getByRole('button')).toHaveCount(9)
   await stops.getByRole('button', {name: '观测仪器'}).click()
   await expect(stops.getByRole('button', {name: '观测仪器'})).toHaveAttribute('aria-current','page')
-  await rail.getByLabel('跳转本章卷页').selectOption('experience-05A')
+  await expect(rail.getByRole('combobox')).toHaveCount(0)
+  await rail.locator('a[href="#experience-05A"]').click()
   await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href','#experience-05A')
-  await rail.getByRole('link',{name:'山间寒暖录',exact:true}).click()
+  await rail.locator('a[href="#experience-05"]').click()
   await expect(stops.getByRole('button',{name:'观测仪器'})).toHaveAttribute('aria-current','page')
 })
 
@@ -253,7 +244,6 @@ test('standalone weather stations share the course journal', async ({ page }) =>
 test('spatial scene controls work from the map to the field notebook', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?demo=1#scene-01')
-  await page.locator('.folio-steps a[rel=next]').click()
   const map = page.locator('#scene-01 .geo-atlas')
   await map.getByRole('button', { name: '宁波市', exact:true }).click()
   await expect(map).toContainText('再找找杭州')
@@ -284,7 +274,6 @@ test('spatial scene controls work from the map to the field notebook', async ({ 
 
 test('open the invitation, follow the itinerary and explore the mountain terrain', async ({ page }, info) => {
   await page.goto('/?demo=1')
-  await page.getByRole('link', { name: '开启山林之旅' }).click()
   await page.locator('.mountain-envelope summary').click()
   await expect(page.locator('.mountain-envelope')).toHaveAttribute('open', '')
   await expect(page.locator('.invitation-sheet .expedition-index')).toBeVisible()
@@ -292,13 +281,8 @@ test('open the invitation, follow the itinerary and explore the mountain terrain
   await expect(itinerary.getByRole('link')).toHaveCount(8)
   await itinerary.screenshot({ path: info.outputPath('folded-itinerary.png') })
   await itinerary.getByRole('link', { name: /第一章/ }).click()
-  const ridge = page.locator('.ridge-landscape')
-  await expect(ridge).toHaveClass(/has-entered/)
-  const position = await page.evaluate(() => scrollY)
-  await expect(ridge.locator('.ridge-title')).toHaveCSS('opacity', '1')
-  await expect(ridge.locator('.ridge-locator')).toHaveCSS('opacity', '1')
-  expect(await page.evaluate(() => scrollY)).toBe(position)
-  await page.locator('.folio-steps a[rel=next]').click()
+  await expect(page.locator('.volume-turn')).toContainText('双峰遥对两泓清')
+  await expect(page.locator('.volume-turn')).toHaveCount(0)
   const atlas = page.locator('.geo-atlas')
   const topics = atlas.getByRole('navigation', { name: '自由探索地图热点' })
   await topics.getByRole('button', { name: '地质时间轴' }).click()

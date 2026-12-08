@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import atlas from '../course/atlas.json'
@@ -13,6 +13,19 @@ const topic = ref('')
 const era = ref(0)
 const reserve = ref(false)
 const levels = ['浙江', '杭州', '临安']
+const readingSteps = [
+  { title: '浙江省域', target: '杭州市', hint: '在浙江省域图上找到杭州。' },
+  { title: '杭州市域', target: '临安区', hint: '在杭州市域图上找到临安区。' },
+  { title: '临安山地', target: '仙人顶', hint: '点选仙人顶，沿明暗交界辨认山脊与沟谷。' },
+] as const
+const reading = computed(() => readingSteps[level.value]!)
+const plate = computed(() => {
+  if (topic.value === '保护区范围' || topic.value === '地质时间轴')
+    return { src:'/story/terrain/summit.webp', caption:'西天目山一带 · 地形晕渲', alt:'明暗相间的山脊与沟谷地形晕渲' }
+  if (topic.value === '仙人顶' || (!topic.value && level.value === 2))
+    return { src:'/lessons/tianmu/landmarks/xianrending-sign.webp', caption:'仙人顶 · 实地采集', alt:'西天目山仙人顶的石质介绍牌' }
+  return { src:'/lessons/tianmu/landmarks/xianrending-view-1.webp', caption:'仙人顶眺望 · 实地采集', alt:'仙人顶附近云层与远处山脊' }
+})
 const peak: L.LatLngTuple = [30.3495, 119.4240]
 const extent: L.LatLngBoundsExpression = [[30.3, 119 + 23/60], [30 + 25/60, 119 + 29/60]]
 const periods = [
@@ -118,11 +131,18 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
   <small>地形晕渲 · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>｜行政区轮廓 · DataV｜<a href="https://www.peakwiki.org/peak.php?pid=468" target="_blank" rel="noopener">近似峰位</a></small>
 </div>
 <aside class="atlas-marginalia">
-<h5>地图判读</h5>
-  <p aria-live="polite">{{ feedback || ['在浙江省域图上找到杭州。','在杭州市域图上找到临安区。','点选仙人顶，沿明暗交界辨认山脊与沟谷。'][level] }}</p>
-  <nav class="atlas-topics" aria-label="自由探索地图热点"><button v-for="name in ['仙人顶','保护区范围','地质时间轴','山名史料']" :key="name" :aria-pressed="topic===name" @click="showMountain(name)">{{ name }}</button></nav>
+  <header class="reading-head"><span>{{ reading.title }} · 地图判读</span><h5>{{ topic || '寻找'+reading.target }}</h5></header>
+  <figure class="reading-plate">
+    <img :src="plate.src" :alt="plate.alt">
+    <figcaption>{{ plate.caption }}</figcaption>
+  </figure>
+  <div v-if="!topic" class="reading-route">
+    <h6>定位路线</h6>
+    <ol><li v-for="(step,i) in readingSteps" :key="step.title" :aria-current="i===level?'step':undefined">{{ step.title }}<b>{{ step.target }}</b></li></ol>
+    <p aria-live="polite">{{ feedback || reading.hint }}</p>
+  </div>
   <div v-if="topic" class="atlas-entry" aria-live="polite">
-    <strong>{{ topic }}</strong>
+    <small>判读资料</small>
     <p v-if="topic==='仙人顶'">已定位西天目主峰仙人顶 · 海拔 1506 m。<a href="https://www.lanews.com.cn/content/2025-09/01/content_9831795.html" target="_blank" rel="noopener">临安地名资料</a></p>
     <p v-else-if="topic==='保护区范围'">公开经纬范围为北纬 30°18′—30°25′、东经 119°23′—119°29′。虚线框表示资料所列经纬范围。<a href="https://www.mab.cas.cn/zgsjswqbhq/cyzl/201411/t20141113_5082907.html" target="_blank" rel="noopener">保护区资料</a></p>
     <template v-else-if="topic==='地质时间轴'">
@@ -134,6 +154,9 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
   </div>
   <label v-if="level===2"><input type="checkbox" :checked="reserve" @change="toggleRange(($event.target as HTMLInputElement).checked)"> 显示公开经纬范围（示意外框）</label>
 
+  <footer class="reading-tools"><h6>探索地图热点</h6>
+<nav class="atlas-topics" aria-label="自由探索地图热点"><button v-for="name in ['仙人顶','保护区范围','地质时间轴','山名史料']" :key="name" :aria-pressed="topic===name" @click="showMountain(name)">{{ name }}</button></nav>
+  </footer>
 </aside>
 </section>
 </template>
@@ -167,4 +190,18 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
   .atlas-plate {display:flex;flex-direction:column}
   .atlas-plate .terrain-map {flex:1 0 auto}
 }
+.atlas-marginalia {display:flex;flex-direction:column;gap:clamp(12px,1.1vw,18px)}
+.reading-head span,.reading-route h6,.reading-tools h6 {display:block;margin:0 0 5px;color:#ddc997;font:15px/1.45 var(--kai)}
+.reading-plate {position:relative;margin:0;overflow:hidden}
+.reading-plate img {display:block;width:100%;height:clamp(145px,12vw,208px);object-fit:cover}
+.reading-plate figcaption {position:absolute;inset:auto 0 0;padding:20px 12px 7px;background:linear-gradient(transparent,#10241cdb);color:#f5ecd1;font:14px/1.45 var(--kai)}
+.reading-route ol {list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0;padding:0;border-block:1px solid var(--volume-rule)}
+.reading-route li {padding:10px 3px;font:14px/1.6 var(--kai);color:#d6d7c5}
+.reading-route li b {display:block;font:18px/1.55 var(--kai)}
+.reading-route li[aria-current=step]{color:#ffe2a3;border-bottom:2px solid currentColor}
+.atlas-marginalia .atlas-entry {margin:0}
+.atlas-marginalia .atlas-entry small {color:#755c34}
+.atlas-marginalia .atlas-entry p {margin:4px 0}
+.reading-tools {margin-top:auto}
+.atlas-marginalia .atlas-topics {margin:6px 0 0}
 </style>

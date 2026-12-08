@@ -10,11 +10,10 @@ const steps = [
 
 async function visit(page: Page, url = '/') {
   await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1`)
-  await expect(page.locator('.main-content h1').first()).toBeVisible()
+  await expect(page.locator('#main-content')).toBeVisible()
 }
 
 async function startTour(page: Page) {
-  await page.getByRole('link', { name:'开启山林之旅' }).click()
   await page.getByRole('button', { name: '查看引导', exact: true }).click()
   await expect(page.getByRole('dialog', { name: '拆开考察邀请' })).toBeVisible()
 }
@@ -84,7 +83,7 @@ test('direct start and skipping hide the invitation after reload', async ({ page
   await expect(page.getByRole('heading', { name: '第一次来？三步熟悉研学路线和工具' })).toHaveCount(0)
   expect(JSON.parse((await stored(page))!)).toEqual({ status: 'skipped', step: 0 })
   await page.reload()
-  await expect(page.locator('.main-content h1').first()).toBeVisible()
+  await expect(page.locator('#main-content')).toBeVisible()
   await expect(page.getByRole('heading', { name: '第一次来？三步熟悉研学路线和工具' })).toHaveCount(0)
 })
 
@@ -107,7 +106,6 @@ test('skip button and Escape close the tour and return focus', async ({ page }) 
   await expectRestartFocused(page)
   expect(JSON.parse((await stored(page))!)).toEqual({ status: 'skipped', step: 0 })
 
-  if ((await page.viewportSize())!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('button', { name: '新手引导', exact: true }).click()
   await expect(page.locator('.tour-box')).toBeVisible()
   await page.keyboard.press('Escape')
@@ -149,7 +147,6 @@ test('the tour stays read-only and adds only its own storage key', async ({ page
 test('the tour restarts from the navigation', async ({ page }) => {
   await visit(page)
   await page.getByRole('button', { name: '直接开始', exact: true }).click()
-  if ((await page.viewportSize())!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('button', { name: '新手引导', exact: true }).click()
   await expect(page.locator('.tour-progress')).toContainText(`1 / ${TOTAL}`)
   await page.getByRole('button', { name: '跳过引导', exact: true }).click()
