@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { Compass, ArrowUpRight } from 'lucide-vue-next'
 
 const props = defineProps<{ scene: '03' | '10' }>()
 const tours = {
@@ -20,17 +21,22 @@ const open = ref(false)
 
 <template>
   <section class="geography-tour">
-    <small>地理组实景 · 720 云</small>
+    <div class="tour-intro"><div class="tour-title"><small>地理组实景 · 720 云</small>
     <h3>{{ tour.title }}</h3>
-    <p>{{ tour.prompt }}</p>
-    <button type="button" :aria-expanded="open" @click="open = !open">{{ open ? '收起全景' : '展开全景' }}</button>
-    <a :href="tour.url" target="_blank" rel="noopener">单独打开 ↗</a>
+    </div><div class="tour-actions"><p>{{ tour.prompt }}</p>
+    <button type="button" :aria-expanded="open" @click="open = !open"><Compass :size="18" aria-hidden="true" />{{ open ? '收起全景' : '展开全景' }}</button>
+    <a :href="tour.url" target="_blank" rel="noopener">单独打开 <ArrowUpRight :size="16" aria-hidden="true" /></a></div></div>
     <iframe v-if="open" :src="tour.url" :title="tour.title" allow="fullscreen; gyroscope; accelerometer" allowfullscreen></iframe>
   </section>
 </template>
 
 <style scoped>
 .geography-tour {margin-block:2rem;padding-block:1.5rem;border-block:1px solid var(--volume-rule);color:var(--volume-cream)}
+.tour-intro {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(18px,4vw,70px);align-items:center;padding:clamp(18px,3vw,46px);background:linear-gradient(95deg,#0b211de8,#142d25ec),url('/lessons/mountain-weather/assets/painting.jpg') center 65%/cover}
+.tour-title small {font:16px var(--kai);color:#dbca9e}
+.tour-actions p {margin:0 0 1rem;font-size:18px;line-height:1.7}
+.tour-actions :is(a,button){display:inline-flex;align-items:center;gap:.4em;min-height:42px;color:#f6eac9}
+@media(max-width:760px){.tour-intro{grid-template-columns:1fr}}
 h3 {margin:.4rem 0;font:400 clamp(24px,3vw,38px)/1.4 var(--brush)}
 p {font-family:var(--kai)}
 button,a {color:inherit;font:inherit}

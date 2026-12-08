@@ -146,13 +146,30 @@ watch([destination, () => route.hash], ([index]) => {
 watch(motion, value => {
   if (!value) { transition.value?.stop(); pageIndex.value = destination.value; arrive() }
 })
+function refreshFieldNotes(event: StorageEvent | PageTransitionEvent) {
+  const key = 'geovoya:scene-field-notes'
+  if ('key' in event && event.key !== key && event.key !== null) return
+  try {
+    const raw = localStorage.getItem(key) || '{}'
+    if (raw === JSON.stringify(fieldNotes.value)) return
+    const notes = JSON.parse(raw)
+    if (notes && typeof notes === 'object' && !Array.isArray(notes) &&
+        Object.values(notes).every(value => typeof value === 'string')) fieldNotes.value = notes
+  } catch { /* Keep the current journal when browser storage is unavailable. */ }
+}
 onMounted(() => {
+  window.addEventListener('storage', refreshFieldNotes)
+  window.addEventListener('pageshow', refreshFieldNotes)
   preference = matchMedia('(prefers-reduced-motion: reduce)')
   syncMotion()
   preference.addEventListener('change',syncMotion)
   arrive()
 })
-onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
+onBeforeUnmount(() => {
+  preference?.removeEventListener('change',syncMotion)
+  window.removeEventListener('storage', refreshFieldNotes)
+  window.removeEventListener('pageshow', refreshFieldNotes)
+})
 </script>
 
 <template>
@@ -166,16 +183,21 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
   <div v-show="isPage('scene-00')" id="scene-00" class="scroll-landscape prologue-landscape" :class="{ animated: motion, 'has-entered': isPage('scene-00') }"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="mountain-mist" aria-hidden="true"></div>
-    <div class="story-prologue-copy">
+    <div class="story-prologue-copy cover-spread">
+      <div class="chapter-heading">
       <p class="story-location">{{ prologue.label }} · {{ prologue.name }}</p>
       <h1 id="overview-title">天目<span>·</span>寻境</h1>
-      <p class="story-scene-title">{{ opening.code }} {{ opening.title }}</p>
+      </div>
+      <div class="scene-introduction">
+      <p class="story-chapter-label">场景 {{ opening.code }}</p>
+      <h2 class="story-scene-title">{{ opening.title }}</h2>
       <p class="story-opening">{{ opening.text }}</p>
       <div class="story-prologue-actions">
         <a class="story-button" href="#story-departure">开启山林之旅<ArrowRight :size="18" /></a>
         <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
         <button type="button" class="story-resume" @click="openGuide"><Sparkles :size="15" />认识 AI 向导小目</button>
       </div>
+    </div>
     </div>
     <div class="story-prologue-bottom">
       <a href="#route-paper" class="story-scroll" @click="unfoldRoute"><span>展开研学地图</span><ArrowDown :size="17" /></a>
@@ -233,14 +255,14 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
   <div v-show="folio.scene.code !== '00' && !isPage('module-tools')" class="story-journey folio-scene" :class="{ 'story-still': !motion }">
 
     <div class="story-chapters">
-      <section v-show="chapter === folio.chapter" v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
-        <article v-show="scene === folio.scene" v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
+      <section v-show="chapter === folio.chapter" v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-label="chapter.label + ' · ' + chapter.name">
+        <article v-show="scene === folio.scene" v-for="scene in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
           <div v-show="isPage('scene-'+scene.code)" class="story-chapter-intro scene-cover" :class="{ 'ridge-landscape scroll-landscape': scene.code === '01', animated: motion, 'has-entered': isPage('scene-'+scene.code) }">
             <img v-if="scene.code === '01'" class="ridge-photo" :src="scene.images![0]!.src" alt="从仙人顶眺望云层与远处山脊" />
-            <div class="story-chapter-copy story-scene-copy" :class="{ 'ridge-title': scene.code === '01' }">
-              <div v-if="sceneIndex === 0" class="story-chapter-kicker">
+            <div class="story-chapter-copy story-scene-copy cover-spread" :class="{ 'ridge-title': scene.code === '01' }">
+              <div class="story-chapter-kicker chapter-heading">
                 <p class="story-chapter-label">{{ chapter.label }}</p>
-                <h2 :id="`story-${chapter.id}-title`">{{ chapter.name }}</h2>
+                <h2>{{ chapter.name }}</h2>
                 <p class="story-chapter-text">{{ chapter.summary }}</p>
               </div>
               <div class="scene-introduction">
@@ -262,7 +284,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
                   <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
                 </template>
               </div>
-              <aside class="scene-references">
+              <details v-if="scene.note || scene.images?.length || scene.source || scene.pending" class="scene-references"><summary>影像与资料出处</summary>
                 <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
               <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
               <p v-if="scene.images?.length" class="story-scene-credits">
@@ -270,18 +292,25 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
               </p>
               <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
               <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
-              </aside>
+              </details>
           </div>
 
           <div v-show="isPage('chapter-'+task.id) || isPage('activity-'+task.id)" v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task" :data-chapter="task.id">
             <div v-show="isPage('chapter-'+task.id)" class="story-chapter-intro story-task-intro">
-              <div class="story-chapter-copy">
+              <div class="story-chapter-copy cover-spread">
+                <div class="story-chapter-kicker chapter-heading">
+                  <p class="story-chapter-label">{{ chapter.label }}</p>
+                  <h2>{{ chapter.name }}</h2>
+                  <p class="story-chapter-text">{{ chapter.summary }}</p>
+                </div>
+                <div class="scene-introduction">
                 <p class="story-chapter-label"><span>{{ task.number }}</span>{{ task.title }}<small>{{ task.stateLabel }}</small></p>
-                <h2><span v-for="line in taskCopy[task.id].heading" :key="line">{{ line }}</span></h2>
+                <h3><span v-for="line in taskCopy[task.id].heading" :key="line">{{ line }}</span></h3>
                 <p class="story-chapter-text">{{ taskCopy[task.id].text }}</p>
                 <p class="story-chapter-question">{{ taskCopy[task.id].question }}</p>
 
                 <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ task.output }}</p>
+                </div>
               </div>
             </div>
             <section v-if="visited.has('activity-'+task.id)" v-show="isPage('activity-'+task.id)" :id="`activity-${task.id}`" class="story-activity" :aria-label="`${task.title}学习活动`">
@@ -321,3 +350,57 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
 
   </div>
 </template>
+
+<style scoped>
+.mountain-book .cover-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  width: min(100%, 86rem);
+  max-width: none;
+  column-gap: clamp(40px, 6vw, 104px);
+  text-align: left;
+  margin-inline: auto;
+}
+.cover-spread .chapter-heading { margin: 0; padding: 0; border: 0; }
+.cover-spread .scene-introduction {
+  min-width: 0;
+  border-inline-start: 1px solid #d1b77e70;
+  padding-inline-start: clamp(22px, 3vw, 55px);
+}
+.mountain-book .cover-spread .story-chapter-label {
+  justify-content: flex-start;
+  margin: 0;
+  color: #ecd4a1;
+  font: 16px/1.5 var(--kai);
+  letter-spacing: .12em;
+}
+.mountain-book .cover-spread .chapter-heading h2 {
+  margin: 14px 0 20px;
+  font: 400 clamp(32px, 3.55vw, 62px)/1.24 var(--brush);
+  text-wrap: balance;
+}
+.mountain-book .cover-spread .scene-introduction :is(h2,h3) {
+  margin: 15px 0 18px;
+  font: 400 clamp(28px, 2.8vw, 48px)/1.28 var(--brush);
+  color: var(--volume-cream);
+  text-wrap: balance;
+}
+.cover-spread h3 span { display: block; }
+.mountain-book .cover-spread .story-chapter-text,
+.mountain-book .cover-spread .story-opening {
+  max-width: 34em;
+  margin: 0;
+  color: #eee8d9;
+  font: 400 clamp(16px, 1.22vw, 20px)/1.9 var(--kai);
+}
+.story-prologue .chapter-heading h1 { font-size: clamp(52px, 6.8vw, 116px); }
+.story-prologue::after { background: linear-gradient(90deg,#081811c9,#10251c75 54%,#0d2119cb),linear-gradient(0deg,#101e19,transparent 52%); }
+.mountain-book .scene-cover,
+.mountain-book .story-task-intro { padding-inline: clamp(54px, 7.2vw, 154px); }
+@media (max-width: 700px) {
+  .mountain-book .cover-spread { grid-template-columns: 1fr; row-gap: 22px; }
+  .cover-spread .scene-introduction { border-inline-start: 0; padding: 20px 0 0; border-top: 1px solid #d1b77e66; }
+  .mountain-book :is(.scene-cover,.story-task-intro,.story-prologue) { padding-inline: clamp(44px, 8vw, 65px); }
+}
+</style>

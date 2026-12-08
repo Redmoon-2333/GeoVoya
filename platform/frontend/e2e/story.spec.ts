@@ -115,6 +115,7 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
 
   for (const code of ['03', '08']) {
     await page.goto(`/?demo=1#experience-${code}`)
+    await page.locator(`#scene-${code} .scene-references > summary`).click()
     const image = page.locator(`#scene-${code} .story-scene-thumb img`)
     await image.scrollIntoViewIfNeeded()
     await expect(image).toBeVisible()
@@ -181,8 +182,14 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
 test('field scrolls compare stations and collect evidence in the finale', async ({ page }) => {
   await page.goto('/?demo=1#scene-05')
   await page.locator('.folio-steps a[rel=next]').click()
-  const sheet = page.locator('#scene-05 .field-scroll')
-  await sheet.getByLabel('观察站').selectOption('1')
+  await page.getByRole('button', { name:'五候寻踪', exact:true }).click()
+  const weather = page.frameLocator('.weather-volume iframe')
+  await weather.locator('#mount .pin').nth(1).click()
+  const sheet = weather.locator('.station-ledger')
+  await sheet.locator('summary').click()
+  await expect(sheet.getByLabel('观察站')).toHaveValue('1')
+  await sheet.getByLabel('对照站').selectOption('2')
+  await expect(sheet).toContainText('15.80')
   await expect(sheet).toContainText('17.14')
   await sheet.getByRole('button', { name: '记入手记' }).click()
   await page.goto('/?demo=1#experience-11')
@@ -190,6 +197,22 @@ test('field scrolls compare stations and collect evidence in the finale', async 
   await page.reload()
   await expect(page.locator('#scene-11 .field-scroll')).toContainText('600 m')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('standalone weather stations share the course journal', async ({ page }) => {
+  const course = await page.context().newPage()
+  await course.goto('/?demo=1#experience-11')
+  await expect(course.locator('#scene-11 .field-scroll')).toBeVisible()
+  await page.goto('/lessons/mountain-weather/index.html?demo=1')
+  await page.getByRole('link', { name: '展卷入山' }).click()
+  await page.getByRole('link', { name: '循迹寻踪' }).click()
+  const sheet = page.locator('#stations .station-ledger')
+  await sheet.locator('summary').click()
+  await sheet.getByLabel('观察站').selectOption('3')
+  await expect(sheet).toContainText('14.58')
+  await sheet.getByRole('button', { name:'记入手记' }).click()
+  await expect(sheet.getByRole('button', { name:'已记入手记' })).toBeDisabled()
+  await expect(course.locator('#scene-11 .field-scroll')).toContainText('1200 m')
 })
 
 test('spatial scene controls work from the map to the field notebook', async ({ page }) => {

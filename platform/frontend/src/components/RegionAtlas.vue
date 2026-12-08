@@ -111,10 +111,15 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
 </script>
 <template>
 <section class="geo-atlas">
+<div class="atlas-plate">
   <nav aria-label="地图层级"><button v-for="(name,i) in levels" :key="name" :aria-current="i===level?'step':undefined" @click="draw(i)">{{ name }}</button></nav>
-  <p aria-live="polite">{{ feedback || ['在浙江省域图上找到杭州。','在杭州市域图上找到临安区。','点选仙人顶，沿明暗交界辨认山脊与沟谷。'][level] }}</p>
-  <div class="basemap-switch"><button :aria-pressed="streets" @click="switchBasemap">{{ streets ? '切回地形晕渲' : '叠加道路与水系（联网）' }}</button><a v-if="streets" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><small role="status">{{ networkHint }}</small></div>
   <div ref="canvas" class="terrain-map" aria-label="浙江至西天目山地形地图"></div>
+  <div class="basemap-switch"><button :aria-pressed="streets" @click="switchBasemap">{{ streets ? '切回地形晕渲' : '叠加道路与水系（联网）' }}</button><a v-if="streets" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><small role="status">{{ networkHint }}</small></div>
+  <small>地形晕渲 · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>｜行政区轮廓 · DataV｜<a href="https://www.peakwiki.org/peak.php?pid=468" target="_blank" rel="noopener">近似峰位</a></small>
+</div>
+<aside class="atlas-marginalia">
+<h5>地图判读</h5>
+  <p aria-live="polite">{{ feedback || ['在浙江省域图上找到杭州。','在杭州市域图上找到临安区。','点选仙人顶，沿明暗交界辨认山脊与沟谷。'][level] }}</p>
   <nav class="atlas-topics" aria-label="自由探索地图热点"><button v-for="name in ['仙人顶','保护区范围','地质时间轴','山名史料']" :key="name" :aria-pressed="topic===name" @click="showMountain(name)">{{ name }}</button></nav>
   <div v-if="topic" class="atlas-entry" aria-live="polite">
     <strong>{{ topic }}</strong>
@@ -128,7 +133,8 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
     <p v-else>唐代李吉甫《元和郡县图志》记述，两峰峰顶各有一池，左右相对，故称“天目”。<a href="https://www.zimc.cn/__local/F/F2/08/0EE205040F20B04AA41819C8483_D686FBE1_55AF23.pdf#page=16" target="_blank" rel="noopener">查看地名考释与引文</a></p>
   </div>
   <label v-if="level===2"><input type="checkbox" :checked="reserve" @change="toggleRange(($event.target as HTMLInputElement).checked)"> 显示公开经纬范围（示意外框）</label>
-  <small>地形晕渲 · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>｜行政区轮廓 · DataV｜<a href="https://www.peakwiki.org/peak.php?pid=468" target="_blank" rel="noopener">近似峰位</a></small>
+
+</aside>
 </section>
 </template>
 <style scoped>
@@ -139,4 +145,21 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
 .terrain-map :deep(.atlas-place),.terrain-map :deep(.atlas-pin){position:absolute;transform:translate(-50%,-50%);min-height:20px;white-space:nowrap;padding:2px 4px;border:0;background:transparent;color:#18362b;font-size:12px;font-weight:650;text-shadow:0 0 3px white,1px 1px 2px white}
 .terrain-map :deep(.atlas-pin){border:1px solid #694532;background:#fff6dc;padding:4px 7px;color:#703720}
 .terrain-map :deep(.atlas-pin)::before{content:'◆';color:#9a492d;margin-right:3px}
+
+.geo-atlas {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(250px,.85fr);gap:clamp(22px,3vw,52px);align-items:start}
+.atlas-plate {min-width:0;padding:clamp(10px,1.3vw,18px);background:#e9e1c9;color:#304538;border-block:3px double #948666}
+.atlas-plate nav {align-items:center;margin-bottom:9px}
+.atlas-plate nav button {border:0;background:transparent;border-radius:0;font:18px var(--kai);color:#405344}
+.atlas-plate nav button + button::before {content:'›';margin-right:1em;color:#8f815f}
+.atlas-plate [aria-current=step] {box-shadow:inset 0 -2px #995842}
+.atlas-plate .basemap-switch {margin:8px 0 0}
+.atlas-plate .basemap-switch button {background:transparent;color:#334b39;border:1px solid #8b896d}
+.geo-atlas .atlas-plate :is(small,a) {color:#46533d}
+.atlas-marginalia {padding:clamp(18px,2.4vw,34px);background:linear-gradient(120deg,#19352efc,#142e25eb);border-block:1px solid var(--volume-rule);color:var(--volume-cream)}
+.atlas-marginalia h5 {margin:0;font:400 clamp(25px,2.4vw,38px) var(--brush)}
+.atlas-marginalia .atlas-topics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-block:16px}
+.atlas-topics button {background:transparent;border:0;border-block:1px solid var(--volume-rule);border-radius:0;color:inherit;font:17px var(--kai)}
+.atlas-topics button:is([aria-pressed=true],:hover) {color:#f7d69d;background:#e4c79b12}
+.atlas-marginalia .atlas-entry {border:0;border-top:2px solid #bcab7e;padding:1rem;background:#eee6d2;color:#253e31}
+@media(max-width:840px){.geo-atlas{grid-template-columns:1fr}}
 </style>

@@ -54,31 +54,191 @@ const landmarks='/lessons/tianmu/landmarks/'
 function travel(i:number){pick.value=i;emit('observe',route[i]!.slice(0,2).join(' · '))}
 function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹鞭已越过地表林缘':'竹鞭仍在竹林一侧'))}
 </script>
+
 <template>
-<RegionAtlas v-if="scene.code==='01'" @located="emit('observe',$event)"/>
-<div v-else-if="scene.code==='02'">
-<div ref="tray" @pointerdown="stopPreview" @focusin="stopPreview" class="harvest" :key="String(flip)"><button v-for="i in (flip?[3,4,5]:[0,1,2])" :key="i" @click="select(i)"><svg viewBox="0 0 54 52" width="48" height="46" aria-hidden="true"><path :d="pantryShapes[i]" :fill="pantryColors[i]" stroke="#634e32" stroke-width="1.6"/></svg>{{ entries[i]![0] }}</button></div>
-<button @click="turnTray">翻转竹匾 · {{ flip?'看老三宝':'看新三宝' }}</button><p aria-live="polite">{{ active?.[1] || '点选物产，辨认原植物与取用部位。' }}</p>
-<button v-if="active" :disabled="productCollection.includes(pick)" @click="collectProduct">{{ productCollection.includes(pick) ? '已收藏' : '收藏这件物产' }}</button><p v-if="productCollection.length">我的物产图鉴 · {{productCollection.map(i=>entries[i]?.[0]).join('、')}}</p><details v-if="pick===2"><summary>山核桃经济林图鉴</summary><p>采收果实、取食种仁。调查时比较林地坡度、覆盖和经营方式，记录哪些位置可能发生水土流失。</p></details><div class="scroll-crossings"><a class="story-product" href="#scene-06">天目青顶 · 看茶园</a><a class="story-product" href="#scene-10">白果 · 看古银杏</a></div>
-</div>
-<div v-else-if="scene.code==='03' || scene.code==='08'">
-<figure class="lens"><img :src="scene.code==='03'?'/story/geography/forest-stone-steps.webp':'/story/geography/exposed-tree-bark.webp'" alt="地理组提供的观察照片"><button class="pin" style="left:46%;top:44%" @click="select(1)">{{ scene.code==='03'?'树干 · 栽杉故事':'树皮裸露处' }}</button></figure>
-<p v-if="active">{{ active[1] }}</p>
-<button v-if="scene.code==='08'" @click="panorama=!panorama">{{ panorama?'收起':'进入' }}林地全景</button>
-<LocalPanorama v-if="panorama" :panorama="demoCatalog.panorama_samples[0]!" @hotspot="emit('observe',$event.title+' · '+$event.prompt)"/>
-<template v-if="scene.code==='08'"><p>点选海拔，读取土样酸碱度</p><div class="ph-bars"><button v-for="([h,v],i) in ph" :key="h" :style="{height:(v!*9+30)+'px'}" @click="soil(i)">{{ h }} m</button></div>
-<p v-if="soilIndex>=0">pH {{ ph[soilIndex]![1] }}</p><small>地理组 V11 · L04 表 2，2022 年 6 月，0–20 cm。样地与照片中的树未建立对应关系。</small></template></div>
-<div v-else-if="scene.code==='04'"><figure class="lens"><img :src="site[2]?landmarks+site[2]:'/story/geography/temple-context.webp'" :alt="site[2]?site[0]:'地理组寺院环境配图，建筑待核'"></figure>
-<div v-if="pick===3" class="hall-section"><svg viewBox="0 0 360 150" aria-label="老殿建筑观察方法示意"><path d="M15 62Q98 64 178 12Q267 64 345 62L325 78H35Z" fill="#53675a"/><path d="M58 79V141M303 79V141" stroke="#875e42" stroke-width="12"/><g role="button" aria-label="观察梁架" tabindex="0" @click="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'" @keydown.enter="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'"><rect x="52" y="72" width="255" height="17" fill="#b29461"/><text x="150" y="85">观察梁架</text></g><g role="button" tabindex="0" aria-label="查看匾额线索" @click="beam='交接稿记录“大树堂”匾名线索，原匾位置和文字待核。'" @keydown.enter="beam='交接稿记录“大树堂”匾名线索，原匾位置和文字待核。'"><rect x="126" y="96" width="106" height="28" fill="#dbc692"/><text x="143" y="115">匾额线索</text></g></svg><small>建筑观察示意 · 老殿实景待补</small><p aria-live="polite">{{beam}}</p></div>
-<label>沿古道移动 · {{ site[0] }} {{ site[1] }}<input type="range" min="0" max="3" :value="Math.max(0,pick)" @input="travel(Number(($event.target as HTMLInputElement).value))"></label>
-<small>地点顺序与海拔据地理组 V11。三里亭为沿线环境照；老殿使用寺院环境配图。</small><details v-if="pick===3"><summary>翻阅「大树堂」史料线索</summary><p>交接稿将匾名与郁达夫游记相联系。建筑年代、游记引文及匾额照片待核。</p></details></div>
-<div v-else-if="scene.code==='06'"><div class="slope-map"><svg viewBox="0 0 420 180" preserveAspectRatio="none" aria-hidden="true"><path fill="#879a75" d="M0 120Q60 185 105 138T230 86T345 25L420 72V180H0Z"/><path fill="#4e7256" d="M0 155Q55 175 110 148T245 95T345 40L420 86V180H0Z"/></svg><button v-for="(s,i) in slopes" :key="s[0]" class="pin" :style="{left:[13,51,82][i]+'%',top:[78,48,19][i]+'%'}" @click="pick=i;guess=-1">{{ s[0] }}</button></div><template v-if="pick>=0"><p>排水 · {{ slopes[pick]![1] }}　风 · {{ slopes[pick]![2] }}　土壤 · {{ slopes[pick]![3] }}</p><button @click="guess=pick;select(pick)">在这里种茶</button></template><p v-if="guess>=0" aria-live="polite">{{ entries[guess]![1] }}</p><small>候选坡地为教学示意。</small><a href="#scene-02">返回物产图鉴</a></div>
-<div v-else-if="scene.code==='07' && scene.images"><div class="photo-wipe"><img :src="scene.images[1]!.src" alt="团队拍摄的老大树王"><img :src="scene.images[0]!.src" alt="2010 年老大树王" :style="{clipPath:'inset(0 '+(100-amount)+'% 0 0)'}"><i :style="{left:amount+'%'}"></i></div><label>拖动分界线 · 历史影像／团队影像<input v-model.number="amount" type="range" @input="emit('observe','对照老大树王历史影像与团队记录，视角不同。')"></label></div>
-<div v-else-if="scene.code==='09'"><svg viewBox="0 0 400 195" class="botany" aria-label="竹鞭与阔叶林边界剖面"><rect width="400" height="110" fill="#c7d6ac"/><rect y="110" width="400" height="85" fill="#806647"/><g stroke="#4c7055" stroke-width="6"><path v-for="x in [22,52,93,135]" :key="x" :d="'M'+x+' 110l-7 -91m6 68l18 -21m-20 0l-13 -18'"/></g><path d="M210 0V195" stroke="#f3e4bd" stroke-dasharray="4 5"/><path d="M10 136Q66 153 120 137T233 145T375 136" fill="none" stroke="#f1cc73" stroke-width="8" pathLength="100" :stroke-dasharray="amount+' 101'"/><path v-if="amount>65" d="M246 146q-2 -23 4 -50q8 11 3 48" fill="#e5c181"/><text x="274" y="50">阔叶林</text></svg><label>拖动观察竹鞭越界<input v-model.number="amount" type="range" min="5" max="100" @input="extend"></label><label>切换林分结构<select v-model.number="stand"><option :value="0">阔叶林</option><option :value="1">竹阔混交林</option><option :value="2">毛竹林</option></select></label>
-<svg class="botany" viewBox="0 0 400 68" aria-label="林分结构示意"><g v-for="i in 11" :key="i"><template v-if="stand===2 || (stand===1 && i%2===0)"><path :d="'M'+(i*33)+' 65l-3 -52m3 37l12 -13m-14 -8l-7 -8'" fill="none" stroke="#557750" stroke-width="4"/></template><template v-else><path :d="'M'+(i*33)+' 65V30'" stroke="#785e46" stroke-width="5"/><ellipse :cx="i*33" :cy="26+i%3*4" rx="20" ry="16" fill="#638562"/></template></g></svg>
-<small>林分结构为示意图。地下茎繁殖机制示意 · 不代表扩张速度。</small></div>
-<div v-else-if="scene.code==='10'"><svg viewBox="0 0 400 190" class="botany" aria-label="古杏萌蘖和种子幼苗繁殖示意"><rect width="400" height="190" fill="#e0ddbc"/><path d="M0 140H400V190H0" fill="#978063"/><path d="M48 147Q74 124 74 14h33q-8 95 7 131l-22 -11 -26 14Z" fill="#625947"/><path d="M106 142q17 -19 21 -64m-8 42 24 -21M280 139v-47m0 20 -18 -15m18 8 18 -14" fill="none" stroke="#51774a" stroke-width="5"/><ellipse cx="280" cy="143" rx="9" ry="5" fill="#d5ae66"/><g v-for="(x,i) in [124,280]" :key="x" tabindex="0" role="button" :aria-label="entries[i]![0]" @click="select(i)" @keydown.enter="select(i)"><circle :cx="x" cy="125" r="21" fill="#f6edcbba" stroke="#805f3e"/><text :x="x" y="131" text-anchor="middle">{{ i+1 }}</text></g></svg><p>{{ active?.[1] || '点选树干基部与种子幼苗，比较新枝的来处。' }}</p><small>更新机制示意</small><a href="#scene-02">返回白果图鉴</a></div>
+  <RegionAtlas v-if="scene.code === '01'" @located="emit('observe',$event)"/>
+  <div v-else-if="scene.code === '02'" class="folio-work">
+    <figure class="specimen-figure">
+      <div ref="tray" class="harvest" :key="String(flip)" @pointerdown="stopPreview" @focusin="stopPreview">
+        <button v-for="i in (flip ? [3,4,5] : [0,1,2])" :key="i" :aria-pressed="pick === i" @click="select(i)">
+          <svg viewBox="0 0 54 52" aria-hidden="true"><path :d="pantryShapes[i]" :fill="pantryColors[i]" stroke="#634e32" stroke-width="1.6"/></svg>{{ entries[i]![0] }}
+        </button>
+      </div>
+      <figcaption>临安{{ flip ? '新' : '老' }}三宝 · 点选物产</figcaption>
+    </figure>
+    <aside class="field-notes">
+      <h5>{{ active?.[0] || '临安物产' }}</h5>
+      <p aria-live="polite">{{ active?.[1] || '点选竹匾中的物产，辨认原植物与取用部位。' }}</p>
+      <div class="field-actions"><button @click="turnTray">翻转竹匾 · {{ flip ? '看老三宝' : '看新三宝' }}</button>
+        <button v-if="active" :disabled="productCollection.includes(pick)" @click="collectProduct">{{ productCollection.includes(pick) ? '已收藏' : '收藏这件物产' }}</button>
+      </div>
+      <p v-if="productCollection.length">已收藏 · {{ productCollection.map(i=>entries[i]?.[0]).join('、') }}</p>
+      <details v-if="pick === 2"><summary>山核桃经济林图鉴</summary><p>采收果实、取食种仁。调查时比较林地坡度、覆盖和经营方式，记录哪些位置可能发生水土流失。</p></details>
+      <div class="scroll-crossings"><a class="story-product" href="#scene-06">天目青顶 · 看茶园 ↗</a><a class="story-product" href="#scene-10">白果 · 看古银杏 ↗</a></div>
+    </aside>
+  </div>
+  <div v-else-if="scene.code === '03' || scene.code === '08'">
+    <div class="folio-work">
+      <figure class="lens">
+        <img :src="scene.code === '03' ? '/story/geography/forest-stone-steps.webp' : '/story/geography/exposed-tree-bark.webp'" :alt="scene.code === '03' ? '林间石阶与古道两侧树干' : '树皮裸露观察照片'">
+        <button class="map-mark" style="left:46%;top:44%" :aria-pressed="pick === 1" @click="select(1)">{{ scene.code === '03' ? '树干 · 栽杉故事' : '树皮裸露处' }}</button>
+        <figcaption>地理组 · {{ scene.code === '03' ? '林间石阶' : '枝干观察照片' }}</figcaption>
+      </figure>
+      <aside class="field-notes">
+        <h5>{{ scene.code === '03' ? '古道杉影' : '枝干与土样' }}</h5>
+        <p aria-live="polite">{{ active?.[1] || (scene.code === '03' ? entries[0]![1] : '先点选照片上的裸露处，再对照不同海拔的土样。') }}</p>
+        <template v-if="scene.code === '08'">
+          <h6>海拔与土壤酸碱度</h6>
+          <div class="ph-bars" aria-label="选择土样海拔"><button v-for="([h,v],i) in ph" :key="h" :aria-pressed="soilIndex === i" @click="soil(i)"><i :style="{height:(v!*10)+'px'}"></i>{{ h }} m</button></div>
+          <p aria-live="polite">{{ soilIndex >= 0 ? ph[soilIndex]![0] + ' m · pH ' + ph[soilIndex]![1] : '点选海拔，读取 pH。' }}</p>
+          <small>地理组 V11 · L04 表 2，2022 年 6 月，0–20 cm。样地与照片中的树未建立对应关系。</small>
+          <button :aria-expanded="panorama" @click="panorama=!panorama">{{ panorama ? '收起' : '进入' }}林地全景</button>
+        </template>
+      </aside>
+    </div>
+    <LocalPanorama v-if="panorama" :panorama="demoCatalog.panorama_samples[0]!" @hotspot="emit('observe',$event.title+' · '+$event.prompt)"/>
+  </div>
+  <div v-else-if="scene.code === '04'" class="folio-work">
+    <figure class="lens">
+      <img :src="site[2] ? landmarks + site[2] : '/story/geography/temple-context.webp'" :alt="site[2] ? site[0] : '地理组提供的寺院环境配图'">
+      <figcaption>{{ site[0] }} · {{ site[1] }}{{ [1,3].includes(pick) ? ' · 沿线环境配图' : '' }}</figcaption>
+    </figure>
+    <aside class="field-notes">
+      <h5>古道沿线</h5>
+      <nav class="route-stops" aria-label="古道沿途地点">
+        <button v-for="(point,i) in route" :key="point[0]" :aria-pressed="i === Math.max(pick,0)" @click="travel(i)"><span>{{ point[0] }}</span><small>{{ point[1] }}</small></button>
+      </nav>
+      <label>沿古道移动<input type="range" min="0" max="3" :value="Math.max(0,pick)" @input="travel(Number(($event.target as HTMLInputElement).value))"></label>
+      <div v-if="pick === 3" class="hall-section">
+        <h6>老殿建筑观察</h6>
+        <svg viewBox="0 0 360 150" aria-label="老殿建筑观察方法示意"><path d="M15 62Q98 64 178 12Q267 64 345 62L325 78H35Z" fill="#53675a"/><path d="M58 79V141M303 79V141" stroke="#875e42" stroke-width="12"/><g role="button" aria-label="观察梁架" tabindex="0" @click="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'" @keydown.enter="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'"><rect x="52" y="72" width="255" height="17" fill="#b29461"/><text x="150" y="85">观察梁架</text></g><g role="button" tabindex="0" aria-label="查看匾额线索" @click="beam='交接稿记录“大树堂”匾名线索，原匾位置和文字待核。'" @keydown.enter="beam='交接稿记录“大树堂”匾名线索，原匾位置和文字待核。'"><rect x="126" y="96" width="106" height="28" fill="#dbc692"/><text x="143" y="115">匾额线索</text></g></svg>
+        <p aria-live="polite">{{ beam }}</p>
+        <details><summary>翻阅「大树堂」史料线索</summary><p>交接稿将匾名与郁达夫游记相联系。建筑年代、游记引文及匾额照片待核。</p></details>
+      </div>
+      <small>地点顺序与海拔据地理组 V11。三里亭为沿线环境照，老殿使用寺院环境配图。</small>
+    </aside>
+  </div>
+  <div v-else-if="scene.code === '06'" class="folio-work">
+    <figure class="slope-map">
+      <button v-for="(s,i) in slopes" :key="s[0]" class="map-mark" :aria-pressed="pick === i" :style="{left:[17,51,81][i]+'%',top:[74,53,28][i]+'%'}" @click="pick=i;guess=-1">{{ s[0] }}</button>
+      <figcaption>候选坡地示意 · 山水画作底图</figcaption>
+    </figure>
+    <aside class="field-notes">
+      <h5>{{ slopes[pick]?.[0] || '选择候选坡地' }}</h5>
+      <template v-if="pick >= 0">
+        <dl class="slope-readings"><template v-for="(name,i) in ['排水','风况','土壤']" :key="name"><dt>{{ name }}</dt><dd>{{ slopes[pick]![i+1] }}</dd></template></dl>
+        <button @click="guess=pick;select(pick)">在这里种茶</button>
+      </template>
+      <p v-else>比较谷底、缓坡与山脊的排水、风况和土壤，再决定茶树种在哪里。</p>
+      <p v-if="guess >= 0" aria-live="polite">{{ entries[guess]![1] }}</p>
+      <a href="#scene-02">返回物产图鉴 ↗</a>
+    </aside>
+  </div>
+  <div v-else-if="scene.code === '07' && scene.images" class="folio-work">
+    <figure class="specimen-figure"><div class="photo-wipe"><img :src="scene.images[1]!.src" alt="团队拍摄的老大树王"><img :src="scene.images[0]!.src" alt="2010 年老大树王" :style="{clipPath:'inset(0 '+(100-amount)+'% 0 0)'}"><i :style="{left:amount+'%'}"></i></div>
+      <figcaption>左 · 历史影像　右 · 团队影像</figcaption>
+    </figure>
+    <aside class="field-notes"><h5>老大树王</h5><p>{{ entries[1]![1] }}</p>
+      <label>拖动影像分界线<input v-model.number="amount" type="range" @input="emit('observe','对照老大树王历史影像与团队记录，视角不同。')"></label></aside>
+  </div>
+  <div v-else-if="scene.code === '09'" class="folio-work">
+    <figure class="specimen-figure">
+      <svg viewBox="0 0 480 290" class="botany" role="img" aria-label="竹林边界与地下竹鞭生长剖面">
+        <rect width="480" height="290" fill="#e7e3c9"/>
+        <path d="M0 163Q67 151 142 164T302 158T480 151V290H0Z" fill="#876649"/>
+        <path d="M0 216Q83 196 188 213T380 205T480 201V290H0Z" fill="#77593f"/>
+        <g fill="none" stroke="#476b4e" stroke-linecap="round">
+          <g v-for="x in [26,68,99,140,157]" :key="x" :transform="'translate('+x+' 0)'">
+            <path d="M8 161Q12 102 0 26M9 127Q25 110 32 91M7 98Q-13 85 -17 67M5 70Q13 59 19 47" stroke-width="3"/>
+            <path d="M27 102q16 -10 18 -23q-12 4 -18 23M-14 72q-14 -2 -16 -14q11 1 16 14M13 58q15 -9 16 -18q-11 4 -16 18" fill="#698958" stroke="none"/>
+          </g>
+        </g>
+        <path d="M245 48V242" stroke="#825e3b" stroke-dasharray="3 5"/>
+        <text x="231" y="34" text-anchor="middle">地表林缘</text><text x="341" y="121">阔叶林</text>
+        <path d="M14 211Q85 236 155 212T302 207T457 199" fill="none" stroke="#edd297" stroke-width="7" stroke-linecap="round" pathLength="100" :stroke-dasharray="amount+' 105'"/>
+        <path v-if="amount>69" d="M315 207Q320 184 319 158l7 -19 7 21 -8 6 -5 41" fill="#d6b273"/>
+        <text x="14" y="268" fill="#f7e4c4">地下竹鞭</text>
+      </svg>
+      <figcaption>竹鞭与林缘剖面示意 · 拖动观察延伸方向</figcaption>
+    </figure>
+    <aside class="field-notes"><h5>竹鞭与林缘</h5>
+      <label>拖动观察竹鞭越界<input v-model.number="amount" type="range" min="5" max="100" @input="extend"></label>
+      <p aria-live="polite">{{ amount>54 ? '竹鞭已越过地表林缘。' : '竹鞭仍在竹林一侧。' }}</p>
+      <label>切换林分结构<select v-model.number="stand"><option :value="0">阔叶林</option><option :value="1">竹阔混交林</option><option :value="2">毛竹林</option></select></label>
+      <svg class="stand-diagram" viewBox="0 0 400 68" role="img" aria-label="所选林分结构示意"><g v-for="i in 11" :key="i">
+        <template v-if="stand===2 || (stand===1 && i%2===0)"><path :d="'M'+(i*33)+' 65l-3 -52m3 37l12 -13m-14 -8l-7 -8'" fill="none" stroke="#afc591" stroke-width="4"/></template>
+        <template v-else><path :d="'M'+(i*33)+' 65V30'" stroke="#b69d7c" stroke-width="5"/><ellipse :cx="i*33" :cy="26+i%3*4" rx="20" ry="16" fill="#779b79"/></template></g></svg>
+      <small>林分结构与地下茎繁殖机制示意，图中距离不代表扩张速度。</small>
+    </aside>
+  </div>
+  <div v-else-if="scene.code === '10'" class="folio-work">
+    <figure class="specimen-figure">
+      <div class="ginkgo-plate">
+      <svg viewBox="0 0 460 255" class="botany" role="img" aria-label="左侧为与母树相连的基部萌蘖，右侧为独立萌发的幼苗">
+        <rect width="460" height="255" fill="#e7e4cb"/>
+        <path d="M0 171Q100 159 203 169T460 167V255H0Z" fill="#967a58"/>
+        <g fill="#695943"><path d="M36 185Q89 159 86 26l-7 -26h49l9 39q-12 63 -8 108q4 23 39 38l-34 -7 -13 -5 -24 7 -23 -4Z"/>
+          <path d="M117 167q30 -7 33 -36l2 -46 5 -12 5 13 -4 48q0 26 -19 41Z"/></g>
+        <g fill="none" stroke="#a58d68" stroke-width="2"><path d="M92 16q8 84 -3 125m24 -124q-6 68 -2 95m-12 -1 -5 42"/></g>
+        <g fill="none" stroke="#557446" stroke-width="3"><path d="M151 119l-17 -16m22 -9 16 -15M337 177q4 -29 3 -62m0 23 13 -14m-13 23 -14 -13"/></g>
+        <g fill="#819553"><path d="M155 85q-18 -5 -20 -17q12 0 20 17M165 84q5 -19 18 -21q-1 13 -18 21M135 104q-14 -3 -17 -15q14 1 17 15M352 127q2 -15 17 -18q0 14 -17 18M328 137q-15 -2 -17 -17q13 3 17 17"/></g>
+        <ellipse cx="337" cy="178" rx="12" ry="8" fill="#e0cb8f"/><path d="M337 183q0 10 -8 18m8 -15 6 9" stroke="#cfb687" fill="none"/>
+      </svg>
+      <button v-for="(entry,i) in entries" :key="entry[0]" class="map-mark" :aria-pressed="pick === i"
+        :style="{left:(i ? 73 : 24)+'%',top:'86%'}" @click="select(i)">{{ entry[0] }}</button>
+      </div>
+      <figcaption>古银杏更新机制示意</figcaption>
+    </figure>
+    <aside class="field-notes"><h5>新枝从哪里来</h5>
+      <p aria-live="polite">{{ active?.[1] || '分别选取基部萌蘖和种子更新，对照新株与母树的位置关系。' }}</p>
+      <img v-if="pick===1" class="field-sample" src="/story/geography/ginkgo-seed.webp" alt="地理组提供的银杏种子观察照片" loading="lazy"/>
+      <a href="#scene-02">返回白果图鉴 ↗</a>
+    </aside>
+  </div>
 </template>
 <style scoped>
-.harvest{display:flex;justify-content:space-evenly;gap:4px;border:8px double #927043;border-radius:48%;padding:32px 10px;background:repeating-linear-gradient(45deg,#ccac76 0 3px,#e2c898 3px 6px);animation:tray .35s ease-out}.harvest button{border:0;background:#f8edcd;color:#453b2f;border-radius:50%;padding:10px}.harvest svg{display:block;margin:auto}.hall-section svg{width:100%;background:#e7dfca}.hall-section [role=button]{cursor:pointer}.harvest b{display:block;font-size:25px}@keyframes tray{from{transform:rotateX(65deg)}}.lens,.slope-map,.photo-wipe{position:relative;margin:0;overflow:hidden}.lens img,.photo-wipe img{display:block;width:100%;height:clamp(210px,28vw,360px);object-fit:cover}.slope-map{height:185px;background:#dee5d0}.slope-map svg,.photo-wipe img:nth-child(2){position:absolute;inset:0;width:100%;height:100%}.pin{position:absolute;transform:translate(-50%,-50%);box-shadow:0 1px 8px #182d2960}.photo-wipe i{position:absolute;inset-block:0;border-left:3px solid #fff3bf}.botany{width:100%;display:block}.botany [role=button]{cursor:pointer}.ph-bars{display:flex;align-items:end;gap:3px}.ph-bars button{flex:1;font-size:12px;padding:2px}.field-scroll input[type=range]{width:100%;min-height:35px}@media(prefers-reduced-motion:reduce){.harvest{animation:none}}
+.folio-work {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(248px,.85fr);align-items:start;gap:clamp(18px,3vw,50px);color:#f5edd5}
+.folio-work figure {position:relative;min-width:0;margin:0}
+.folio-work figcaption {padding:9px 0 0;font:14px/1.6 var(--kai);color:#d3d3ba}
+.lens > img,.photo-wipe > img {width:100%;height:clamp(270px,29vw,450px);object-fit:cover;display:block}
+.folio-work .lens figcaption,.slope-map figcaption {position:absolute;inset:auto 0 0;padding:28px 16px 12px;background:linear-gradient(transparent,#0d2119ce);color:#fff3d4;pointer-events:none}
+.field-notes {padding:clamp(19px,2.4vw,34px);border-block:1px solid #c9b58270;background:linear-gradient(110deg,#19392ff5,#162d26ea);min-width:0}
+.field-notes h5 {margin:0 0 .5em;font:400 clamp(26px,2.45vw,40px)/1.2 var(--brush);color:#faebc8}
+.field-notes h6 {margin:1.3em 0 .6em;font:400 20px var(--kai);color:#e8d9b8}
+.field-notes p,.field-notes label {font:clamp(16px,1.15vw,19px)/1.75 var(--kai)}
+.field-notes small {font:14px/1.6 var(--kai);color:#d7cfb2}
+.field-notes input[type=range] {display:block;width:100%;min-height:35px;accent-color:#d9bb72;cursor:pointer}
+.field-notes select {background:#244538;color:#f1e8ce;border:1px solid #b3a16e}
+.field-actions,.scroll-crossings {display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}
+.field-notes button:not(.route-stops button,.ph-bars button) {background:#223d31;color:#fbebc5;border:1px solid #af9b6e;border-radius:1px;padding:8px 13px;font-family:var(--kai)}
+.field-notes button[aria-pressed=true]:not(.route-stops button,.ph-bars button),.field-notes button:not(:disabled):hover {background:#d4c08c;color:#1d3026}
+.field-notes small+button,.field-notes a {margin-top:14px}
+.field-notes a,.folio-work .scroll-crossings a.story-product {display:inline-flex;align-items:center;min-height:36px;color:#e8cd92;border:0;border-bottom:1px solid #d8c8997d;background:none;text-decoration:none}
+.field-notes details {padding-block:12px;border-block-start:1px solid #c1aa7966;margin-top:14px}
+.field-notes summary {cursor:pointer}
+.harvest {min-height:clamp(230px,25vw,355px);display:flex;align-items:center;justify-content:space-evenly;gap:8px;padding:28px 7%;border-radius:48%;border:7px double #ba9b60;background:radial-gradient(ellipse,#eed09555,#916f4266),repeating-linear-gradient(35deg,#b98d54 0 3px,transparent 4px 9px),repeating-linear-gradient(-37deg,#c99f69 0 4px,#a27b4d 5px 10px);box-shadow:inset 0 0 24px #67492f66}
+.harvest button {width:29%;max-width:125px;border:1px solid #978261;background:#f2e7cc;color:#3c4431;box-shadow:2px 4px 8px #47331b47;border-radius:48% 49% 6% 5%;padding:12px 3px;font:clamp(15px,1.5vw,22px) var(--kai)}
+.harvest svg {display:block;margin:0 auto 8px;width:clamp(40px,5.8vw,78px);height:auto}
+.harvest button[aria-pressed=true] {background:#2d4a37;color:#fff2cd}
+.slope-map {height:clamp(288px,30vw,470px);background:linear-gradient(100deg,#102d248a,#213a2a40),url('/lessons/mountain-weather/assets/painting.jpg') center 60%/cover}
+.folio-work .map-mark {position:absolute;display:flex;align-items:center;gap:7px;transform:translate(-50%,-50%);color:#ffedbf;background:#163327e8;border:1px solid #ccb07b94;border-radius:2px;padding:6px 12px;font:18px var(--kai)}
+.map-mark::before {content:'';width:8px;height:8px;border-radius:100%;background:#eccf8c;box-shadow:0 0 0 3px #c8b1774a}
+.folio-work .map-mark[aria-pressed=true] {color:#183525;background:#e8d3a1}
+.slope-readings {display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin-block:18px;padding-block:15px;border-block:1px solid #c3af8059}
+.slope-readings dt {color:#c6b58a}.slope-readings dd {margin:0;color:#f6eed7}
+.route-stops {display:grid}
+.route-stops button {display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-top:1px solid #c8b58560;background:none;color:inherit;font:18px var(--kai);text-align:left}
+.route-stops button[aria-pressed=true] {background:#d4bb8124;color:#ffe3a8}
+.ph-bars {display:flex;align-items:end;gap:4px;flex-wrap:wrap}
+.ph-bars button {display:grid;justify-items:center;gap:6px;flex:1;min-width:38px;padding:3px 0;border:0;border-bottom:1px solid #bdac7c80;background:transparent;color:inherit;font:14px var(--kai)}
+.ph-bars i {height:3em;width:clamp(11px,1.8vw,27px);background:linear-gradient(#9ea884,#677e62)}
+.ph-bars [aria-pressed=true] i {background:linear-gradient(#ebd3a1,#b99a5c)}
+.photo-wipe,.ginkgo-plate {position:relative;overflow:hidden}
+.photo-wipe img:nth-child(2) {position:absolute;inset:0}
+.photo-wipe i {position:absolute;inset-block:0;border-left:2px solid #fff3bf;pointer-events:none}
+.botany,.stand-diagram,.hall-section svg {width:100%;display:block}
+.botany text {font:16px var(--kai)}.hall-section [role=button]{cursor:pointer}
+.field-sample {width:min(100%,250px);max-height:180px;object-fit:contain;display:block;margin:1rem 0}
+@media(prefers-reduced-motion:no-preference){.harvest{animation:turn-tray .38s ease-out}@keyframes turn-tray{from{transform:perspective(750px) rotateX(25deg);opacity:.55}}}
+@media(max-width:820px){.folio-work{grid-template-columns:minmax(0,1fr)}.field-notes{padding:18px}.map-mark{max-width:55%}}
 </style>
