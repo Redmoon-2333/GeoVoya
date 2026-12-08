@@ -9,7 +9,7 @@ const steps = [
 ]
 
 async function visit(page: Page, url = '/') {
-  await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1`)
+  await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1${url === '/' ? '#story-departure' : ''}`)
   await expect(page.locator('#main-content')).toBeVisible()
 }
 

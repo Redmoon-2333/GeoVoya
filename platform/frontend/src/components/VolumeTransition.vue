@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 
-export type TurnMode = 'scroll' | 'ink' | 'mist' | 'collect'
+type SceneTurnMode = 'scroll' | 'ink' | 'mist' | 'collect'
+export type TurnMode = SceneTurnMode | 'chapter-forward' | 'chapter-back'
+export type TurnCovers = { from: string; to: string }
 export type VolumeTurn = (mode: TurnMode, label: string, title: string, reveal: () => void) => void
 type TurnSpread = { label: string; summary: string; scene: string; lead: string; image: string; activity: string }
 const spread = ref<TurnSpread>()
@@ -11,6 +13,19 @@ const running = ref(false)
 const heading = ref('')
 const chapter = ref('')
 const kind = ref<TurnMode>('scroll')
+const chapterTurn = computed(() => kind.value === 'chapter-forward' || kind.value === 'chapter-back')
+const covers = ref<TurnCovers>()
+const leaf = ref<HTMLElement>()
+const oldHalf = ref<HTMLElement>()
+const curl = ref<HTMLElement>()
+const coverStyle = computed(() => {
+  if (!chapterTurn.value) return
+  const fallback = spread.value?.image || '/lessons/mountain-weather/assets/painting.jpg'
+  return {
+    '--previous-cover': 'url("'+(covers.value?.from || fallback)+'")',
+    '--next-cover': 'url("'+(covers.value?.to || fallback)+'")',
+  }
+})
 let sequence = 0
 let animations: Animation[] = []
 function stop() {
@@ -19,8 +34,10 @@ function stop() {
   animations = []
   running.value = false
 }
-async function play(mode: TurnMode, label: string, title: string, reveal: () => void, page?: TurnSpread) {
+async function play(mode: TurnMode, label: string, title: string, reveal: () => void, page?: TurnSpread, artwork?: TurnCovers) {
   stop()
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal(); return }
+  covers.value = artwork
   spread.value = page
   const token = sequence
   kind.value = mode
@@ -34,13 +51,36 @@ async function play(mode: TurnMode, label: string, title: string, reveal: () => 
     animations.push(animation)
     return animation.finished
   }
-  const entrance: Record<TurnMode, Keyframe[]> = {
+  const entrance: Record<SceneTurnMode, Keyframe[]> = {
     scroll: [{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],
     ink: [{clipPath:'ellipse(0% 0% at 12% 48%)'},{clipPath:'ellipse(155% 155% at 12% 48%)'}],
     mist: [{opacity:0,filter:'blur(9px)'},{opacity:1,filter:'blur(0px)'}],
     collect: [{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],
   }
   try {
+    if (mode === 'chapter-forward' || mode === 'chapter-back') {
+      if (!leaf.value || !oldHalf.value || !curl.value) { reveal(); return }
+      const direction = mode === 'chapter-forward' ? -1 : 1
+      const rotation = (degrees: number, lift = 0) =>
+        `translateZ(${lift}px) rotateY(${direction * degrees}deg)`
+      await Promise.all([
+        animate(sheet.value, [{ opacity: 0 }, { opacity: 1 }], 150),
+        animate(leaf.value, [
+          { transform: rotation(0) },
+          { transform: rotation(26, 8), offset: .23 },
+          { transform: rotation(92, 24), offset: .53 },
+          { transform: rotation(158, 9), offset: .81 },
+          { transform: rotation(180) },
+        ], 880, 75, 'ease-in-out'),
+        animate(oldHalf.value, [{opacity:1, offset:0}, {opacity:1, offset:.51}, {opacity:0, offset:1}], 880, 75),
+        animate(curl.value, [{opacity:.12},{opacity:.9,offset:.48},{opacity:0}], 880, 75),
+        animate(inscription.value, [{opacity:0},{opacity:1}], 240, 720),
+      ])
+      if (sequence !== token) return
+      reveal()
+      await animate(sheet.value, [{opacity:1,offset:0},{opacity:1,offset:.18},{opacity:0}], 420, 0, 'ease-out')
+      return
+    }
     await Promise.all([
       animate(sheet.value, entrance[mode], 480),
       ...(page ? [animate(inscription.value, [{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],250,90)] : []),
@@ -60,8 +100,17 @@ onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div v-if="running" ref="sheet" class="volume-turn" :class="['turn-'+kind, { 'scene-turn': spread }]" aria-hidden="true">
+  <div v-if="running" ref="sheet" class="volume-turn" :class="['turn-'+kind, { 'scene-turn': spread, 'chapter-turn': chapterTurn }]" :style="coverStyle" aria-hidden="true">
     <div class="turn-painting" :style="spread ? { '--turn-image': 'url('+spread.image+')' } : undefined"></div><div class="turn-rod"></div>
+    <div v-if="chapterTurn" class="page-fold" aria-hidden="true">
+      <div ref="oldHalf" class="previous-half"></div>
+      <div ref="leaf" class="turning-leaf">
+        <div class="leaf-face leaf-front"></div>
+        <div class="leaf-face leaf-back"></div>
+        <div ref="curl" class="leaf-curl"></div>
+      </div>
+      <div class="fold-spine"></div>
+    </div>
     <div v-if="spread" ref="inscription" class="turn-spread">
       <div class="turn-chapter"><small>{{ spread.label }}</small><strong>{{ chapter }}</strong><p>{{ spread.summary }}</p></div>
       <div class="turn-scene"><small>场景 {{ spread.scene }}<template v-if="spread.activity"> · {{ spread.activity }}</template></small><strong>{{ heading }}</strong><p>{{ spread.lead }}</p></div>
@@ -101,4 +150,37 @@ onBeforeUnmount(stop)
   .turn-spread {grid-template-columns:1fr;gap:14px;line-height:1.5}
   .turn-scene {border:0;border-top:1px solid #d3be9070;padding:12px 0 0}
 }
+
+/* The two faces rotate around the gutter of the open volume. */
+.chapter-turn {--fold-left:4%;--fold-top:6%;--light-angle:90deg;perspective:200vw}
+.chapter-turn .turn-painting {inset:var(--fold-top) var(--fold-left);background:linear-gradient(90deg,#10251bba,#10251b87),var(--next-cover) center/cover}
+.page-fold {position:absolute;inset:var(--fold-top) var(--fold-left);perspective:200vw;pointer-events:none}
+.previous-half,.turning-leaf {position:absolute;inset-block:0;width:50%}
+.previous-half,.leaf-front,.leaf-back {overflow:hidden}
+.previous-half::before,.leaf-front::before,.leaf-back::before {
+  content:"";position:absolute;inset-block:0;width:200%;
+  background:linear-gradient(#142d2385,#142d2385),var(--previous-cover) center/cover
+}
+.previous-half::before,.leaf-back::before {left:0}
+.leaf-front::before {right:0}
+.leaf-back::before {background:linear-gradient(90deg,#10251bba,#10251b87),var(--next-cover) center/cover}
+.leaf-front::after,.leaf-back::after {content:"";position:absolute;inset:0;background:linear-gradient(var(--light-angle),#3a271850,transparent 12%,transparent 88%,#55392388)}
+.turn-chapter-back .previous-half::before,.turn-chapter-back .leaf-back::before {left:auto;right:0}
+.turn-chapter-back .leaf-front::before {right:auto;left:0}
+.previous-half {left:0}
+.turning-leaf {left:50%;transform-origin:left center;transform-style:preserve-3d;will-change:transform}
+.leaf-face,.leaf-curl {position:absolute;inset:0;backface-visibility:hidden}
+.leaf-back {transform:rotateY(180deg)}
+.leaf-curl {
+  inset-inline-start:auto;width:24%;transform:translateZ(1px);border-radius:0 1.4em 1em 0;
+  background:linear-gradient(var(--light-angle),transparent 4%,#291f1644 54%,#e2c48c88 90%,#65472e);
+  box-shadow:5px 3px 18px #1d160f55
+}
+.fold-spine {position:absolute;inset:0 auto 0 49.5%;width:1%;background:linear-gradient(90deg,transparent,#221b1366,transparent)}
+.chapter-turn .turn-spread,.chapter-turn .turn-inscription {z-index:1}
+.turn-chapter-back {--light-angle:270deg}
+.turn-chapter-back .previous-half {left:50%}
+.turn-chapter-back .turning-leaf {left:0;transform-origin:right center}
+.turn-chapter-back .leaf-curl {inset-inline:0 auto;border-radius:1.4em 0 0 1em;box-shadow:-5px 3px 18px #1d160f55}
+@media (orientation:portrait){.page-fold{perspective:260vw}.chapter-turn{--fold-left:3%;--fold-top:9%}}
 </style>

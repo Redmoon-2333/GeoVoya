@@ -5,7 +5,7 @@ import { ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIc
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
-import { folios, resolveFolio } from '../course/folios'
+import { folios, isTitleFolio, resolveFolio } from '../course/folios'
 import { storyChapters, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
@@ -126,8 +126,10 @@ async function arrive() {
   book.value?.focus({preventScroll:true})
 }
 const weatherLesson = ref<InstanceType<typeof MountainWeatherLesson>>()
-const chapterPages = computed(() => folios.filter(page => page.chapter.id === folio.value.chapter.id))
-const activeTask = computed(() => sceneTasks(folio.value.scene).find(task => folio.value.id === 'activity-'+task.id))
+const isTitle = computed(() => isTitleFolio(folio.value))
+const contentPage = computed(() => isTitle.value ? folios[pageIndex.value + 1]! : folio.value)
+const chapterPages = computed(() => folios.filter(page => !isTitleFolio(page) && page.chapter.id === folio.value.chapter.id))
+const activeTask = computed(() => sceneTasks(folio.value.scene).find(task => contentPage.value.id === 'activity-'+task.id))
 const subnavigation = ref<HTMLElement>()
 const reader = ref<HTMLDetailsElement>()
 watch(() => folio.value.id, () => { if (reader.value) reader.value.open = false })
@@ -139,7 +141,7 @@ function closeReader(event: KeyboardEvent) {
 }
 watch([() => folio.value.id, () => weatherLesson.value?.current], () => {
   const rail = subnavigation.value
-  const active = rail?.querySelector<HTMLElement>('[aria-current="page"]')
+  const active = rail?.querySelector<HTMLElement>('[aria-current]')
   if (!rail || !active) return
   const delta = active.getBoundingClientRect().left - rail.getBoundingClientRect().left
   if (delta < 0 || delta + active.offsetWidth > rail.clientWidth) rail.scrollLeft += delta - 8
@@ -151,7 +153,9 @@ const turn: VolumeTurn = (mode, label, title, reveal) => {
 }
 function enterFolio(index: number) {
   const target = folios[index]!
-  const mode: TurnMode = target.chapter.id === 'finale' ? 'collect'
+  const crossing = target.chapter.id !== folio.value.chapter.id
+  const mode: TurnMode = crossing ? (index > pageIndex.value ? 'chapter-forward' : 'chapter-back')
+    : target.chapter.id === 'finale' ? 'collect'
     : ['00','05','06'].includes(target.scene.code) ? 'mist'
     : target.id.startsWith('activity-') ? 'ink' : 'scroll'
   const reveal = () => { pageIndex.value = index; arrive() }
@@ -160,8 +164,8 @@ function enterFolio(index: number) {
   transition.value.play(mode, target.chapter.name, target.scene.title, reveal, {
     label: target.chapter.label, summary: target.chapter.summary, scene: target.scene.code,
     lead: target.scene.text, image: art.src,
-    activity: target.id.startsWith('activity-') || target.id === 'module-tools' ? target.title : '',
-  })
+    activity: target.id.startsWith('activity-') || target.id.startsWith('chapter-') || target.id === 'module-tools' ? target.title : '',
+  }, crossing ? { from: activeBackdrop.value.src, to: art.src } : undefined)
 }
 watch([destination, () => route.hash], ([index]) => {
   transition.value?.stop()
@@ -188,7 +192,7 @@ onMounted(() => {
   preference = matchMedia('(prefers-reduced-motion: reduce)')
   syncMotion()
   preference.addEventListener('change',syncMotion)
-  enterFolio(destination.value)
+  arrive()
 })
 onBeforeUnmount(() => {
   preference?.removeEventListener('change',syncMotion)
@@ -199,7 +203,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05') }">
-    <h1 class="sr-only">{{ folio.chapter.label }} · {{ folio.title }}</h1>
+    <h1 v-if="!isTitle" class="sr-only">{{ folio.chapter.label }} · {{ folio.title }}</h1>
     <nav class="folio-bar chapter-rail" aria-label="卷页导航">
       <a class="index-link" href="#route-paper">卷目</a>
       <span class="rail-caption">{{ folio.chapter.label }} · {{ isPage('experience-05') ? '山间寒暖录' : folio.chapter.name.split(' · ')[0] }}</span>
@@ -210,7 +214,7 @@ onBeforeUnmount(() => {
             @click="weatherLesson?.show(id)">{{ name }}</button>
         </template>
         <a v-for="page in chapterPages.filter(p => !isPage('experience-05') || p.id !== 'experience-05')" :key="page.id"
-          :href="'#' + page.id" :aria-current="page.id === folio.id ? 'page' : undefined">
+          :href="'#' + page.id" :aria-current="page.id === contentPage.id ? (isTitle ? 'step' : 'page') : undefined">
           {{ page.id.startsWith('experience-') ? page.scene.code + ' ' + page.title : page.title }}
         </a>
       </div>
@@ -229,6 +233,22 @@ onBeforeUnmount(() => {
     </nav>
     <VolumeTransition ref="transition" />
     <FolioSteps :index="pageIndex" :lesson="isPage('experience-05') ? weatherLesson : undefined" />
+    <section v-if="isTitle" class="folio-title-page" :id="folio.id" :data-folio="folio.id" aria-labelledby="chapter-heading scene-heading">
+      <div class="title-chapter">
+        <p>{{ folio.chapter.label }}<template v-if="folio.scene.code === '00'"> · {{ folio.chapter.name }}</template></p>
+        <h1 id="chapter-heading">{{ folio.scene.code === '00' ? '天目·寻境' : folio.chapter.name }}</h1>
+        <p class="title-lead">{{ folio.chapter.summary }}</p>
+      </div>
+      <div class="title-scene">
+        <p>场景 {{ folio.scene.code }}<template v-if="activeTask"> · {{ folio.scene.title }}</template></p>
+        <h2 id="scene-heading">{{ activeTask?.title || folio.scene.title }}</h2>
+        <p class="title-lead">{{ activeTask ? taskCopy[activeTask.id].text : folio.scene.text }}</p>
+        <p v-if="activeTask" class="title-question">{{ taskCopy[activeTask.id].question }}</p>
+        <a class="title-enter" :href="'#'+contentPage.id">
+          {{ folio.scene.code === '00' ? '开启山林之旅' : activeTask ? '开始学习活动' : folio.scene.code === '05' ? '展开山间寒暖录' : '进入研学' }}<ArrowRight :size="18"/>
+        </a>
+      </div>
+    </section>
   <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
       <details id="field-invitation" ref="invitation" class="mountain-envelope">
@@ -253,9 +273,9 @@ onBeforeUnmount(() => {
               <a :href="chapter.id === 'prologue' ? '#scene-00' : `#story-${chapter.id}`" class="story-map-chapter"><span>{{ chapter.label }}</span><strong>{{ chapter.name }}</strong></a>
               <p>{{ chapter.focus }}</p>
               <div class="story-map-scenes">
-                <a v-for="scene in chapter.scenes" :key="scene.code" :href="`#scene-${scene.code}`">{{ scene.code }} {{ scene.title }}</a>
+                <a v-for="scene in chapter.scenes" :key="scene.code" :href="scene.code === '00' ? '#story-departure' : '#experience-'+scene.code">{{ scene.code }} {{ scene.title }}</a>
               </div>
-              <p v-for="task in chapterTasks(chapter)" :key="task.id" class="story-map-task" :data-state="task.state">本章任务：{{ task.title }} · {{ task.stateLabel }}</p>
+              <p v-for="task in chapterTasks(chapter)" :key="task.id" class="story-map-task" :data-state="task.state"><a :href="'#activity-'+task.id">{{ task.title }} · {{ task.stateLabel }}</a></p>
             </li>
           </ol>
     </nav>
@@ -280,11 +300,11 @@ onBeforeUnmount(() => {
 
   </section>
 
-  <div v-show="folio.scene.code !== '00' && !isPage('module-tools')" class="story-journey folio-scene" :class="{ 'story-still': !motion }">
+  <div v-show="!isTitle && folio.scene.code !== '00' && !isPage('module-tools')" class="story-journey folio-scene" :class="{ 'story-still': !motion }">
 
     <div class="story-chapters">
       <section v-show="chapter === folio.chapter" v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-label="chapter.label + ' · ' + chapter.name">
-        <article v-show="scene === folio.scene" v-for="scene in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
+        <article v-show="scene === folio.scene" v-for="scene in chapter.scenes" :id="isPage('scene-'+scene.code) ? undefined : 'scene-'+scene.code" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
           <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
               <MountainWeatherLesson v-if="scene.code === '05'" :turn="turn" :ref="el => { weatherLesson = el as InstanceType<typeof MountainWeatherLesson> }" />
               <GeographyTour v-if="isPage('experience-'+scene.code) && (scene.code === '03' || scene.code === '10')" :scene="scene.code" />
@@ -306,7 +326,7 @@ onBeforeUnmount(() => {
               </details>
           </div>
 
-          <div v-show="isPage('activity-'+task.id)" v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task" :data-chapter="task.id">
+          <div v-show="isPage('activity-'+task.id)" v-for="task in sceneTasks(scene)" :id="isPage('chapter-'+task.id) ? undefined : 'chapter-'+task.id" :key="task.id" class="story-task" :data-chapter="task.id">
             <section v-if="visited.has('activity-'+task.id)" v-show="isPage('activity-'+task.id)" :id="`activity-${task.id}`" class="story-activity" :aria-label="`${task.title}学习活动`">
               <InlineChapter :chapter="task.id" />
             </section>
@@ -347,6 +367,22 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mountain-book:has(.scene-turn) .mountain-envelope:not([open]) {animation-play-state:paused}
+.folio-title-page {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;align-items:start;gap:clamp(36px,6vw,110px);
+  width:min(100%,1680px);min-height:calc(100svh - var(--header-height) - 48px);margin:auto;padding:60px clamp(60px,8vw,150px);
+  font-family:var(--kai);color:#f4ebd5;text-shadow:0 1px 6px #14291e;
+}
+.title-scene {padding-inline-start:clamp(22px,3vw,52px);border-inline-start:1px solid #d0bd8b78}
+.folio-title-page p {margin:0}
+.folio-title-page :is(h1,h2) {font:400 clamp(29px,3.55vw,65px)/1.23 var(--brush);color:#fff0c9;margin:14px 0 20px;text-wrap:balance}
+.folio-title-page h2 {font-size:clamp(26px,2.8vw,48px)}
+.folio-title-page .title-lead,.title-question {max-width:35em;font-size:clamp(16px,1.22vw,20px);line-height:1.85}
+.title-enter {display:inline-flex;align-items:center;gap:14px;min-height:44px;margin-top:16px;color:#f0dbab;border-bottom:1px solid #d4b478}
+.title-enter:hover,.title-enter:focus-visible {color:#fff4cd;border-bottom-color:currentColor}
+@media(max-width:700px) {
+  .folio-title-page {grid-template-columns:1fr;gap:22px;padding:45px clamp(46px,8vw,60px)}
+  .title-scene {border-inline-start:0;border-top:1px solid #d0bd8b78;padding:20px 0 0}
+}
 .scene-reader {flex:none;color:#f4e8c8;font-family:var(--kai)}
 .scene-reader summary {cursor:pointer;font-size:14px;line-height:44px}
 .reader-leaf {position:absolute;right:clamp(12px,3vw,60px);top:100%;z-index:3;width:min(440px,92vw);max-height:65svh;overflow-y:auto;padding:20px 25px;background:#1a3028;border:1px solid #ad9970}
@@ -368,7 +404,7 @@ onBeforeUnmount(() => {
   flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 1px;background:none;white-space:nowrap;
   color:#dfddc9;font:clamp(14px,1.03vw,17px)/1.3 var(--kai);border:0;border-bottom:2px solid transparent;
 }
-.mountain-book .rail-items [aria-current=page] {color:#ffe2a1;border-bottom-color:#dfbd7f}
+.mountain-book .rail-items [aria-current] {color:#ffe2a1;border-bottom-color:#dfbd7f}
 .mountain-book .rail-items :is(a,button):hover {color:#fff4d9}
 .mountain-book .rail-items :focus-visible {outline-offset:-3px}
 @media(max-width:600px){
