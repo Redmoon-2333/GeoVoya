@@ -62,7 +62,7 @@ export const storyChapters: StoryChapter[] = [
           { src: landmark('xianrending-view-1.webp'), caption: '云层间露出蓝天与远处山脊', credit: fieldPhoto },
           { src: landmark('xianrending-sign.webp'), caption: '刻有“仙人顶”的石质介绍牌', credit: fieldPhoto },
         ],
-        pending: '地图定位、保护区范围与地质时间轴：史料核验后上线',
+        pending: '地图展示行政区轮廓与保护区公开经纬范围，精确保护边界待补',
       },
       {
         code: '02', title: '山家有珍六味鲜',
@@ -86,7 +86,7 @@ export const storyChapters: StoryChapter[] = [
           { src: landmark('chanyuan.webp'), caption: '禅源寺外景', credit: 'Yxh1433 · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Chanyuan_Temple_Outside.jpg' },
           { src: '/story/geography/forest-stone-steps.webp', caption: '林间石阶（古道场景配图）', credit: '地理组提供', portrait: true },
         ],
-        pending: '720云古道全景与栽杉故事卡待补',
+        pending: '全景为团队林地样例；古道指定点位待核',
         tasks: ['methods'],
       },
       {

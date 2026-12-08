@@ -310,3 +310,5 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .chapter-navigation a {white-space:nowrap;font-family:STKaiti,KaiTi,serif;font-size:14px}.chapter-navigation{flex-wrap:wrap}
 
 .topic-leaf {margin-top:18px;border-top:1px solid #998660;padding-top:12px}.topic-leaf summary{font-weight:650;min-height:40px}.topic-leaf ol{padding-left:1.5em}
+
+.transect{width:100%;background:#e9e6d5}.transect g{cursor:pointer}.transect text{font-size:12px}.route-trace{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.route-trace a{border:1px solid #8a826d;padding:5px;border-radius:50%}.route-trace a.marked{background:#355341;color:white}.geo-atlas input[type=checkbox]{width:auto}.field-scroll:has(.geo-atlas){padding-inline:12px}

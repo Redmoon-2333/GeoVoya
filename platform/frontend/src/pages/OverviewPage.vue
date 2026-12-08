@@ -82,14 +82,20 @@ function openGuide() {
   document.querySelector<HTMLButtonElement>('.xiaomu-launcher')?.click()
 }
 
-// The pinned forest backdrop follows the scene being read. Scenes without their own photo keep the team's forest photos.
-const forest = [
-  { src: '/media/forest-detail.webp', caption: '树干与周边植被', credit: '团队实拍' },
-  { src: '/media/forest-floor.webp', caption: '林下与地表', credit: '团队实拍' },
-  { src: '/media/forest-canopy.webp', caption: '仰视林冠', credit: '团队实拍' },
-]
+// Each backdrop is assigned to its scene, with the source and identification shown in the caption.
+const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
+  '02': {src:'/story/geography/ginkgo-seed.webp',caption:'临安新三宝 · 白果种子及剖面',credit:'Genet · CC BY-SA 3.0 · 交接图鉴转 WebP'},
+  '03': {src:'/story/geography/forest-stone-steps.webp',caption:'古道场景 · 林间石阶',credit:'地理组 12.04'},
+  '04': {src:'/story/geography/temple-context.webp',caption:'寺院环境配图 · 建筑地点待核',credit:'地理组 12.04'},
+  '05': {src:'/lessons/mountain-weather/assets/site1500.jpg',caption:'1500 米站 · 实地安装照片',credit:'山间寒暖录'},
+  '05A': {src:'/lessons/images/a348f4c44bf828a28e42.webp',caption:'林相与植被分异 · 课程图示',credit:'地理组 V11'},
+  '06': {src:'/lessons/images/87844033495189d0f5a3.webp',caption:'坡向与生境 · 教学示意',credit:'地理组 V11'},
+  '08': {src:'/story/geography/exposed-tree-bark.webp',caption:'树干表面裸露 · 形态观察',credit:'地理组 12.04'},
+  '09': {src:'/lessons/images/b167f74f1071464ebb85.webp',caption:'森林剖面 · 地上地下关系示意',credit:'地理组 V11'},
+  '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 交接图鉴转 WebP'},
+}
 const journeyScenes = journeyChapters.flatMap(chapter => chapter.scenes)
-const backdrops = journeyScenes.map((scene, index) => ({ code: scene.code, ...(scene.images?.[0] || forest[index % forest.length]!) }))
+const backdrops = journeyScenes.map(scene => ({ code: scene.code, ...(sceneArt[scene.code] || scene.images![0]!) }))
 const backdropSources = [...new Set(backdrops.map(item => item.src))]
 const activeScene = ref(0)
 const turningChapter = ref(0)
