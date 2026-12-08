@@ -409,14 +409,47 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .folio-scene .story-scene-work :is(.story-scene-credits,.story-scene-source,.story-scene-pending,.story-scene-note){color:#465541}
 .folio-scene .story-scene-work .story-button {background:#294835;color:#fff4d6}
 .folio-scene .story-activity {color:var(--ink);background:var(--glass)}
-.folio-unroll {z-index:8;pointer-events:none;position:fixed;inset:var(--header-height) 0 0;background:linear-gradient(90deg,#d6c49c,#f3ead4 83%,#d2b883 95%,#7c6342 98%,#d7c29b);transform-origin:left;animation:folio-unfurl .52s ease-out forwards}
-@keyframes folio-unfurl {to {transform:scaleX(0)}}
-@media(prefers-reduced-motion:reduce){.folio-unroll{display:none}}
 
-.folio-unroll {display:grid;place-items:center;background:linear-gradient(90deg,#d8c59fe6,#e8dcbee6 90%,#9c8051 97%,#e9d5a9),url('/lessons/mountain-weather/assets/painting.jpg') center/cover;animation:folio-unfurl .62s cubic-bezier(.47,.02,.36,1) forwards}
-.folio-unroll span {font:400 clamp(24px,4vw,62px)/1.5 var(--brush);color:#3c4938;letter-spacing:.12em}
 .folio-bar {border-bottom:3px double #ab9366}.folio-bar span {font-size:clamp(14px,1.6vw,21px)}
 .folio-scene .story-scene-work {border-block:5px double #8c754b;box-shadow:inset 7px 0 14px -12px #43351a,inset -7px 0 14px -12px #43351a}
 
 .mountain-book .folio-bar{background:transparent;border:0;padding-block:2px;color:#ccd5c5}
 .mountain-book .folio-bar a {font-size:14px}
+
+/* Shared colors and chapter steps from the mountain weather manuscript. */
+.mountain-book {
+  --volume-cream:#f7edce; --volume-gold:#cfb981; --volume-rule:#c1ad7b66;
+  --volume-ink:#142b23; --volume-panel:#172f26f5;
+  --volume-script:STKaiti,"华文楷体","Kaiti SC",KaiTi,"楷体",serif;
+}
+.mountain-book .folio-footer {
+  position:relative;align-items:center;justify-content:space-between;gap:clamp(16px,4vw,64px);
+  margin:0 auto;width:min(86%,1600px);padding:clamp(24px,4vw,60px) 0;
+  background:none;border:0;border-top:1px solid var(--volume-rule);
+}
+.mountain-book .folio-footer a {
+  display:inline-flex;align-items:center;gap:clamp(8px,1.5vw,22px);max-width:48%;padding:9px 3px;
+  font:600 clamp(21px,2.1vw,34px)/1.45 var(--volume-script);letter-spacing:.08em;
+  color:var(--volume-cream);text-shadow:0 1px 8px #17291f;overflow-wrap:anywhere;
+}
+.mountain-book .folio-footer a:last-child {text-align:right}
+.folio-footer a span{font:400 .9em Georgia,serif;color:var(--volume-gold)}
+.folio-footer a:hover,.folio-footer a:focus-visible {text-decoration:underline;text-underline-offset:.25em}
+.folio-scene .story-scene-work {
+  border:0;box-shadow:none;background:transparent;color:var(--volume-cream);
+  padding:clamp(16px,3vw,40px) 0;width:min(92%,1600px);
+}
+.folio-scene .field-scroll {
+  background:var(--volume-panel);border:0;border-top:1px solid var(--volume-rule);
+  padding:clamp(18px,3vw,44px);color:var(--volume-cream);box-shadow:0 16px 44px #07171032;
+}
+.folio-scene .field-scroll::before,.folio-scene .field-scroll::after{content:none}
+.folio-scene .field-scroll h4,.mountain-book .scene-cover :is(h2,h3),.weather-volume h2 {
+  font-family:var(--volume-script);color:var(--volume-cream);letter-spacing:.06em;
+}
+.folio-scene .field-scroll :is(small,a),.folio-scene .scene-references :is(p,span,a){color:#d8d8bd}
+.folio-scene .field-scroll :is(.atlas-entry,.station-pair>div,.harvest,.slope-map,.hall-section svg,.botany,.transect){color:var(--volume-ink)}
+.folio-scene .field-scroll .station-pair>div{background:#e9e2ce;padding:clamp(10px,2vw,24px)}
+.folio-scene .field-scroll :is(.atlas-entry,.terrain-map) a,.folio-scene .field-scroll a.story-product{color:#294836}
+.folio-scene .topic-leaf {border-color:var(--volume-rule)}
+.mountain-book .folio-bar {font-family:var(--volume-script)}

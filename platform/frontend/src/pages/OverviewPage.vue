@@ -10,6 +10,7 @@ import { storyChapters, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
+import VolumeTransition, { type TurnMode, type VolumeTurn } from '../components/VolumeTransition.vue'
 import MountainWeatherLesson from '../components/MountainWeatherLesson.vue'
 import SceneFieldwork from '../components/SceneFieldwork.vue'
 import { localState } from '../localState'
@@ -96,7 +97,8 @@ const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
   '09': {src:'/lessons/images/b167f74f1071464ebb85.webp',caption:'森林剖面 · 地上地下关系示意',credit:'地理组 V11'},
   '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 交接图鉴转 WebP'},
 }
-const pageIndex = computed(() => resolveFolio(route.hash,route.query.study))
+const destination = computed(() => resolveFolio(route.hash,route.query.study))
+const pageIndex = ref(destination.value)
 const folio = computed(() => folios[pageIndex.value]!)
 const activeBackdrop = computed(() => sceneArt[folio.value.scene.code] || folio.value.scene.images![0]!)
 const visited = ref(new Set<string>())
@@ -139,7 +141,23 @@ async function arrive() {
   }
   book.value?.focus({preventScroll:true})
 }
-watch(() => route.hash, arrive)
+const transition = ref<InstanceType<typeof VolumeTransition>>()
+const turn: VolumeTurn = (mode, label, title, reveal) => {
+  if (motion.value && transition.value) transition.value.play(mode,label,title,reveal)
+  else reveal()
+}
+watch([destination, () => route.hash], ([index]) => {
+  transition.value?.stop()
+  if (pageIndex.value === index) { arrive(); return }
+  const target = folios[index]!
+  const mode: TurnMode = target.chapter.id === 'finale' || target.id === 'module-tools' ? 'collect'
+    : target.scene.code === '05' || target.scene.code === '06' ? 'mist'
+    : target.id.startsWith('experience-') || target.id.startsWith('activity-') ? 'ink' : 'scroll'
+  turn(mode,target.chapter.name,target.title,() => { pageIndex.value = index; arrive() })
+})
+watch(motion, value => {
+  if (!value) { transition.value?.stop(); pageIndex.value = destination.value; arrive() }
+})
 onMounted(() => {
   preference = matchMedia('(prefers-reduced-motion: reduce)')
   syncMotion()
@@ -157,7 +175,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
       <a v-if="pageIndex > 0" :href="'#'+folios[pageIndex-1]!.id" aria-label="上一页">← 上一页</a>
       <a v-if="pageIndex+1 < folios.length" :href="'#'+folios[pageIndex+1]!.id" aria-label="下一页">下一页 →</a>
     </nav>
-    <div v-if="motion" :key="folio.id" class="folio-unroll" aria-hidden="true"><span>{{ folio.chapter.name }}</span></div>
+    <VolumeTransition ref="transition" />
   <div v-show="isPage('scene-00')" id="scene-00" class="scroll-landscape prologue-landscape" :class="{ animated: motion, 'has-entered': isPage('scene-00') }"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="mountain-mist" aria-hidden="true"></div>
@@ -249,7 +267,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
 
           </div>
           <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
-              <MountainWeatherLesson v-if="scene.code === '05'" />
+              <MountainWeatherLesson v-if="scene.code === '05'" :turn="turn" />
               <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
               <div v-if="scene.links?.length" class="story-scene-links">
                 <template v-for="link in scene.links" :key="link.label">
@@ -314,9 +332,9 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
     </section>
   </section>
   <nav class="folio-footer" aria-label="卷末翻页">
-    <a v-if="pageIndex" :href="'#'+folios[pageIndex-1]!.id">← 上一页</a>
-    <a v-if="pageIndex+1 < folios.length" :href="'#'+folios[pageIndex+1]!.id">翻至 · {{ folios[pageIndex+1]!.title }} →</a>
-    <a v-else href="#route-paper">合卷 · 回到卷目</a>
+    <a v-if="pageIndex" :href="'#'+folios[pageIndex-1]!.id" rel="prev"><span aria-hidden="true">←</span>{{ folios[pageIndex-1]!.title }}</a>
+    <a v-if="pageIndex+1 < folios.length" :href="'#'+folios[pageIndex+1]!.id" rel="next">{{ folios[pageIndex+1]!.title }}<span aria-hidden="true">→</span></a>
+    <a v-else href="#route-paper">合卷归目<span aria-hidden="true">↗</span></a>
   </nav>
   </div>
 </template>
