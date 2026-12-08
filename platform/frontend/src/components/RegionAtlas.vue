@@ -1,45 +1,142 @@
 <script setup lang="ts">
-import { computed,ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import atlas from '../course/atlas.json'
-const emit=defineEmits<{ located:[text:string] }>()
-const step=ref(0), found=ref(false), feedback=ref('')
-const layer=computed(()=>atlas.layers[step.value]!)
-const reserve=ref(false), era=ref(0)
-const box=computed(()=>found.value ? [atlas.peak[0]!-175,atlas.peak[1]!-130,350,260] : layer.value.box)
-const size=computed(()=>box.value[2]!/33)
-const zoom=ref(1), offset=ref({x:0,y:0})
-const view=computed(()=>{const [x,y,w,h]=box.value as [number,number,number,number];return [x+w/2-w/(2*zoom.value)+offset.value.x,y+h/2-h/(2*zoom.value)+offset.value.y,w/zoom.value,h/zoom.value].join(' ')})
-function scale(n:number){zoom.value=Math.max(1,Math.min(4,zoom.value*n));if(zoom.value===1)offset.value={x:0,y:0}}
-let origin:{x:number;y:number;ox:number;oy:number}|undefined
-let dragged=false
-function move(e:PointerEvent){if(!origin || zoom.value===1)return
- const svg=e.currentTarget as SVGSVGElement, matrix=svg.getScreenCTM()
- if(!matrix)return
- const dx=e.clientX-origin.x,dy=e.clientY-origin.y
- if(Math.abs(dx)+Math.abs(dy)>5){dragged=true;svg.setPointerCapture(e.pointerId);offset.value={x:origin.ox-dx/matrix.a,y:origin.oy-dy/matrix.d}}
-}
-function start(e:PointerEvent){dragged=false;origin={x:e.clientX,y:e.clientY,ox:offset.value.x,oy:offset.value.y}}
+import relief from '../course/terrain.json'
 
-function reset(n:number){zoom.value=1;offset.value={x:0,y:0};step.value=n;found.value=false;reserve.value=false;feedback.value=''}
-function locate(id:number,name:string){
- if(step.value===0 && id===330100){reset(1);return}
- if(step.value===1 && id===330112){reset(2);return}
- feedback.value='这里是'+name+'，再找找'+(step.value===0?'杭州。':'临安。')
+const emit = defineEmits<{ located: [text: string] }>()
+const canvas = ref<HTMLElement>()
+const level = ref(0)
+const feedback = ref('')
+const topic = ref('')
+const era = ref(0)
+const reserve = ref(false)
+const levels = ['浙江', '杭州', '临安']
+const peak: L.LatLngTuple = [30.3495, 119.4240]
+const extent: L.LatLngBoundsExpression = [[30.3, 119 + 23/60], [30 + 25/60, 119 + 29/60]]
+const periods = [
+  ['早古生代', '古老的沉积地层构成火山岩之下的基底。'],
+  ['晚侏罗世至早白垩世', '区域火山活动频繁，熔岩和火山碎屑层层堆积，留下天目山火山盆地的地质记录。'],
+  ['新生代至今', '长期风化与流水侵蚀继续切割地表。沿明暗相间的坡面，可以辨认山脊与沟谷。'],
+]
+let map: L.Map
+const streets = ref(false)
+const networkHint = ref('')
+let streetLayer: L.TileLayer
+function switchBasemap() {
+  networkHint.value = ''
+  streets.value = !streets.value
+  if (streets.value) streetLayer.addTo(map)
+  else streetLayer.remove()
 }
-function summit(){zoom.value=1;offset.value={x:0,y:0};found.value=true;emit('located','浙江 → 杭州 → 临安 → 仙人顶（约 30.3495°N，119.4240°E）')}
+let symbols: L.LayerGroup
+let outline: L.Rectangle
+let observer: ResizeObserver
+function label(point: L.LatLngTuple, text: string, action: () => void, pin = false, name = text) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = pin ? 'atlas-pin' : 'atlas-place'
+  button.textContent = text
+  button.setAttribute('aria-label', name)
+  button.onclick = e => { e.stopPropagation(); action() }
+  L.marker(point, { keyboard: false, icon: L.divIcon({ className: 'atlas-anchor', html: button, iconSize: [0,0] }) }).addTo(symbols)
+}
+function toggleRange(value: boolean) {
+  reserve.value = value
+  if (value) outline.addTo(map)
+  else outline.remove()
+}
+function selectTopic(name: string) {
+  topic.value = name
+  if (name === '保护区范围') toggleRange(true)
+  if (name === '仙人顶') emit('located','浙江 → 杭州 → 临安 → 仙人顶（约 30.3495°N，119.4240°E）')
+}
+function showMountain(name = '') {
+  if (level.value !== 2) draw(2)
+  map.fitBounds([[30.287,119.36],[30.44,119.53]], { animate:false, padding:[8,8] })
+  selectTopic(name)
+}
+function draw(index: number) {
+  level.value = index
+  feedback.value = ''
+  topic.value = ''
+  toggleRange(false)
+  symbols.clearLayers()
+  const bounds = L.latLngBounds([])
+  for (const feature of atlas.layers[index]!.features) {
+    const rings = feature.outline.split('M').filter(Boolean).map(ring =>
+      [...ring.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(m => [-Number(m[2])/1000,Number(m[1])/866] as L.LatLngTuple))
+    function choose() {
+      if (index === 0 && feature.id === 330100) draw(1)
+      else if (index === 1 && feature.id === 330112) draw(2)
+      else if (index < 2) feedback.value = '这里是' + feature.name + '，再找找' + (index === 0 ? '杭州。' : '临安。')
+    }
+    const polygon = L.polygon(rings,{pane:'course-boundaries',weight:1,color:'#5b695b',fillOpacity:.035,interactive:index<2}).addTo(symbols)
+    bounds.extend(polygon.getBounds())
+    polygon.on('click',choose)
+    if (index < 2) label([-feature.center[1]!/1000,feature.center[0]!/866],feature.name,choose)
+  }
+  map.fitBounds(bounds,{animate:false,padding:[15,15]})
+  if (index === 2) {
+    label(peak,'仙人顶',()=>showMountain('仙人顶'),true,'定位仙人顶')
+    label([30+25/60,119+29/60],'保护区范围',()=>showMountain('保护区范围'),true)
+  }
+}
+onMounted(async () => {
+  await nextTick()
+  if (!canvas.value) return
+  map = L.map(canvas.value,{zoomSnap:.1,minZoom:6,maxZoom:14,scrollWheelZoom:false,zoomAnimation:false,attributionControl:false})
+  map.setMaxBounds([[24,115],[34,126]])
+  for (const item of relief) L.imageOverlay('/story/terrain/'+item.name+'.webp',item.bounds as L.LatLngBoundsExpression).addTo(map)
+  map.createPane('street-detail').style.zIndex = '410'
+  map.createPane('course-boundaries').style.zIndex = '420'
+  streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    pane:'street-detail', maxZoom:14, opacity:.93,
+  })
+  streetLayer.on('tileerror', () => {
+    if (!streets.value) return
+    streetLayer.remove()
+    streets.value = false
+    networkHint.value = '在线街道图未能加载，已显示本地地形图。'
+  })
+  symbols = L.layerGroup().addTo(map)
+  outline = L.rectangle(extent,{pane:'course-boundaries',color:'#975221',weight:2,dashArray:'6 4',fillOpacity:.1,interactive:false})
+  L.control.scale({imperial:false}).addTo(map)
+  draw(0)
+  observer = new ResizeObserver(()=>map.invalidateSize())
+  observer.observe(canvas.value)
+})
+onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
 </script>
-<template><section class="geo-atlas">
-<nav aria-label="地图层级"><button v-for="(n,i) in ['浙江','杭州','临安']" :key="n" :disabled="i>step" @click="reset(i)">{{ n }}</button></nav>
-<p aria-live="polite">{{ feedback || ['在浙江省域图上找到杭州。','在杭州市域图上找到临安区。','点选西天目山主峰。'][step] }}</p>
-<div class="map-tools"><button aria-label="放大地图" :disabled="zoom>=4" @click="scale(2)">＋</button><button aria-label="缩小地图" :disabled="zoom<=1" @click="scale(.5)">－</button><small v-if="zoom>1">拖动平移地图</small></div>
-<svg @pointerdown="start" @pointermove="move" @pointerup="origin=undefined" @pointercancel="origin=undefined" @click.capture="dragged && $event.stopPropagation()" :style="{touchAction:zoom>1?'none':'pan-y'}" :viewBox="view" role="group" aria-label="浙江至西天目山行政区交互地图">
-<g v-for="f in layer.features" :key="f.id" :role="step<2?'button':undefined" :tabindex="step<2?0:undefined" :aria-label="f.name" @click="step<2 && locate(f.id,f.name)" @keydown.enter="step<2 && locate(f.id,f.name)" @keydown.space.prevent="step<2 && locate(f.id,f.name)">
-<path :d="f.outline" fill-rule="evenodd"/><text v-if="step<2" :x="f.center[0]" :y="f.center[1]" :font-size="size*.72">{{ f.name }}</text></g>
-<rect v-if="step===2 && reserve" :x="(119+23/60)*866" :y="-(30+25/60)*1000" :width="6/60*866" :height="7/60*1000" fill="#dfad4966" stroke="#965d30" stroke-dasharray="5 3"/>
-<g v-if="step===2" role="button" tabindex="0" aria-label="定位仙人顶" @click="summit" @keydown.enter="summit" @keydown.space.prevent="summit"><circle :cx="atlas.peak[0]" :cy="atlas.peak[1]" :r="size*1.1"/><text :x="atlas.peak[0]!+size*1.5" :y="atlas.peak[1]" :font-size="size">仙人顶</text></g></svg>
-<p v-if="found">已定位仙人顶 · 海拔 1506 m。保护区公开资料给出的天目山区域经纬范围为北纬 30°18′—30°25′、东经 119°23′—119°29′。</p>
-<template v-if="step===2"><label><input v-model="reserve" type="checkbox"> 显示公开经纬范围（示意外框）</label>
-<details><summary>展开地质时间轴</summary><label>拖动查看地貌演化<input v-model.number="era" type="range" min="0" max="2"></label><p>{{ ['约 1.5 亿年前 · 区域火山活动参与山体形成。','新生代 · 区域抬升与流水侵蚀持续改造地表。','今天 · 从仙人顶观察山脊与沟谷。'][era] }}</p><a href="https://mdaily.hangzhou.com.cn/dskb/2025/09/25/article_detail_2_20250925T011.html" target="_blank" rel="noopener">地貌演化资料</a></details></template>
-<small>行政区划底图 · DataV 地理小工具。峰位为近似位置。<a href="https://www.peakwiki.org/peak.php?pid=468" target="_blank" rel="noopener">峰位来源</a> · <a href="https://www.mab.cas.cn/zgsjswqbhq/cyzl/201411/t20141113_5082907.html" target="_blank" rel="noopener">保护区资料</a></small>
-</section></template>
-<style scoped>.geo-atlas svg{display:block;width:100%;height:clamp(300px,38vw,470px);background:#d8e5de}.geo-atlas path{fill:#b6cba7;stroke:#506e63;stroke-width:1;vector-effect:non-scaling-stroke}.geo-atlas g[role=button]{cursor:pointer}.geo-atlas g:hover>path,.geo-atlas g:focus>path{fill:#e7bf72}.geo-atlas text{fill:#173b31;text-anchor:middle;paint-order:stroke;stroke:#eef2db;stroke-width:2px;vector-effect:non-scaling-stroke}.geo-atlas circle{fill:#b85535}.geo-atlas nav{display:flex;gap:5px}</style>
+<template>
+<section class="geo-atlas">
+  <nav aria-label="地图层级"><button v-for="(name,i) in levels" :key="name" :aria-current="i===level?'step':undefined" @click="draw(i)">{{ name }}</button></nav>
+  <p aria-live="polite">{{ feedback || ['在浙江省域图上找到杭州。','在杭州市域图上找到临安区。','点选仙人顶，沿明暗交界辨认山脊与沟谷。'][level] }}</p>
+  <div class="basemap-switch"><button :aria-pressed="streets" @click="switchBasemap">{{ streets ? '切回地形晕渲' : '叠加道路与水系（联网）' }}</button><a v-if="streets" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><small role="status">{{ networkHint }}</small></div>
+  <div ref="canvas" class="terrain-map" aria-label="浙江至西天目山地形地图"></div>
+  <nav class="atlas-topics" aria-label="自由探索地图热点"><button v-for="name in ['仙人顶','保护区范围','地质时间轴','山名史料']" :key="name" :aria-pressed="topic===name" @click="showMountain(name)">{{ name }}</button></nav>
+  <div v-if="topic" class="atlas-entry" aria-live="polite">
+    <strong>{{ topic }}</strong>
+    <p v-if="topic==='仙人顶'">已定位西天目主峰仙人顶 · 海拔 1506 m。<a href="https://www.lanews.com.cn/content/2025-09/01/content_9831795.html" target="_blank" rel="noopener">临安地名资料</a></p>
+    <p v-else-if="topic==='保护区范围'">公开经纬范围为北纬 30°18′—30°25′、东经 119°23′—119°29′。虚线框表示资料所列经纬范围。<a href="https://www.mab.cas.cn/zgsjswqbhq/cyzl/201411/t20141113_5082907.html" target="_blank" rel="noopener">保护区资料</a></p>
+    <template v-else-if="topic==='地质时间轴'">
+      <label>拖动查看地质年代<input v-model.number="era" type="range" min="0" max="2" :aria-valuetext="periods[era]![0]"></label>
+      <b>{{ periods[era]![0] }}</b><p>{{ periods[era]![1] }}</p>
+      <a href="https://html.rhhz.net/dzdczz/html/63165.htm" target="_blank" rel="noopener">临安地层研究</a> · <a href="https://mdaily.hangzhou.com.cn/dskb/2025/09/25/article_detail_2_20250925T011.html" target="_blank" rel="noopener">地貌演化资料</a>
+    </template>
+    <p v-else>唐代李吉甫《元和郡县图志》记述，两峰峰顶各有一池，左右相对，故称“天目”。<a href="https://www.zimc.cn/__local/F/F2/08/0EE205040F20B04AA41819C8483_D686FBE1_55AF23.pdf#page=16" target="_blank" rel="noopener">查看地名考释与引文</a></p>
+  </div>
+  <label v-if="level===2"><input type="checkbox" :checked="reserve" @change="toggleRange(($event.target as HTMLInputElement).checked)"> 显示公开经纬范围（示意外框）</label>
+  <small>地形晕渲 · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>｜行政区轮廓 · DataV｜<a href="https://www.peakwiki.org/peak.php?pid=468" target="_blank" rel="noopener">近似峰位</a></small>
+</section>
+</template>
+<style scoped>
+.basemap-switch{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}.terrain-map{position:relative;isolation:isolate;z-index:0;height:clamp(330px,40vw,510px);background:#c5d6c5}
+.geo-atlas nav{display:flex;gap:6px;flex-wrap:wrap}.atlas-topics{margin-top:12px}
+.geo-atlas [aria-current=step]{box-shadow:inset 0 -3px #885a38}
+.atlas-entry{border-inline-start:3px solid #947b4c;margin-top:12px;padding:8px 16px;background:#fff8e8}
+.terrain-map :deep(.atlas-place),.terrain-map :deep(.atlas-pin){position:absolute;transform:translate(-50%,-50%);min-height:20px;white-space:nowrap;padding:2px 4px;border:0;background:transparent;color:#18362b;font-size:12px;font-weight:650;text-shadow:0 0 3px white,1px 1px 2px white}
+.terrain-map :deep(.atlas-pin){border:1px solid #694532;background:#fff6dc;padding:4px 7px;color:#703720}
+.terrain-map :deep(.atlas-pin)::before{content:'◆';color:#9a492d;margin-right:3px}
+</style>

@@ -163,6 +163,7 @@ test('field scrolls compare stations and collect evidence in the finale', async 
 })
 
 test('spatial scene controls work from the map to the field notebook', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?demo=1#scene-01')
   const map = page.locator('#scene-01 .geo-atlas')
   await map.getByRole('button', { name: '宁波市', exact:true }).click()
@@ -185,4 +186,40 @@ test('spatial scene controls work from the map to the field notebook', async ({ 
   await page.locator('#scene-10').getByRole('button',{name:'种子更新',exact:true}).press('Enter')
   await expect(page.locator('#scene-10')).toContainText('种子萌发形成幼苗')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+})
+
+test('open the invitation, follow the itinerary and explore the mountain terrain', async ({ page }, info) => {
+  await page.goto('/?demo=1')
+  await page.getByRole('link', { name: '开启山林之旅' }).click()
+  await page.locator('.mountain-envelope summary').click()
+  await expect(page.locator('.mountain-envelope')).toHaveAttribute('open', '')
+  await page.getByRole('link', { name: /接受邀请，展开路线图/ }).click()
+  const itinerary = page.locator('.route-drawing')
+  await expect(itinerary.getByRole('link')).toHaveCount(8)
+  await itinerary.screenshot({ path: info.outputPath('folded-itinerary.png') })
+  await itinerary.getByRole('link', { name: /第一章/ }).click()
+  const ridge = page.locator('.ridge-landscape')
+  for (const progress of [0, .45, .96]) {
+    await ridge.evaluate((el, fraction) => {
+      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top + (el.clientHeight - innerHeight) * fraction, behavior: 'instant' })
+    }, progress)
+    await expect.poll(() => ridge.locator('.ridge-title').evaluate(el => Number(getComputedStyle(el).opacity))).toBe(progress ? 1 : 0)
+    await expect.poll(() => ridge.locator('.ridge-locator').evaluate(el => Number(getComputedStyle(el).opacity))).toBe(progress > .9 ? 1 : 0)
+  }
+  const atlas = page.locator('.geo-atlas')
+  const topics = atlas.getByRole('navigation', { name: '自由探索地图热点' })
+  await topics.getByRole('button', { name: '地质时间轴' }).click()
+  const slider = atlas.getByRole('slider')
+  await slider.focus()
+  await slider.press('ArrowRight')
+  await expect(atlas.locator('.atlas-entry')).toContainText('晚侏罗世至早白垩世')
+  await topics.getByRole('button', { name: '山名史料' }).click()
+  await expect(atlas.locator('.atlas-entry')).toContainText('元和郡县图志')
+  await topics.getByRole('button', { name: '保护区范围' }).click()
+  await expect(atlas.getByRole('checkbox')).toBeChecked()
+  for (const image of await atlas.locator('.leaflet-image-layer').all()) {
+    expect(await image.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  }
+  await atlas.locator('.terrain-map').screenshot({ path: info.outputPath('mountain-terrain.png') })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

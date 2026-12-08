@@ -102,6 +102,16 @@ const turningChapter = ref(0)
 const chapterAt = (index: number) => journeyChapters.find(chapter => chapter.scenes.includes(journeyScenes[index]!))
 watch(activeScene, (next, last) => { if (chapterAt(next) !== chapterAt(last)) turningChapter.value++ })
 const activeBackdrop = computed(() => backdrops[activeScene.value]!)
+const invitation = ref<HTMLDetailsElement>()
+const routeStops = [[10,64],[32,56],[54,69],[81,60],[88,30],[64,23],[39,32],[14,20]]
+const routePaper = ref<HTMLDetailsElement>()
+function openInvitation() {
+  if (invitation.value) invitation.value.open = true
+}
+function unfoldRoute() {
+  openInvitation()
+  if (routePaper.value) routePaper.value.open = true
+}
 const captionCovered = ref(false)
 const sceneProgress = ref(0)
 
@@ -125,6 +135,13 @@ let motionPreference: MediaQueryList | undefined
 function updateStory() {
   frame = 0
   if (!journey.value) return
+  for (const stage of document.querySelectorAll<HTMLElement>('.scroll-landscape')) {
+    const rect = stage.getBoundingClientRect()
+    const travel = Math.max(1, rect.height - window.innerHeight)
+    const progress = motion.value ? Math.max(0, Math.min(1, -rect.top / travel)) : 1
+    stage.style.setProperty('--pass', String(progress))
+    stage.dataset.still = String(!motion.value)
+  }
   const readingLine = window.innerHeight * .55
   let sceneIndex = 0
   journey.value.querySelectorAll<HTMLElement>('[data-scene]').forEach((section, index) => {
@@ -171,33 +188,41 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="scene-00" class="overview-banner story-prologue" aria-labelledby="overview-title">
+  <div id="scene-00" class="scroll-landscape prologue-landscape"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
+    <div class="mountain-mist" aria-hidden="true"></div>
     <div class="story-prologue-copy">
       <p class="story-location">{{ prologue.label }} · {{ prologue.name }}</p>
       <h1 id="overview-title">天目<span>·</span>寻境</h1>
       <p class="story-scene-title">{{ opening.code }} {{ opening.title }}</p>
       <p class="story-opening">{{ opening.text }}</p>
       <div class="story-prologue-actions">
-        <a class="story-button" :href="`#story-${journeyChapters[0]!.id}`">开启山林之旅<ArrowDown :size="18" /></a>
+        <a class="story-button" href="#story-departure">开启山林之旅<ArrowDown :size="18" /></a>
         <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
         <button type="button" class="story-resume" @click="openGuide"><Sparkles :size="15" />认识 AI 向导小目</button>
       </div>
     </div>
     <div class="story-prologue-bottom">
-      <a href="#story-departure" class="story-scroll"><span>向下，展开研学地图</span><ArrowDown :size="17" /></a>
+      <a href="#route-paper" class="story-scroll" @click="unfoldRoute"><span>向下，展开研学地图</span><ArrowDown :size="17" /></a>
       <span>山水插画与实景 · {{ opening.images![0]!.caption }} · {{ opening.images![0]!.credit }}<template v-if="opening.pending"> · {{ opening.pending }}</template></span>
     </div>
-  </section>
+  </section></div>
 
   <section id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
-      <p class="story-location">{{ prologue.focus }}</p>
-      <h2>青年地理考察者，<br />请收下这份邀请。</h2>
-      <p class="story-departure-text">{{ prologue.summary }}</p>
-      <details class="story-map">
+      <details ref="invitation" class="mountain-envelope">
+        <summary><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal">启</span></summary>
+        <div class="invitation-sheet"><p>青年地理考察者：</p><p>邀你循山而行。从地图上找到天目山，在山麓辨物产，沿古道观察森林如何随海拔改变。请带上你的问题，把沿途发现记进手记。</p><p class="mail-sign">西天目山研学小组</p>
+          <a href="#route-paper" @click="unfoldRoute">接受邀请，展开路线图 ↓</a>
+        </div>
+      </details>
+      <details id="route-paper" ref="routePaper" class="story-map folded-route">
         <summary><MapIcon :size="17" />展开研学地图<small>{{ storyChapters.length }} 章 · {{ sceneCount }} 个场景</small></summary>
         <nav aria-label="研学地图">
+          <div class="route-drawing" aria-label="章节行进路线示意">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 64 C16 58 21 51 32 56 S43 74 54 69 S71 63 81 60 Q98 50 88 30 Q84 16 64 23 T39 32 Q22 34 14 20" /></svg>
+            <a v-for="(chapter,i) in storyChapters" :key="chapter.id" :href="chapter.id === 'prologue' ? '#scene-00' : '#story-'+chapter.id" :style="{left:routeStops[i]![0]+'%',top:routeStops[i]![1]+'%'}" :aria-label="chapter.label+' '+chapter.name"><i></i>{{ chapter.name.split(' · ')[0] }}</a>
+          </div>
           <ol>
             <li v-for="chapter in storyChapters" :key="chapter.id">
               <a :href="chapter.id === 'prologue' ? '#scene-00' : `#story-${chapter.id}`" class="story-map-chapter"><span>{{ chapter.label }}</span><strong>{{ chapter.name }}</strong></a>
@@ -242,6 +267,13 @@ onBeforeUnmount(() => {
     <div class="story-chapters">
       <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
         <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
+          <div v-if="scene.code === '01'" class="scroll-landscape ridge-landscape">
+            <div class="ridge-frame">
+              <img :src="scene.images![0]!.src" alt="从仙人顶眺望云层与远处山脊" />
+              <div class="ridge-title"><p>第一章 · 访山珍</p><h2>{{ scene.title }}</h2></div>
+              <div class="ridge-locator"><div class="summit-inset" aria-hidden="true"><i></i></div><span>仙人顶</span><b>1506 m</b><small>观景位置 · 西天目山主峰</small></div>
+            </div>
+          </div>
           <div class="story-chapter-intro story-spread">
             <div class="story-chapter-copy story-scene-copy">
               <div v-if="sceneIndex === 0" class="story-chapter-kicker">
