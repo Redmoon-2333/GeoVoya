@@ -62,12 +62,18 @@ onBeforeUnmount(stop)
 
 <style scoped>
 .volume-turn{position:fixed;inset:0;z-index:48;overflow:hidden;pointer-events:none;background:repeating-linear-gradient(0deg,#5a472919 0 1px,transparent 1px 4px),linear-gradient(95deg,#a68d63,#ecddbc 12%,#c7b18c 94%,#8a724f)}
-.turn-painting{position:absolute;inset:6% 4%;background:linear-gradient(90deg,#19352f30,#122a2266),url('/lessons/mountain-weather/assets/painting.jpg') center/cover;box-shadow:0 0 0 1px #796344,0 0 0 5px #d2c09a,0 0 0 6px #8f7952}
-.turn-inscription{opacity:0;position:absolute;left:14%;top:17%;height:66%;display:flex;align-items:flex-start;gap:clamp(10px,2vw,32px);writing-mode:vertical-rl;color:#fff3d4;text-shadow:0 2px 12px #11291f;font-family:var(--kai)}
-.turn-inscription small{letter-spacing:.22em}.turn-inscription strong{font:600 clamp(27px,min(5vw,6vh),65px)/1.2 var(--kai);letter-spacing:.1em}
+.turn-painting{position:absolute;inset:6% 4%;background:linear-gradient(90deg,#19352f12 35%,#10271dc2),url('/lessons/mountain-weather/assets/painting.jpg') center/cover;box-shadow:0 0 0 1px #796344,0 0 0 5px #d2c09a,0 0 0 6px #8f7952}
+.turn-inscription {
+  position:absolute; inset:50% 10% auto auto; transform:translateY(-50%);
+  width:min(78%, 56rem); display:grid; justify-items:end; gap:clamp(10px,2vh,22px);
+  opacity:0; text-align:right; color:#fff3d4; text-shadow:0 2px 8px #12271d;
+  font-family:var(--kai);
+}
+.turn-inscription small {letter-spacing:.18em}
+.turn-inscription strong {font:400 clamp(27px,4.3vw,72px)/1.2 var(--brush);text-wrap:balance}
 .turn-inscription i{writing-mode:horizontal-tb;background:#914237;border:2px double #e8b797;color:#ffebc8;font:16px/1.1 var(--kai);padding:3px}
 .turn-scroll .turn-rod{position:absolute;inset:0 auto 0 0;width:18px;background:linear-gradient(90deg,#423222,#d6b580,#7e6244,#33291f);animation:cross-sheet .48s cubic-bezier(.65,0,.25,1) forwards}
 @keyframes cross-sheet{to{transform:translateX(100vw)}}
 .turn-collect .turn-painting{inset:9% 23%;border-left:12px ridge #a48c60;box-shadow:6px 8px 22px #372a1d80}
-.turn-collect .turn-inscription{left:32%}
+.turn-collect .turn-inscription{right:27%;width:46%}
 </style>

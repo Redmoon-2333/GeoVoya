@@ -86,7 +86,7 @@ export const storyChapters: StoryChapter[] = [
           { src: landmark('chanyuan.webp'), caption: '禅源寺外景', credit: 'Yxh1433 · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Chanyuan_Temple_Outside.jpg' },
           { src: '/story/geography/forest-stone-steps.webp', caption: '林间石阶（古道场景配图）', credit: '地理组提供', portrait: true },
         ],
-        pending: '全景为团队林地样例；古道指定点位待核',
+        pending: '阳坡全景可观察柳杉与老殿，栽植故事据地方记述',
         tasks: ['methods'],
       },
       {
@@ -180,7 +180,7 @@ export const storyChapters: StoryChapter[] = [
         code: '10', title: '千秋古杏又生枝',
         text: '一株古杏，数干相依。循着树干向下，便能发现基部萌生的新枝。古树以这样的方式延续自身，而古老植物谱系的长久留存，还需要适宜的生境与种群更新。',
         source: 'paper.people.com.cn',
-        pending: '古银杏实拍与萌蘖示意待补',
+        pending: '五世同堂古银杏实景见地理组全景，更新机制见上方示意',
 
       },
     ],

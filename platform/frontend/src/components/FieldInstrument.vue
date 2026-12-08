@@ -64,7 +64,7 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
 <div v-else-if="scene.code==='03' || scene.code==='08'">
 <figure class="lens"><img :src="scene.code==='03'?'/story/geography/forest-stone-steps.webp':'/story/geography/exposed-tree-bark.webp'" alt="地理组提供的观察照片"><button class="pin" style="left:46%;top:44%" @click="select(1)">{{ scene.code==='03'?'树干 · 栽杉故事':'树皮裸露处' }}</button></figure>
 <p v-if="active">{{ active[1] }}</p>
-<button @click="panorama=!panorama">{{ panorama?'收起':'进入' }}林地全景</button>
+<button v-if="scene.code==='08'" @click="panorama=!panorama">{{ panorama?'收起':'进入' }}林地全景</button>
 <LocalPanorama v-if="panorama" :panorama="demoCatalog.panorama_samples[0]!" @hotspot="emit('observe',$event.title+' · '+$event.prompt)"/>
 <template v-if="scene.code==='08'"><p>点选海拔，读取土样酸碱度</p><div class="ph-bars"><button v-for="([h,v],i) in ph" :key="h" :style="{height:(v!*9+30)+'px'}" @click="soil(i)">{{ h }} m</button></div>
 <p v-if="soilIndex>=0">pH {{ ph[soilIndex]![1] }}</p><small>地理组 V11 · L04 表 2，2022 年 6 月，0–20 cm。样地与照片中的树未建立对应关系。</small></template></div>

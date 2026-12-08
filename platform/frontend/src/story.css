@@ -273,7 +273,7 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .story-still .story-scene-image { transform: none; transition: none; }
 
 /* Mountain scrolls use the type and painted paper of the weather lesson. */
-.story-home { --brush: STXingkai, "Xingkai SC", STKaiti, KaiTi, serif; --kai: STKaiti, "Kaiti SC", KaiTi, serif; }
+.story-home { --brush: TianmuBrush, STXingkai, "Xingkai SC", STKaiti, KaiTi, serif; --kai: TianmuReading, STKaiti, "Kaiti SC", KaiTi, serif; }
 .story-prologue h1, .story-chapter-copy h2, .story-scene-copy h3, .story-ledger-heading h2 { font-family: var(--brush); }
 .story-prologue .story-opening, .story-chapter-text { font-family: var(--kai); font-size: clamp(17px,1.35vw,22px); }
 .story-prologue::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#132b25dd,#15292225),url('/lessons/mountain-weather/assets/painting.jpg') center/cover; pointer-events:none; }
@@ -419,7 +419,7 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .mountain-book {
   --volume-cream:#f7edce; --volume-gold:#cfb981; --volume-rule:#c1ad7b66;
   --volume-ink:#142b23; --volume-panel:#172f26f5;
-  --volume-script:STKaiti,"华文楷体","Kaiti SC",KaiTi,"楷体",serif;
+  --volume-script:TianmuReading,STKaiti,"华文楷体","Kaiti SC",KaiTi,"楷体",serif;
 }
 .folio-scene .story-scene-work {
   border:0;box-shadow:none;background:transparent;color:var(--volume-cream);
@@ -433,6 +433,7 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .folio-scene .field-scroll h4,.mountain-book .scene-cover :is(h2,h3),.weather-volume h2 {
   font-family:var(--volume-script);color:var(--volume-cream);letter-spacing:.06em;
 }
+.mountain-book .scene-cover :is(h2,h3),.folio-scene .field-scroll h4 {font-family:var(--brush);font-weight:400}
 .folio-scene .field-scroll :is(small,a),.folio-scene .scene-references :is(p,span,a){color:#d8d8bd}
 .folio-scene .field-scroll :is(.atlas-entry,.station-pair>div,.harvest,.slope-map,.hall-section svg,.botany,.transect){color:var(--volume-ink)}
 .folio-scene .field-scroll .station-pair>div{background:#e9e2ce;padding:clamp(10px,2vw,24px)}
@@ -486,3 +487,36 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 }
 @media(max-width:1000px){.expedition-index ol{grid-template-columns:1fr}#story-departure{gap:26px}}
 @media(max-width:760px){#story-departure{grid-template-columns:minmax(0,1fr);padding-inline:clamp(38px,7vw,56px)}}
+
+/* The opened envelope holds both leaves of the field letter. */
+#story-departure {display:block;min-height:70vh}
+.mountain-envelope {width:min(100%,44rem);margin:clamp(16px,5vh,64px) auto 0}
+.mountain-envelope[open] {width:100%;margin-top:0}
+.mountain-envelope > summary {min-height:clamp(200px,30vh,310px);align-content:center;justify-items:center;perspective:900px}
+.mountain-envelope > summary::before {transform-origin:top;backface-visibility:hidden}
+.mountain-envelope > summary strong {text-align:center;color:#43392b}
+.seal-action {color:#583e29;font:15px var(--kai)}
+.mountain-envelope[open] > summary {min-height:6rem;padding:18px 8%;justify-items:start;background:#dfcda7}
+.mountain-envelope[open] > summary::before {transform:rotateX(155deg)}
+.mountain-envelope[open] .mail-seal,.mountain-envelope[open] .seal-action {display:none}
+.mountain-envelope[open] > .invitation-sheet {padding:clamp(22px,4vw,60px);line-height:1.8;background:linear-gradient(95deg,#ecdfc4,#faf3df 5%,#f7efd9 92%,#e5d6ba)}
+.invitation-sheet > p {max-width:56em}
+.letter-atlas {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(22px,4vw,68px);margin-top:24px;border-top:1px solid #ac966e;padding-top:24px}
+.letter-atlas h2 {display:flex;align-items:center;gap:.5em;margin:0 0 18px;color:#3c4938;font:400 clamp(22px,2.2vw,36px) var(--brush)}
+.letter-atlas .expedition-index {border:0;padding:0;color:#3e4538}
+.letter-atlas .story-map-chapter strong,.letter-atlas .story-map-scenes a {color:#334738}
+.letter-atlas .story-map-chapter span,.letter-atlas .expedition-index li>p {color:#705d40}
+.letter-atlas .expedition-index li {border-color:#ae98725c}
+.letter-atlas a {text-decoration:none}
+.letter-atlas a:hover {text-decoration:underline}
+.letter-atlas .route-drawing {min-height:310px}
+#story-departure .story-motion-toggle,#story-departure .welcome-strip {display:block;width:fit-content;margin:16px auto}
+@keyframes receive-letter {from {opacity:0;transform:translateY(46px) rotate(-4deg) scale(.9)} to {opacity:1;transform:none}}
+@keyframes lift-flap {from {transform:rotateX(0)} to {transform:rotateX(155deg)}}
+@keyframes draw-letter {from {opacity:0;transform:translateY(24px);clip-path:inset(0 0 95%)} to {opacity:1;transform:none;clip-path:inset(0)}}
+@media(prefers-reduced-motion:no-preference){
+  .mountain-book:not(.story-still) .mountain-envelope:not([open]) {animation:receive-letter .75s cubic-bezier(.18,.72,.26,1) both}
+  .mountain-book:not(.story-still) .mountain-envelope[open] > summary::before {animation:lift-flap .42s ease-out both}
+  .mountain-book:not(.story-still) .mountain-envelope[open] > .invitation-sheet {animation:draw-letter .55s .18s ease-out both}
+}
+@media(max-width:850px){.letter-atlas{grid-template-columns:1fr}.letter-atlas .expedition-index ol{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}}

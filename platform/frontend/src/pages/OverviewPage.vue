@@ -10,6 +10,7 @@ import { storyChapters, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
+import GeographyTour from '../components/GeographyTour.vue'
 import VolumeTransition, { type TurnMode, type VolumeTurn } from '../components/VolumeTransition.vue'
 import FolioSteps from '../components/FolioSteps.vue'
 import MountainWeatherLesson from '../components/MountainWeatherLesson.vue'
@@ -97,13 +98,8 @@ watch(() => folio.value.id, id => visited.value.add(id), { immediate:true })
 const isPage = (id:string) => folio.value.id === id
 const invitation = ref<HTMLDetailsElement>()
 const routeStops = [[10,78],[33,69],[56,78],[80,63],[65,46],[39,43],[46,22],[80,14]]
-const routePaper = ref<HTMLDetailsElement>()
-function openInvitation() {
-  if (invitation.value) invitation.value.open = true
-}
 function unfoldRoute() {
-  openInvitation()
-  if (routePaper.value) routePaper.value.open = true
+  if (invitation.value) invitation.value.open = true
 }
 
 
@@ -190,13 +186,12 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
   <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
       <details id="field-invitation" ref="invitation" class="mountain-envelope">
-        <summary><span class="mail-stamp" aria-hidden="true"><img src="/brand/geovoya-mark.png" alt="" /></span><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal">启</span></summary>
+        <summary><span class="mail-stamp" aria-hidden="true"><img src="/brand/geovoya-mark.png" alt="" /></span><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal" aria-hidden="true">启</span><span class="seal-action">启封读信</span></summary>
         <div class="invitation-sheet"><p>青年地理考察者：</p><p>邀你循山而行。从地图上找到天目山，在山麓辨物产，沿古道观察森林如何随海拔改变。请带上你的问题，把沿途发现记进手记。</p><p class="mail-sign">西天目山研学小组</p>
-          <a href="#route-paper" @click="unfoldRoute">接受邀请，展开路线图 ↓</a>
-        </div>
-      </details>
-      <details open id="route-paper" ref="routePaper" class="story-map folded-route">
-        <summary><MapIcon :size="17" />研学路线图<small>{{ storyChapters.length }} 章 · {{ sceneCount }} 个场景</small></summary>
+          <div class="letter-atlas">
+            <section id="route-paper" class="letter-map">
+              <h2><MapIcon :size="20" />研学路线图</h2>
+              <p>{{ storyChapters.length }} 章 · {{ sceneCount }} 个场景</p>
         <nav aria-label="研学地图">
           <div class="route-drawing" aria-label="章节行进路线示意">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 78 Q21 64 33 69 T56 78 Q73 80 80 63 Q85 52 65 46 T39 43 Q26 31 46 22 T80 14" /></svg>
@@ -204,18 +199,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
           </div>
 
         </nav>
-      </details>
-      <button type="button" class="story-motion-toggle" :aria-pressed="motionSetting" :disabled="systemReduced" :title="systemReduced ? '系统已设置减少动态效果' : undefined" @click="motionSetting = !motionSetting">
-        <Compass :size="15" />场景动画：{{ motion ? '开' : '关' }}
-      </button>
-      <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
-        <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具，也可跳过导览</h3>
-        <div class="welcome-actions">
-          <button class="story-text-button" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
-          <button class="story-text-button" @click="skip()">直接开始<ArrowRight :size="15" /></button>
-        </div>
-      </section>
-    </div>
+            </section>
     <nav class="expedition-index" aria-label="章节目录">
       <h2>研学卷目</h2>
           <ol>
@@ -229,6 +213,21 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
             </li>
           </ol>
     </nav>
+          </div>
+        </div>
+      </details>
+      <button type="button" class="story-motion-toggle" :aria-pressed="motionSetting" :disabled="systemReduced" :title="systemReduced ? '系统已设置减少动态效果' : undefined" @click="motionSetting = !motionSetting">
+        <Compass :size="15" />场景动画：{{ motion ? '开' : '关' }}
+      </button>
+      <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
+        <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具，也可跳过导览</h3>
+        <div class="welcome-actions">
+          <button class="story-text-button" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
+          <button class="story-text-button" @click="skip()">直接开始<ArrowRight :size="15" /></button>
+        </div>
+      </section>
+    </div>
+
   </section>
 
   <div v-show="folio.scene.code !== '00' && !isPage('module-tools')" class="story-journey folio-scene" :class="{ 'story-still': !motion }">
@@ -256,6 +255,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
           <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
               <MountainWeatherLesson v-if="scene.code === '05'" :turn="turn" :ref="el => { weatherLesson = el as InstanceType<typeof MountainWeatherLesson> }" />
               <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
+              <GeographyTour v-if="isPage('experience-'+scene.code) && (scene.code === '03' || scene.code === '10')" :scene="scene.code" />
               <div v-if="scene.links?.length" class="story-scene-links">
                 <template v-for="link in scene.links" :key="link.label">
                   <a v-if="'href' in link" :href="route.query.demo === '1' ? link.href + '?demo=1' : link.href" class="story-button">{{ link.label }}<ArrowRight :size="16" /></a>

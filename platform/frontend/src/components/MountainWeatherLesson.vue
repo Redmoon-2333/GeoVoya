@@ -67,7 +67,31 @@ function ready() {
   })
   const embedded = doc.createElement('style')
   embedded.textContent = 'html,body{margin:0;padding:0;min-height:0;overflow:hidden}body>header,body>footer,#nav{display:none!important}main{display:flow-root;margin:0}main>section[hidden]{display:none!important}main>section:not([hidden]){padding-top:max(var(--volume-inset,140px),6vw)}'
+  embedded.textContent += `html,body{overscroll-behavior-y:auto}
+    #warm {--warm-gutter:clamp(42px,7vw,140px);padding-inline:var(--warm-gutter);
+      background:linear-gradient(90deg,#112a20e0,#13291f88),url('assets/forest.jpg') center top/cover}
+    #warm .thermal-journey{width:calc(100% + 2 * var(--warm-gutter));max-width:none;margin-inline:calc(-1 * var(--warm-gutter))}
+    #warm .thermal-land{mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent)}
+    #warm #tempChartBox{width:100%;max-width:none}
+    main>section>h2{font-family:TianmuBrush,serif!important;font-weight:400!important}
+    main>section>h2+p{font-family:TianmuReading,serif!important}
+  `
   doc.head.append(embedded)
+  // The lesson frame fits its document. Send vertical wheel input to the outer page,
+  // while keeping zoom, horizontal gestures and scrollable controls native.
+  doc.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
+    let node = event.target as HTMLElement | null
+    while (node && node !== doc.body) {
+      const scrollable = /auto|scroll/.test(doc.defaultView!.getComputedStyle(node).overflowY)
+      if (scrollable && (event.deltaY < 0 ? node.scrollTop > 0 : node.scrollTop + node.clientHeight < node.scrollHeight - 1)) return
+      node = node.parentElement
+    }
+    if (!event.cancelable) return
+    event.preventDefault()
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
+    window.scrollBy({ top: event.deltaY * unit, behavior: 'instant' })
+  }, { passive: false })
   doc.addEventListener('click', event => {
     const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
     const stop = sections.find(([id]) => '#' + id === anchor?.hash)
