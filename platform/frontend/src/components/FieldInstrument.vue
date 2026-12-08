@@ -9,24 +9,26 @@ const props=defineProps<{scene:StoryScene; entries:[string,string][]}>()
 const emit=defineEmits<{observe:[text:string]}>()
 const pick=ref(-1), flip=ref(false), amount=ref(50), panorama=ref(false), guess=ref(-1)
 const tray = ref<HTMLElement>()
-let trayFrame = 0
-let manualTurn = false
-let trayEntered = false
-function followTray() {
-  cancelAnimationFrame(trayFrame)
-  trayFrame = requestAnimationFrame(() => {
-    if (!tray.value || manualTurn || document.querySelector('.story-journey')?.classList.contains('story-still')) return
-    const top = tray.value.getBoundingClientRect().top
-    if (top < 0 || top > innerHeight) return
-    if (top >= innerHeight * .45) trayEntered = true
-    if (!trayEntered) return
-    const reverse = top < innerHeight * .28
-    if (flip.value !== reverse) { flip.value = reverse; pick.value = -1 }
-  })
+let trayObserver: IntersectionObserver | undefined
+let turnTimer: number | undefined
+function stopPreview() {
+  trayObserver?.disconnect()
+  window.clearTimeout(turnTimer)
 }
-function turnTray() { manualTurn = true; flip.value = !flip.value; pick.value = -1 }
-onMounted(() => { if (props.scene.code === '02') window.addEventListener('scroll', followTray, { passive:true }) })
-onBeforeUnmount(() => { window.removeEventListener('scroll', followTray); cancelAnimationFrame(trayFrame) })
+function turnTray() { stopPreview(); flip.value = !flip.value; pick.value = -1 }
+onMounted(() => {
+  if (!tray.value) return
+  trayObserver = new IntersectionObserver(([entry]) => {
+    window.clearTimeout(turnTimer)
+    if (!entry?.isIntersecting) return
+    turnTimer = window.setTimeout(() => {
+      if (!tray.value?.closest('.story-still')) flip.value = true
+      stopPreview()
+    }, 4000)
+  }, { threshold: .55 })
+  trayObserver.observe(tray.value)
+})
+onBeforeUnmount(stopPreview)
 const active=computed(()=>props.entries[pick.value])
 function select(i:number){pick.value=i;const item=props.entries[i];if(item)emit('observe',item.join(' · '))}
 const pantryShapes=[
@@ -55,7 +57,7 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
 <template>
 <RegionAtlas v-if="scene.code==='01'" @located="emit('observe',$event)"/>
 <div v-else-if="scene.code==='02'">
-<div ref="tray" class="harvest" :key="String(flip)"><button v-for="i in (flip?[3,4,5]:[0,1,2])" :key="i" @click="select(i)"><svg viewBox="0 0 54 52" width="48" height="46" aria-hidden="true"><path :d="pantryShapes[i]" :fill="pantryColors[i]" stroke="#634e32" stroke-width="1.6"/></svg>{{ entries[i]![0] }}</button></div>
+<div ref="tray" @pointerdown="stopPreview" @focusin="stopPreview" class="harvest" :key="String(flip)"><button v-for="i in (flip?[3,4,5]:[0,1,2])" :key="i" @click="select(i)"><svg viewBox="0 0 54 52" width="48" height="46" aria-hidden="true"><path :d="pantryShapes[i]" :fill="pantryColors[i]" stroke="#634e32" stroke-width="1.6"/></svg>{{ entries[i]![0] }}</button></div>
 <button @click="turnTray">翻转竹匾 · {{ flip?'看老三宝':'看新三宝' }}</button><p aria-live="polite">{{ active?.[1] || '点选物产，辨认原植物与取用部位。' }}</p>
 <button v-if="active" :disabled="productCollection.includes(pick)" @click="collectProduct">{{ productCollection.includes(pick) ? '已收藏' : '收藏这件物产' }}</button><p v-if="productCollection.length">我的物产图鉴 · {{productCollection.map(i=>entries[i]?.[0]).join('、')}}</p><details v-if="pick===2"><summary>山核桃经济林图鉴</summary><p>采收果实、取食种仁。调查时比较林地坡度、覆盖和经营方式，记录哪些位置可能发生水土流失。</p></details><div class="scroll-crossings"><a class="story-product" href="#scene-06">天目青顶 · 看茶园</a><a class="story-product" href="#scene-10">白果 · 看古银杏</a></div>
 </div>

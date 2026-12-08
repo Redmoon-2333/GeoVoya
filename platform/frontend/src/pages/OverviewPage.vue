@@ -130,18 +130,12 @@ watch(motionSetting, value => {
 
 const journey = ref<HTMLElement>()
 let frame = 0
+let entranceObserver: IntersectionObserver | undefined
 let motionPreference: MediaQueryList | undefined
 
 function updateStory() {
   frame = 0
   if (!journey.value) return
-  for (const stage of document.querySelectorAll<HTMLElement>('.scroll-landscape')) {
-    const rect = stage.getBoundingClientRect()
-    const travel = Math.max(1, rect.height - window.innerHeight)
-    const progress = motion.value ? Math.max(0, Math.min(1, -rect.top / travel)) : 1
-    stage.style.setProperty('--pass', String(progress))
-    stage.dataset.still = String(!motion.value)
-  }
   const readingLine = window.innerHeight * .55
   let sceneIndex = 0
   journey.value.querySelectorAll<HTMLElement>('[data-scene]').forEach((section, index) => {
@@ -174,12 +168,21 @@ onMounted(async () => {
   window.addEventListener('scroll', scheduleStory, { passive: true })
   window.addEventListener('resize', scheduleStory)
   await nextTick()
+  entranceObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      entry.target.classList.add('has-entered')
+      entranceObserver?.unobserve(entry.target)
+    }
+  }, { threshold: .18 })
+  document.querySelectorAll('.scroll-landscape').forEach(stage => entranceObserver?.observe(stage))
   if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$)/.test(location.hash)) {
     document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
   }
   scheduleStory()
 })
 onBeforeUnmount(() => {
+  entranceObserver?.disconnect()
   cancelAnimationFrame(frame)
   motionPreference?.removeEventListener('change', syncReducedMotion)
   window.removeEventListener('scroll', scheduleStory)
@@ -188,7 +191,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div id="scene-00" class="scroll-landscape prologue-landscape"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
+  <div id="scene-00" class="scroll-landscape prologue-landscape" :class="{ animated: motion }"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="mountain-mist" aria-hidden="true"></div>
     <div class="story-prologue-copy">
@@ -236,7 +239,7 @@ onBeforeUnmount(() => {
         </nav>
       </details>
       <button type="button" class="story-motion-toggle" :aria-pressed="motionSetting" :disabled="systemReduced" :title="systemReduced ? '系统已设置减少动态效果' : undefined" @click="motionSetting = !motionSetting">
-        <Compass :size="15" />滚动动画：{{ motion ? '开' : '关' }}
+        <Compass :size="15" />场景动画：{{ motion ? '开' : '关' }}
       </button>
       <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
         <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具，也可跳过导览</h3>
@@ -267,7 +270,7 @@ onBeforeUnmount(() => {
     <div class="story-chapters">
       <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
         <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
-          <div v-if="scene.code === '01'" class="scroll-landscape ridge-landscape">
+          <div v-if="scene.code === '01'" class="scroll-landscape ridge-landscape" :class="{ animated: motion }">
             <div class="ridge-frame">
               <img :src="scene.images![0]!.src" alt="从仙人顶眺望云层与远处山脊" />
               <div class="ridge-title"><p>第一章 · 访山珍</p><h2>{{ scene.title }}</h2></div>

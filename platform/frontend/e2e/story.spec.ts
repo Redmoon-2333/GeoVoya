@@ -199,13 +199,11 @@ test('open the invitation, follow the itinerary and explore the mountain terrain
   await itinerary.screenshot({ path: info.outputPath('folded-itinerary.png') })
   await itinerary.getByRole('link', { name: /第一章/ }).click()
   const ridge = page.locator('.ridge-landscape')
-  for (const progress of [0, .45, .96]) {
-    await ridge.evaluate((el, fraction) => {
-      window.scrollTo({ top: scrollY + el.getBoundingClientRect().top + (el.clientHeight - innerHeight) * fraction, behavior: 'instant' })
-    }, progress)
-    await expect.poll(() => ridge.locator('.ridge-title').evaluate(el => Number(getComputedStyle(el).opacity))).toBe(progress ? 1 : 0)
-    await expect.poll(() => ridge.locator('.ridge-locator').evaluate(el => Number(getComputedStyle(el).opacity))).toBe(progress > .9 ? 1 : 0)
-  }
+  await expect(ridge).toHaveClass(/has-entered/)
+  const position = await page.evaluate(() => scrollY)
+  await expect(ridge.locator('.ridge-title')).toHaveCSS('opacity', '1')
+  await expect(ridge.locator('.ridge-locator')).toHaveCSS('opacity', '1')
+  expect(await page.evaluate(() => scrollY)).toBe(position)
   const atlas = page.locator('.geo-atlas')
   const topics = atlas.getByRole('navigation', { name: '自由探索地图热点' })
   await topics.getByRole('button', { name: '地质时间轴' }).click()
