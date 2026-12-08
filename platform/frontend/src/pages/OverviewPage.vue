@@ -5,10 +5,12 @@ import { ArrowDown, ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, M
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
+import { folios, resolveFolio } from '../course/folios'
 import { storyChapters, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
+import MountainWeatherLesson from '../components/MountainWeatherLesson.vue'
 import SceneFieldwork from '../components/SceneFieldwork.vue'
 import { localState } from '../localState'
 import InlineChapter from '../components/InlineChapter.vue'
@@ -94,14 +96,12 @@ const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
   '09': {src:'/lessons/images/b167f74f1071464ebb85.webp',caption:'森林剖面 · 地上地下关系示意',credit:'地理组 V11'},
   '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 交接图鉴转 WebP'},
 }
-const journeyScenes = journeyChapters.flatMap(chapter => chapter.scenes)
-const backdrops = journeyScenes.map(scene => ({ code: scene.code, ...(sceneArt[scene.code] || scene.images![0]!) }))
-const backdropSources = [...new Set(backdrops.map(item => item.src))]
-const activeScene = ref(0)
-const turningChapter = ref(0)
-const chapterAt = (index: number) => journeyChapters.find(chapter => chapter.scenes.includes(journeyScenes[index]!))
-watch(activeScene, (next, last) => { if (chapterAt(next) !== chapterAt(last)) turningChapter.value++ })
-const activeBackdrop = computed(() => backdrops[activeScene.value]!)
+const pageIndex = computed(() => resolveFolio(route.hash,route.query.study))
+const folio = computed(() => folios[pageIndex.value]!)
+const activeBackdrop = computed(() => sceneArt[folio.value.scene.code] || folio.value.scene.images![0]!)
+const visited = ref(new Set<string>())
+watch(() => folio.value.id, id => visited.value.add(id), { immediate:true })
+const isPage = (id:string) => folio.value.id === id
 const invitation = ref<HTMLDetailsElement>()
 const routeStops = [[10,64],[32,56],[54,69],[81,60],[88,30],[64,23],[39,32],[14,20]]
 const routePaper = ref<HTMLDetailsElement>()
@@ -112,8 +112,7 @@ function unfoldRoute() {
   openInvitation()
   if (routePaper.value) routePaper.value.open = true
 }
-const captionCovered = ref(false)
-const sceneProgress = ref(0)
+
 
 // Scroll motion can be switched off; the system reduced-motion setting always wins.
 const MOTION_KEY = 'geovoya:story-motion'
@@ -125,73 +124,41 @@ function readMotion() {
 }
 watch(motionSetting, value => {
   try { localStorage.setItem(MOTION_KEY, value ? 'on' : 'off') } catch { /* The choice still applies to this visit. */ }
-  scheduleStory()
 })
 
-const journey = ref<HTMLElement>()
-let frame = 0
-let entranceObserver: IntersectionObserver | undefined
-let motionPreference: MediaQueryList | undefined
-
-function updateStory() {
-  frame = 0
-  if (!journey.value) return
-  const readingLine = window.innerHeight * .55
-  let sceneIndex = 0
-  journey.value.querySelectorAll<HTMLElement>('[data-scene]').forEach((section, index) => {
-    if (section.getBoundingClientRect().top <= readingLine) sceneIndex = index
-  })
-  activeScene.value = sceneIndex
-  // The scene caption sits at the viewport bottom; hide it while a translucent activity panel covers that spot.
-  const captionLine = window.innerHeight - 60
-  captionCovered.value = [...journey.value.querySelectorAll<HTMLElement>('.story-activity, .story-scene-copy, .story-task-intro')].some(panel => {
-    const rect = panel.getBoundingClientRect()
-    return rect.top < captionLine && rect.bottom > captionLine
-  })
-  const bounds = journey.value.getBoundingClientRect()
-  const distance = Math.max(1, bounds.height - window.innerHeight)
-  sceneProgress.value = motion.value ? Math.min(1, Math.max(0, -bounds.top / distance)) : 0
-}
-
-function scheduleStory() {
-  if (!frame) frame = requestAnimationFrame(updateStory)
-}
-function syncReducedMotion() {
-  systemReduced.value = !!motionPreference?.matches
-  scheduleStory()
-}
-
-onMounted(async () => {
-  motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
-  syncReducedMotion()
-  motionPreference.addEventListener('change', syncReducedMotion)
-  window.addEventListener('scroll', scheduleStory, { passive: true })
-  window.addEventListener('resize', scheduleStory)
+const book = ref<HTMLElement>()
+let preference: MediaQueryList | undefined
+function syncMotion() { systemReduced.value = !!preference?.matches }
+async function arrive() {
   await nextTick()
-  entranceObserver = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      entry.target.classList.add('has-entered')
-      entranceObserver?.unobserve(entry.target)
-    }
-  }, { threshold: .18 })
-  document.querySelectorAll('.scroll-landscape').forEach(stage => entranceObserver?.observe(stage))
-  if (/^#(?:chapter-|activity-|scene-|story-|reflection-text$)/.test(location.hash)) {
-    document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'start' })
+  if (route.hash === '#route-paper') unfoldRoute()
+  if (['#current-task','#reflection-text','#activity-tools'].includes(route.hash)) {
+    document.getElementById(route.hash.slice(1))?.scrollIntoView({block:'start'})
+  } else {
+    window.scrollTo({top:0,behavior:'instant'})
   }
-  scheduleStory()
+  book.value?.focus({preventScroll:true})
+}
+watch(() => route.hash, arrive)
+onMounted(() => {
+  preference = matchMedia('(prefers-reduced-motion: reduce)')
+  syncMotion()
+  preference.addEventListener('change',syncMotion)
+  arrive()
 })
-onBeforeUnmount(() => {
-  entranceObserver?.disconnect()
-  cancelAnimationFrame(frame)
-  motionPreference?.removeEventListener('change', syncReducedMotion)
-  window.removeEventListener('scroll', scheduleStory)
-  window.removeEventListener('resize', scheduleStory)
-})
+onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
 </script>
 
 <template>
-  <div id="scene-00" class="scroll-landscape prologue-landscape" :class="{ animated: motion }"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
+  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion }">
+    <nav v-if="!isPage('scene-00')" class="folio-bar" aria-label="卷页导航">
+      <a href="#route-paper">卷目</a>
+      <span>{{ folio.chapter.label }} · {{ folio.title }}</span>
+      <a v-if="pageIndex > 0" :href="'#'+folios[pageIndex-1]!.id" aria-label="上一页">← 上一页</a>
+      <a v-if="pageIndex+1 < folios.length" :href="'#'+folios[pageIndex+1]!.id" aria-label="下一页">下一页 →</a>
+    </nav>
+    <div v-if="motion" :key="folio.id" class="folio-unroll" aria-hidden="true"><span>{{ folio.chapter.name }}</span></div>
+  <div v-show="isPage('scene-00')" id="scene-00" class="scroll-landscape prologue-landscape" :class="{ animated: motion, 'has-entered': isPage('scene-00') }"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="mountain-mist" aria-hidden="true"></div>
     <div class="story-prologue-copy">
@@ -206,12 +173,12 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div class="story-prologue-bottom">
-      <a href="#route-paper" class="story-scroll" @click="unfoldRoute"><span>向下，展开研学地图</span><ArrowDown :size="17" /></a>
+      <a href="#route-paper" class="story-scroll" @click="unfoldRoute"><span>展开研学地图</span><ArrowDown :size="17" /></a>
       <span>山水插画与实景 · {{ opening.images![0]!.caption }} · {{ opening.images![0]!.credit }}<template v-if="opening.pending"> · {{ opening.pending }}</template></span>
     </div>
   </section></div>
 
-  <section id="story-departure" class="story-departure" aria-label="研学起点">
+  <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
       <details ref="invitation" class="mountain-envelope">
         <summary><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal">启</span></summary>
@@ -260,42 +227,29 @@ onBeforeUnmount(() => {
     </section>
   </section>
 
-  <div ref="journey" class="story-journey" :class="{ 'story-still': !motion }" :style="{ '--story-progress': sceneProgress }">
-    <div class="story-scene" aria-hidden="true">
-      <img v-for="src in backdropSources" :key="src" :src="src" alt="" class="story-scene-image" :class="{ active: src === activeBackdrop.src }" />
-      <div v-if="motion && turningChapter" :key="turningChapter" class="scroll-turn"></div>
-      <div class="story-scene-caption" :class="{ covered: captionCovered }"><span>{{ activeBackdrop.code }}</span><span>{{ activeBackdrop.caption }}</span><small>{{ activeBackdrop.credit }}</small></div>
-      <div class="story-reading-progress"><span /></div>
-    </div>
+  <div v-show="folio.scene.code !== '00' && !isPage('module-tools')" class="story-journey folio-scene" :class="{ 'story-still': !motion }">
+
     <div class="story-chapters">
-      <section v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
-        <article v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
-          <div v-if="scene.code === '01'" class="scroll-landscape ridge-landscape" :class="{ animated: motion }">
-            <div class="ridge-frame">
-              <img :src="scene.images![0]!.src" alt="从仙人顶眺望云层与远处山脊" />
-              <div class="ridge-title"><p>第一章 · 访山珍</p><h2>{{ scene.title }}</h2></div>
-              <div class="ridge-locator"><div class="summit-inset" aria-hidden="true"><i></i></div><span>仙人顶</span><b>1506 m</b><small>观景位置 · 西天目山主峰</small></div>
-            </div>
-          </div>
-          <div class="story-chapter-intro story-spread">
-            <div class="story-chapter-copy story-scene-copy">
+      <section v-show="chapter === folio.chapter" v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-labelledby="`story-${chapter.id}-title`">
+        <article v-show="scene === folio.scene" v-for="(scene, sceneIndex) in chapter.scenes" :id="`scene-${scene.code}`" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
+          <div v-show="isPage('scene-'+scene.code)" class="story-chapter-intro scene-cover" :class="{ 'ridge-landscape scroll-landscape': scene.code === '01', animated: motion, 'has-entered': isPage('scene-'+scene.code) }">
+            <img v-if="scene.code === '01'" class="ridge-photo" :src="scene.images![0]!.src" alt="从仙人顶眺望云层与远处山脊" />
+            <div class="story-chapter-copy story-scene-copy" :class="{ 'ridge-title': scene.code === '01' }">
               <div v-if="sceneIndex === 0" class="story-chapter-kicker">
-                <p class="story-chapter-label"><span>{{ chapter.label }}</span>{{ chapter.focus }}</p>
+                <p class="story-chapter-label">{{ chapter.label }}</p>
                 <h2 :id="`story-${chapter.id}-title`">{{ chapter.name }}</h2>
                 <p class="story-chapter-text">{{ chapter.summary }}</p>
               </div>
-              <p class="story-chapter-label"><span>{{ scene.code }}</span>{{ chapter.label }} · {{ chapter.name }}</p>
+              <p class="story-chapter-label">场景 {{ scene.code }}</p>
               <h3>{{ scene.title }}</h3>
               <p class="story-chapter-text">{{ scene.text }}</p>
-              <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
-              <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
-              <p v-if="scene.images?.length" class="story-scene-credits">
-                <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
-              </p>
-              <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
-              <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
+              <a class="story-button" :href="`#experience-${scene.code}`">{{ scene.code === '05' ? '展卷 · 山间寒暖录' : '展卷研学' }}<ArrowRight :size="16" /></a>
             </div>
-            <div class="story-scene-work">
+              <div v-if="scene.code === '01'" class="ridge-locator"><div class="summit-inset" aria-hidden="true"><i></i></div><span>仙人顶</span><b>1506 m</b><small>观景位置 · 西天目山主峰</small></div>
+
+          </div>
+          <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
+              <MountainWeatherLesson v-if="scene.code === '05'" />
               <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
               <div v-if="scene.links?.length" class="story-scene-links">
                 <template v-for="link in scene.links" :key="link.label">
@@ -303,11 +257,19 @@ onBeforeUnmount(() => {
                   <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
                 </template>
               </div>
-            </div>
+              <aside class="scene-references">
+                <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
+              <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
+              <p v-if="scene.images?.length" class="story-scene-credits">
+                <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
+              </p>
+              <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
+              <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
+              </aside>
           </div>
 
-          <div v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task story-spread" :data-chapter="task.id">
-            <div class="story-chapter-intro story-task-intro">
+          <div v-show="isPage('chapter-'+task.id) || isPage('activity-'+task.id)" v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task" :data-chapter="task.id">
+            <div v-show="isPage('chapter-'+task.id)" class="story-chapter-intro story-task-intro">
               <div class="story-chapter-copy">
                 <p class="story-chapter-label"><span>{{ task.number }}</span>{{ task.title }}<small>{{ task.stateLabel }}</small></p>
                 <h2><span v-for="line in taskCopy[task.id].heading" :key="line">{{ line }}</span></h2>
@@ -317,7 +279,7 @@ onBeforeUnmount(() => {
                 <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ task.output }}</p>
               </div>
             </div>
-            <section :id="`activity-${task.id}`" class="story-activity" :aria-label="`${task.title}学习活动`">
+            <section v-if="visited.has('activity-'+task.id)" v-show="isPage('activity-'+task.id)" :id="`activity-${task.id}`" class="story-activity" :aria-label="`${task.title}学习活动`">
               <InlineChapter :chapter="task.id" />
             </section>
           </div>
@@ -326,7 +288,7 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <section class="story-ledger">
+  <section v-if="visited.has('module-tools')" v-show="isPage('module-tools')" class="story-ledger">
     <div class="story-ledger-heading">
       <p class="story-location">把发现带回来</p>
       <h2>今日所得，<br />记入科考手记。</h2>
@@ -351,4 +313,10 @@ onBeforeUnmount(() => {
       <div class="intro-video-grid"><IntroVideo v-for="video in availableVideos" :key="video.id" :video="video" /></div>
     </section>
   </section>
+  <nav class="folio-footer" aria-label="卷末翻页">
+    <a v-if="pageIndex" :href="'#'+folios[pageIndex-1]!.id">← 上一页</a>
+    <a v-if="pageIndex+1 < folios.length" :href="'#'+folios[pageIndex+1]!.id">翻至 · {{ folios[pageIndex+1]!.title }} →</a>
+    <a v-else href="#route-paper">合卷 · 回到卷目</a>
+  </nav>
+  </div>
 </template>

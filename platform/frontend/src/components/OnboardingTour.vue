@@ -115,8 +115,9 @@ function parseRoute(value: string) {
 async function navigateTo(index: number) {
   const { path, query } = parseRoute(onboardingSteps[index]!.route)
   const tab = query.tab
-  if (route.path === path && (!tab || String(route.query.tab || '') === tab)) return true
-  const failure = await router.push({ path, query })
+  const hash = index === 0 ? '#current-task' : index === 2 && mobile.value ? '#module-tools' : ''
+  if ((!hash || route.hash === hash) && route.path === path && (!tab || String(route.query.tab || '') === tab)) return true
+  const failure = await router.push({ path, query: { ...route.query, ...query }, hash })
   if (isNavigationFailure(failure, NavigationFailureType.aborted)) {
     note.value = '当前页面还有未保存的内容。先保存或确认离开，再点“下一步”继续。'
     return false

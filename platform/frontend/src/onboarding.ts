@@ -24,8 +24,8 @@ export const onboardingSteps: OnboardingStep[] = [
   },
   {
     route: '/', target: '.journey-nav', mobileTarget: '[aria-label="打开研学导航"]',
-    title: '沿着五步路线展开研学',
-    body: '通过顶部导航进入五个研学环节。手机上先打开左上角的导航菜单。每一步都可以自由进入，也可以沿着页面向下学习。',
+    title: '沿卷目进入研学',
+    body: '通过章节导航选择一卷，也可以用“上一页”和“下一页”依次研学。',
   },
   {
     route: '/', target: '.sidebar-tools', mobileTarget: '#module-tools',

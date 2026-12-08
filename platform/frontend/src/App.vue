@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { folios, resolveFolio } from './course/folios'
 import { storyChapters } from './course/chapters'
 import { useRoute } from 'vue-router'
 import {
@@ -17,6 +18,7 @@ import { provideInlineStudy } from './inlineStudy'
 
 const store = useFieldworkStore()
 const route = useRoute()
+const chapterIndex = computed(() => storyChapters.indexOf(folios[resolveFolio(route.hash,route.query.study)]!.chapter))
 const sidebarOpen = ref(false)
 const sidebar = ref<HTMLElement>(), menuButton = ref<HTMLButtonElement>()
 const { modules, completed, next } = useStudyModules()
@@ -63,8 +65,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     <div v-if="!store.loading && !store.error" id="study-navigation" ref="sidebar" class="study-sidebar" :class="{ open: sidebarOpen }" :role="sidebarOpen ? 'dialog' : undefined" :aria-modal="sidebarOpen || undefined" aria-label="研学导航">
       <div class="sidebar-heading"><span>研学路线</span><button class="icon-button mobile-menu" aria-label="收起研学导航" @click="sidebarOpen = false"><PanelLeftClose :size="18" /></button></div>
       <StudyLink to="/" class="sidebar-home" aria-label="首页" title="首页" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="18" /><span>首页</span></StudyLink>
-      <nav v-if="route.path==='/'" class="journey-nav chapter-navigation" aria-label="山行章节">
-        <a v-for="chapter in storyChapters" :key="chapter.id" :href="chapter.id==='prologue' ? '#scene-00' : '#story-'+chapter.id" :title="chapter.name" @click="sidebarOpen=false">
+      <nav v-if="route.path==='/'" class="journey-nav chapter-navigation" aria-label="山行章节" :style="{'--chapter-progress':chapterIndex/(storyChapters.length-1)}">
+        <a v-for="(chapter, index) in storyChapters" :aria-current="index === chapterIndex ? 'step' : undefined" :class="{ traversed:index < chapterIndex }" :key="chapter.id" :href="chapter.id==='prologue' ? '#scene-00' : '#story-'+chapter.id" :title="chapter.name" @click="sidebarOpen=false">
           {{ chapter.name.split(' · ')[0] }}
         </a>
       </nav>
@@ -84,11 +86,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
       <StudyLink v-if="next" :to="next.target" class="sidebar-next" @click="sidebarOpen = false">
         <span>建议继续</span><strong>{{ next.title }}<ArrowRight :size="16" /></strong>
       </StudyLink>
-      <div class="sidebar-tools">
-        <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-current="activePath === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="17" />{{ tool.title }}</StudyLink>
-        <button type="button" class="sidebar-tour" @click="sidebarOpen = false; start()"><BookOpenCheck :size="17" />新手引导</button>
-      </div>
     </div>
+      <div v-if="!store.loading && !store.error" class="sidebar-tools" :inert="sidebarOpen">
+        <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-label="tool.title" :title="tool.title" :aria-current="activePath === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="19" /></StudyLink>
+        <button type="button" class="sidebar-tour" aria-label="新手引导" title="新手引导" @click="sidebarOpen = false; start()"><BookOpenCheck :size="19" /></button>
+      </div>
   </header>
 
   <div v-if="store.loading" class="app-status"><RotateCw class="spin" :size="28" /><h1>正在打开研学档案</h1></div>

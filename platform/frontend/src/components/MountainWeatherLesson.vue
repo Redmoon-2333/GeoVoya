@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+
+const sections = [
+  ['intro', '展卷入山'], ['instrument', '观测仪器'], ['stations', '五候寻踪'],
+  ['warm', '登高问暖'], ['day', '一日寒暑'], ['wet', '林间寻润'],
+  ['cold', '寒意几重'], ['forest', '草木知候'], ['archive', '山野藏卷'],
+] as const
+type Stop = typeof sections[number][0]
+const current = ref<Stop>('intro')
+const frame = ref<HTMLIFrameElement>()
+const panel = ref<HTMLElement>()
+const height = ref(600)
+let observer: ResizeObserver | undefined
+
+function measure() {
+  const main = frame.value?.contentDocument?.querySelector('main')
+  if (main) height.value = Math.ceil(main.getBoundingClientRect().height)
+}
+function show(stop: Stop, bringIntoView = true) {
+  current.value = stop
+  const doc = frame.value?.contentDocument
+  if (!doc) return
+  doc.querySelectorAll<HTMLElement>('main > section').forEach(section => {
+    section.hidden = section.id !== stop
+  })
+  measure()
+  if (bringIntoView) panel.value?.scrollIntoView({ block: 'start', behavior:'instant' })
+}
+function syncViewport() {
+  frame.value?.contentDocument?.documentElement.style.setProperty('--page-vh', (window.innerHeight / 100) + 'px')
+  measure()
+}
+function ready() {
+  const doc = frame.value?.contentDocument
+  const main = doc?.querySelector('main')
+  if (!doc || !main) return
+  // Keep the original lesson artwork viewport-sized while the iframe follows its active page.
+  doc.querySelectorAll('style').forEach(style => {
+    style.textContent = style.textContent.replace(/(\d+(?:\.\d+)?)(?:s|d)?vh\b/g, 'calc($1 * var(--page-vh))')
+  })
+  const embedded = doc.createElement('style')
+  embedded.textContent = 'html,body{margin:0;padding:0;min-height:0;overflow:hidden}body>header,body>footer,#nav{display:none!important}main{display:flow-root;margin:0}main>section[hidden]{display:none!important}'
+  doc.head.append(embedded)
+  doc.addEventListener('click', event => {
+    const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
+    const stop = sections.find(([id]) => '#' + id === anchor?.hash)
+    if (stop) { event.preventDefault(); show(stop[0]) }
+  })
+  doc.querySelectorAll<HTMLAnchorElement>('a[href]:not([href^="#"]):not([download])').forEach(link => {
+    link.target = '_blank'
+    link.rel = 'noopener'
+  })
+  syncViewport()
+  show(current.value, false)
+  observer?.disconnect()
+  observer = new ResizeObserver(measure)
+  observer.observe(main)
+  window.addEventListener('resize', syncViewport)
+}
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('resize', syncViewport)
+})
+</script>
+
+<template>
+  <section ref="panel" class="weather-volume" aria-label="山间寒暖录专题">
+    <h2>山间寒暖录</h2>
+    <nav aria-label="山间寒暖录篇目">
+      <button v-for="[id, name] in sections" :key="id" :aria-pressed="current === id" @click="show(id)">{{ name }}</button>
+    </nav>
+    <iframe ref="frame" loading="lazy" title="山间寒暖录互动正文" src="/lessons/mountain-weather/index.html?embedded=1" :style="{height:height+'px'}" @load="ready" />
+  </section>
+</template>
+
+<style scoped>
+.weather-volume{scroll-margin-top:calc(var(--header-height) + 8px);background:#18352c;color:#f4ead4}
+.weather-volume h2{margin:0;padding:18px clamp(16px,3vw,40px) 4px;font:400 clamp(24px,3vw,38px)/1.4 var(--brush)}
+.weather-volume nav{display:flex;gap:4px 10px;flex-wrap:wrap;padding:6px clamp(16px,3vw,40px) 12px}
+.weather-volume button{color:inherit;min-height:44px;border:0;border-bottom:2px solid transparent;background:transparent;padding:4px 8px}
+.weather-volume button[aria-pressed=true]{color:#ffe3a6;border-color:#d4b77f}
+.weather-volume iframe{display:block;border:0;width:100%;background:#152e26}
+</style>

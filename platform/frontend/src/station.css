@@ -136,3 +136,36 @@ body:has(.learning-workspace)::before { content: ""; position: fixed; inset: 0; 
   .learning-workspace .page-heading { min-height: 140px; padding: 20px 0; }
   .learning-workspace .page-heading::before { inset-inline-start: 0; opacity: .35; }
 }
+
+/* The header floats on the landscape; only the icons and chapter thread carry edges. */
+.app-header,.app-header.home-header {isolation:isolate;grid-template-columns:auto minmax(0,1fr) auto;background:transparent;border:0;box-shadow:none}
+.app-header::before {content:"";position:absolute;inset:0 0 -20px;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,#10231ef2 0%,#10231ed6 44%,#10231e88 76%,transparent);backdrop-filter:blur(13px);mask-image:linear-gradient(#000 48%,#000b 75%,transparent)}
+.app-header>.sidebar-tools {display:flex;align-items:center;gap:8px;grid-column:auto;margin:0;padding:0;border:0}
+.app-header>.sidebar-tools :is(a,button){display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #d8d9bd69;border-radius:50%;color:#fff2d2;background:#1f362d61}
+.app-header>.sidebar-tools :is(a,button):hover,.app-header>.sidebar-tools a[aria-current="page"]{border-color:#e7cc8f;background:#38503f}
+.app-header>.sidebar-tools svg {color:inherit}
+@media(min-width:761px){
+  .app-header .study-sidebar {grid-template-columns:minmax(0,1fr) auto auto;column-gap:clamp(8px,1.5vw,24px)}
+  .app-header .sidebar-home {display:none}
+  .app-header .chapter-navigation {position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0}
+  .chapter-navigation::before,.chapter-navigation::after {content:"";position:absolute;pointer-events:none;left:6.25%;right:6.25%;bottom:6px;height:1px;background:#c7c9ab75}
+  .chapter-navigation::after {background:#f0cc80;transform-origin:left;transform:scaleX(var(--chapter-progress));transition:transform .35s ease-out}
+  .app-header .chapter-navigation a {position:relative;z-index:1;justify-content:center;min-height:44px;text-align:center;padding:0 0 13px;border:0;color:#e6eddf}
+  .chapter-navigation a::after {content:"";position:absolute;bottom:3px;left:50%;width:7px;height:7px;transform:translateX(-50%);border:1px solid #cad0b7;border-radius:50%;background:#294036}
+  .chapter-navigation a.traversed::after {background:#d5b376;border-color:#d5b376}
+  .app-header .chapter-navigation a[aria-current="step"] {color:#ffe3a8}
+  .chapter-navigation a[aria-current="step"]::after {background:#ffe3aa;border-color:#f8d798;box-shadow:0 0 0 3px #d6b47555}
+}
+@media(min-width:761px) and (max-width:1100px){
+  .app-header {gap:10px;padding-inline:14px}.home-header .study-sidebar{grid-template-columns:minmax(0,1fr)}
+  .home-header .journey-progress,.home-header .sidebar-next {display:none}
+  .home-header .brand small{display:none}
+}
+@media(max-width:760px){
+  .app-header,.app-header.home-header {display:flex;justify-content:space-between}
+  .app-header>.sidebar-tools{gap:4px}
+  .chapter-navigation a[aria-current="step"]{border-left:3px solid var(--marker);color:var(--marker)}
+}
+@media(prefers-reduced-motion:reduce){.chapter-navigation::after{transition:none}}
+
+@media(min-width:761px) and (max-width:1230px){:root{--header-height:76px}}

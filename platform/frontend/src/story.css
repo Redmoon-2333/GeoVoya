@@ -317,35 +317,6 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .story-scene::after {
   background: linear-gradient(90deg, #101d18ec, #101d18ce 32%, #101d186b 62%, #101d1878);
 }
-.story-spread {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  align-items: start;
-  gap: clamp(24px, 3.5vw, 68px);
-  width: min(100%, 1700px);
-  min-height: auto;
-  margin-inline: auto;
-  padding: clamp(64px, 7vw, 108px) clamp(24px, 4vw, 76px);
-}
-.story-spread .story-chapter-copy,
-.story-spread .story-activity {
-  width: 100%;
-  max-width: none;
-}
-.story-scene-work, .story-spread .story-task-intro { min-width: 0; }
-.story-scene-work > .field-scroll { margin: 4px 0 16px; }
-.story-task.story-spread { padding-top: 20px; }
-.story-task.story-spread .story-task-intro { padding: 0; }
-.story-spread .story-activity { min-width: 0; margin: 0; }
-@media (max-width: 900px) {
-  .story-spread {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    padding: 48px clamp(16px, 4vw, 32px);
-  }
-  .story-scene::after { background: linear-gradient(90deg, #101d18e3, #101d18bf); }
-}
-
 .scroll-landscape { position:relative; }
 .scroll-landscape .story-prologue,.ridge-frame { position:relative; min-height:100svh; overflow:hidden; }
 .scroll-landscape .story-prologue::before { display:none; }
@@ -402,3 +373,50 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 @keyframes disperse-mist { from { opacity:.95; } to { opacity:0; transform:translateX(14%); } }
 @keyframes reveal-scene { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
 @keyframes settle-marker { from { opacity:0; transform:translateY(-18px); } to { opacity:1; transform:none; } }
+
+.scene-cover,.story-task .story-task-intro {
+  position:relative; isolation:isolate; display:grid; place-items:center;
+  min-height:calc(100svh - var(--header-height));padding:clamp(42px,7vh,90px) clamp(20px,6vw,80px);
+  text-align:center;
+}
+.scene-cover .story-chapter-copy,.story-task-intro .story-chapter-copy {width:min(100%,760px);max-width:none}
+.scene-cover .story-chapter-label,.story-task-intro .story-chapter-label {justify-content:center}
+.scene-cover .story-chapter-text,.story-task-intro .story-chapter-text {margin-inline:auto;max-width:36em}
+.scene-cover .story-chapter-kicker {margin:0 auto 16px;padding:0;border:0}
+.scene-cover .story-button {margin-top:20px}
+.ridge-photo {position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.scene-cover.ridge-landscape {padding-bottom:145px}
+.scene-cover.ridge-landscape::after {content:"";position:absolute;inset:0;background:linear-gradient(#10251bb8,#10251ba8 60%,#11261cc7);z-index:-1}
+.scene-cover .ridge-title {position:static;color:inherit;text-shadow:none}
+.scene-cover .ridge-locator {bottom:14px;left:clamp(16px,4vw,66px);grid-template-columns:auto auto;gap:2px 10px;text-align:left}
+.scene-cover .summit-inset {grid-row:span 3;width:90px;height:68px;margin:0}
+.scene-cover .ridge-locator b {font-size:20px}
+.story-scene-work,.story-task .story-activity {width:min(100%,1600px);margin:0 auto;scroll-margin-top:calc(var(--header-height) + 10px)}
+.story-scene-work {padding:clamp(18px,3vw,44px) clamp(14px,3vw,48px) 48px}
+.story-task .story-activity {width:calc(100% - clamp(28px,6vw,96px))}
+.scene-references {margin-top:20px}.scene-references .story-scene-thumb {max-width:360px}
+
+.mountain-book {position:relative;isolation:isolate;min-height:100svh;outline:0;padding-top:var(--header-height);background:#142b24}
+.mountain-book .prologue-landscape {margin-top:calc(-1 * var(--header-height))}
+.folio-bar,.folio-footer {display:flex;align-items:center;gap:clamp(8px,2vw,28px);padding:8px clamp(14px,4vw,66px);color:#e8dbbd;background:linear-gradient(105deg,#223c32,#172c25);border-block:1px solid #b99b6360;font-family:var(--kai)}
+.folio-bar span {flex:1;min-width:0}.folio-bar a,.folio-footer a {display:inline-flex;align-items:center;min-height:44px;color:#ffedbf}
+.folio-footer {justify-content:space-between}.folio-footer a:last-child{margin-left:auto}
+.folio-scene {isolation:isolate;min-height:65svh}
+.mountain-book::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#0e231cd9,#182d26a8,#11291fc2),var(--folio-art) center/cover no-repeat}
+.folio-scene .story-chapters {margin-top:0}
+.folio-scene .scene-cover,.folio-scene .story-task-intro {min-height:calc(100svh - var(--header-height) - 60px)}
+.folio-scene .story-scene-work,.folio-scene .story-activity {border-inline:1px solid #ac9163;background:linear-gradient(90deg,#d2c29d,#f4ecd7 2%,#efe6ce 97%,#cdbb94);color:#273e30}
+.folio-scene .story-scene-work :is(.story-scene-credits,.story-scene-source,.story-scene-pending,.story-scene-note){color:#465541}
+.folio-scene .story-scene-work .story-button {background:#294835;color:#fff4d6}
+.folio-scene .story-activity {color:var(--ink);background:var(--glass)}
+.folio-unroll {z-index:8;pointer-events:none;position:fixed;inset:var(--header-height) 0 0;background:linear-gradient(90deg,#d6c49c,#f3ead4 83%,#d2b883 95%,#7c6342 98%,#d7c29b);transform-origin:left;animation:folio-unfurl .52s ease-out forwards}
+@keyframes folio-unfurl {to {transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.folio-unroll{display:none}}
+
+.folio-unroll {display:grid;place-items:center;background:linear-gradient(90deg,#d8c59fe6,#e8dcbee6 90%,#9c8051 97%,#e9d5a9),url('/lessons/mountain-weather/assets/painting.jpg') center/cover;animation:folio-unfurl .62s cubic-bezier(.47,.02,.36,1) forwards}
+.folio-unroll span {font:400 clamp(24px,4vw,62px)/1.5 var(--brush);color:#3c4938;letter-spacing:.12em}
+.folio-bar {border-bottom:3px double #ab9366}.folio-bar span {font-size:clamp(14px,1.6vw,21px)}
+.folio-scene .story-scene-work {border-block:5px double #8c754b;box-shadow:inset 7px 0 14px -12px #43351a,inset -7px 0 14px -12px #43351a}
+
+.mountain-book .folio-bar{background:transparent;border:0;padding-block:2px;color:#ccd5c5}
+.mountain-book .folio-bar a {font-size:14px}
