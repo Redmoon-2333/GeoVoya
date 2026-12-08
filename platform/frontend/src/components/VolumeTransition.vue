@@ -1,186 +1,170 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { nextTick, onBeforeUnmount, ref } from 'vue'
 
-type SceneTurnMode = 'scroll' | 'ink' | 'mist' | 'collect'
-export type TurnMode = SceneTurnMode | 'chapter-forward' | 'chapter-back'
-export type TurnCovers = { from: string; to: string }
-export type VolumeTurn = (mode: TurnMode, label: string, title: string, reveal: () => void) => void
-type TurnSpread = { label: string; summary: string; scene: string; lead: string; image: string; activity: string }
-const spread = ref<TurnSpread>()
-const sheet = ref<HTMLElement>()
+type TurnMode = 'chapter' | 'fade'
+type ChapterInscription = { label: string; title: string; caption: string }
+
+const mode = ref<TurnMode>()
+const chapter = ref<ChapterInscription>()
+const layer = ref<HTMLElement>()
+const scroll = ref<HTMLElement>()
+const rod = ref<HTMLElement>()
 const inscription = ref<HTMLElement>()
-const running = ref(false)
-const heading = ref('')
-const chapter = ref('')
-const kind = ref<TurnMode>('scroll')
-const chapterTurn = computed(() => kind.value === 'chapter-forward' || kind.value === 'chapter-back')
-const covers = ref<TurnCovers>()
-const leaf = ref<HTMLElement>()
-const oldHalf = ref<HTMLElement>()
-const curl = ref<HTMLElement>()
-const coverStyle = computed(() => {
-  if (!chapterTurn.value) return
-  const fallback = spread.value?.image || '/lessons/mountain-weather/assets/painting.jpg'
-  return {
-    '--previous-cover': 'url("'+(covers.value?.from || fallback)+'")',
-    '--next-cover': 'url("'+(covers.value?.to || fallback)+'")',
-  }
-})
 let sequence = 0
 let animations: Animation[] = []
+
 function stop() {
   sequence++
   for (const animation of animations) animation.cancel()
   animations = []
-  running.value = false
+  mode.value = undefined
 }
-async function play(mode: TurnMode, label: string, title: string, reveal: () => void, page?: TurnSpread, artwork?: TurnCovers) {
+
+function animate(element: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
+  const animation = element.animate(frames, { fill: 'both', ...options })
+  animations.push(animation)
+  return animation.finished
+}
+
+async function play(next: TurnMode, reveal: () => void, text?: ChapterInscription) {
   stop()
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { reveal(); return }
-  covers.value = artwork
-  spread.value = page
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) {
+    reveal()
+    return
+  }
+
   const token = sequence
-  kind.value = mode
-  chapter.value = label
-  heading.value = title
-  running.value = true
+  chapter.value = text
+  mode.value = next
   await nextTick()
-  if (sequence !== token || !sheet.value || !inscription.value) return
-  function animate(el: HTMLElement, frames: Keyframe[], duration: number, delay = 0, easing = 'cubic-bezier(.65,0,.25,1)') {
-    const animation = el.animate(frames, { duration, delay, easing, fill:'both' })
-    animations.push(animation)
-    return animation.finished
-  }
-  const entrance: Record<SceneTurnMode, Keyframe[]> = {
-    scroll: [{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],
-    ink: [{clipPath:'ellipse(0% 0% at 12% 48%)'},{clipPath:'ellipse(155% 155% at 12% 48%)'}],
-    mist: [{opacity:0,filter:'blur(9px)'},{opacity:1,filter:'blur(0px)'}],
-    collect: [{opacity:0,transform:'scale(1.04)'},{opacity:1,transform:'scale(1)'}],
-  }
+  if (sequence !== token || !layer.value) return
   try {
-    if (mode === 'chapter-forward' || mode === 'chapter-back') {
-      if (!leaf.value || !oldHalf.value || !curl.value) { reveal(); return }
-      const direction = mode === 'chapter-forward' ? -1 : 1
-      const rotation = (degrees: number, lift = 0) =>
-        `translateZ(${lift}px) rotateY(${direction * degrees}deg)`
+    if (next === 'chapter' && scroll.value && rod.value && inscription.value) {
+      // Match the handoff's scroll entrance, inscription, hold and dissolve.
+      const rollout = { duration: 1450, easing: 'cubic-bezier(.65,0,.25,1)' }
       await Promise.all([
-        animate(sheet.value, [{ opacity: 0 }, { opacity: 1 }], 150),
-        animate(leaf.value, [
-          { transform: rotation(0) },
-          { transform: rotation(26, 8), offset: .23 },
-          { transform: rotation(92, 24), offset: .53 },
-          { transform: rotation(158, 9), offset: .81 },
-          { transform: rotation(180) },
-        ], 880, 75, 'ease-in-out'),
-        animate(oldHalf.value, [{opacity:1, offset:0}, {opacity:1, offset:.51}, {opacity:0, offset:1}], 880, 75),
-        animate(curl.value, [{opacity:.12},{opacity:.9,offset:.48},{opacity:0}], 880, 75),
-        animate(inscription.value, [{opacity:0},{opacity:1}], 240, 720),
+        animate(scroll.value, [{ transform: 'translateX(-105%)' }, { transform: 'translateX(0)' }], rollout),
+        animate(rod.value, [{ transform: 'translateX(-30px)' }, { transform: 'translateX(100vw)' }], rollout),
       ])
       if (sequence !== token) return
       reveal()
-      await animate(sheet.value, [{opacity:1,offset:0},{opacity:1,offset:.18},{opacity:0}], 420, 0, 'ease-out')
-      return
+      await animate(inscription.value, [
+        { opacity: 0, transform: 'translateY(calc(-50% + 12px))' },
+        { opacity: 1, transform: 'translateY(-50%)' },
+      ], { duration: 650 })
+      if (sequence !== token) return
+      await animate(layer.value, [{ opacity: 1 }, { opacity: 0 }], {
+        delay: 1400, duration: 1100, easing: 'ease-in-out',
+      })
+    } else {
+      await animate(layer.value, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-in' })
+      if (sequence !== token) return
+      reveal()
+      await nextTick()
+      if (sequence !== token) return
+      await animate(layer.value, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out' })
     }
-    await Promise.all([
-      animate(sheet.value, entrance[mode], 480),
-      ...(page ? [animate(inscription.value, [{opacity:0,translate:'0 9px'},{opacity:1,translate:'0 0'}],250,90)] : []),
-    ])
-    if (sequence !== token) return
-    reveal()
-    await animate(inscription.value, page ? [{opacity:1},{opacity:1}] : [{opacity:0,translate:'0 12px'},{opacity:1,translate:'0 0'}],250)
-    await animate(sheet.value,[{opacity:1,offset:0},{opacity:1,offset:.3},{opacity:0}],650,0,'ease-in-out')
   } catch (error) {
+    // stop() cancels pending phases when a different destination wins.
     if (sequence === token) throw error
   } finally {
     if (sequence === token) stop()
   }
 }
-defineExpose({play,stop})
+
+defineExpose({ play, stop })
 onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div v-if="running" ref="sheet" class="volume-turn" :class="['turn-'+kind, { 'scene-turn': spread, 'chapter-turn': chapterTurn }]" :style="coverStyle" aria-hidden="true">
-    <div class="turn-painting" :style="spread ? { '--turn-image': 'url('+spread.image+')' } : undefined"></div><div class="turn-rod"></div>
-    <div v-if="chapterTurn" class="page-fold" aria-hidden="true">
-      <div ref="oldHalf" class="previous-half"></div>
-      <div ref="leaf" class="turning-leaf">
-        <div class="leaf-face leaf-front"></div>
-        <div class="leaf-face leaf-back"></div>
-        <div ref="curl" class="leaf-curl"></div>
-      </div>
-      <div class="fold-spine"></div>
+  <Teleport to="body" :disabled="mode !== 'chapter'">
+    <div v-if="mode" ref="layer" class="volume-turn" :data-mode="mode" aria-hidden="true">
+      <template v-if="mode === 'chapter'">
+        <div ref="scroll" class="scroll-silk">
+          <div class="scroll-painting"></div>
+          <div class="scroll-mounting"></div>
+          <span class="scroll-folio">天目山志 <i></i> 研学长卷</span>
+          <span class="scroll-colophon">山川有序　草木有时</span>
+        </div>
+        <div ref="rod" class="scroll-rod"></div>
+        <div ref="inscription" class="scroll-inscription">
+          <small>天目山水长卷 · {{ chapter?.label }}</small>
+          <strong>{{ chapter?.title }}</strong>
+          <span>{{ chapter?.caption }}</span>
+          <b class="scroll-seal">天目<br>寻境</b>
+        </div>
+      </template>
     </div>
-    <div v-if="spread" ref="inscription" class="turn-spread">
-      <div class="turn-chapter"><small>{{ spread.label }}</small><strong>{{ chapter }}</strong><p>{{ spread.summary }}</p></div>
-      <div class="turn-scene"><small>场景 {{ spread.scene }}<template v-if="spread.activity"> · {{ spread.activity }}</template></small><strong>{{ heading }}</strong><p>{{ spread.lead }}</p></div>
-    </div>
-    <div v-else ref="inscription" class="turn-inscription"><small>{{ chapter }}</small><strong>{{ heading }}</strong><i>天目<br>寻境</i></div>
-  </div>
+  </Teleport>
 </template>
 
 <style scoped>
-.volume-turn{position:fixed;inset:0;z-index:48;overflow:hidden;pointer-events:none;background:repeating-linear-gradient(0deg,#5a472919 0 1px,transparent 1px 4px),linear-gradient(95deg,#a68d63,#ecddbc 12%,#c7b18c 94%,#8a724f)}
-.turn-painting{position:absolute;inset:6% 4%;background:linear-gradient(90deg,#19352f12 35%,#10271dc2),url('/lessons/mountain-weather/assets/painting.jpg') center/cover;box-shadow:0 0 0 1px #796344,0 0 0 5px #d2c09a,0 0 0 6px #8f7952}
-.turn-inscription {
-  position:absolute; inset:50% 10% auto auto; transform:translateY(-50%);
-  width:min(78%, 56rem); display:grid; justify-items:end; gap:clamp(10px,2vh,22px);
-  opacity:0; text-align:right; color:#fff3d4; text-shadow:0 2px 8px #12271d;
-  font-family:var(--kai);
+.volume-turn {position:fixed;inset:0;z-index:100;overflow:hidden;pointer-events:none}
+.volume-turn[data-mode="chapter"] {pointer-events:auto;touch-action:none}
+.volume-turn[data-mode="fade"] {background:#142b24;opacity:0}
+.scroll-silk {
+  position:absolute;inset:0;overflow:hidden;transform:translateX(-105%);
+  background:
+    repeating-linear-gradient(0deg,#54432a15 0,transparent 1px 4px),
+    repeating-linear-gradient(90deg,#fff4d215 0,transparent 1px 5px),
+    radial-gradient(ellipse,#e6d7b4,#a18b64);
+  box-shadow:inset 0 0 90px #4c382d55;
 }
-.turn-inscription small {letter-spacing:.18em}
-.turn-inscription strong {font:400 clamp(27px,4.3vw,72px)/1.2 var(--brush);text-wrap:balance}
-.turn-inscription i{writing-mode:horizontal-tb;background:#914237;border:2px double #e8b797;color:#ffebc8;font:16px/1.1 var(--kai);padding:3px}
-.turn-scroll .turn-rod{position:absolute;inset:0 auto 0 0;width:18px;background:linear-gradient(90deg,#423222,#d6b580,#7e6244,#33291f);animation:cross-sheet .48s cubic-bezier(.65,0,.25,1) forwards}
-@keyframes cross-sheet{to{transform:translateX(100vw)}}
-.turn-collect .turn-painting{inset:9% 23%;border-left:12px ridge #a48c60;box-shadow:6px 8px 22px #372a1d80}
-.turn-collect .turn-inscription{right:27%;width:46%}
-.scene-turn .turn-painting {
-  inset:6% 4%;border:0;background:linear-gradient(90deg,#10251bd6,#173125a6 55%,#10251bc9),var(--turn-image) center/cover;
+.scroll-painting {
+  position:absolute;inset:7% 5%;
+  background:linear-gradient(90deg,#14282055,#14282018 45%,#10241e99),url('/lessons/mountain-weather/assets/painting.jpg') center/cover;
+  box-shadow:0 0 0 1px #7d6946,0 0 0 5px #cdbb94,0 0 0 6px #8d754f,inset 0 0 80px #15271f66;
+  animation:painting-breath 6s ease-out both;
 }
-.turn-spread {
-  position:absolute;inset:50% 10% auto;transform:translateY(-50%);opacity:0;display:grid;grid-template-columns:1fr 1fr;gap:6vw;
-  color:#fff3d5;font:clamp(15px,1.35vw,22px)/1.75 var(--kai);text-shadow:0 2px 12px #10251b;
+@keyframes painting-breath {
+  from {background-position:center,49% center}
+  to {background-position:center,52% center}
 }
-.turn-spread strong {display:block;margin:.3em 0;font:400 clamp(28px,3.6vw,64px)/1.25 var(--brush);text-wrap:balance}
-.turn-spread p {margin:0}
-.turn-spread small {color:#f2d6a2;letter-spacing:.12em}
-.turn-scene {border-inline-start:1px solid #d3be9070;padding-inline-start:3vw}
-@media(max-width:640px) {
-  .turn-spread {grid-template-columns:1fr;gap:14px;line-height:1.5}
-  .turn-scene {border:0;border-top:1px solid #d3be9070;padding:12px 0 0}
+.scroll-mounting {position:absolute;inset:3% 2%;border:1px solid #6c593b77}
+.scroll-mounting::before,.scroll-mounting::after {
+  content:'◆';position:absolute;top:-10px;padding:0 10px;background:#c5b28a;color:#7e6444;font-size:14px;
 }
-
-/* The two faces rotate around the gutter of the open volume. */
-.chapter-turn {--fold-left:4%;--fold-top:6%;--light-angle:90deg;perspective:200vw}
-.chapter-turn .turn-painting {inset:var(--fold-top) var(--fold-left);background:linear-gradient(90deg,#10251bba,#10251b87),var(--next-cover) center/cover}
-.page-fold {position:absolute;inset:var(--fold-top) var(--fold-left);perspective:200vw;pointer-events:none}
-.previous-half,.turning-leaf {position:absolute;inset-block:0;width:50%}
-.previous-half,.leaf-front,.leaf-back {overflow:hidden}
-.previous-half::before,.leaf-front::before,.leaf-back::before {
-  content:"";position:absolute;inset-block:0;width:200%;
-  background:linear-gradient(#142d2385,#142d2385),var(--previous-cover) center/cover
+.scroll-mounting::before {left:3%}
+.scroll-mounting::after {right:3%}
+.scroll-folio,.scroll-colophon {
+  position:absolute;color:#403523;font:400 clamp(10px,1vw,15px)/1.9 var(--kai,TianmuReading,STKaiti,KaiTi,serif);letter-spacing:.065em;
 }
-.previous-half::before,.leaf-back::before {left:0}
-.leaf-front::before {right:0}
-.leaf-back::before {background:linear-gradient(90deg,#10251bba,#10251b87),var(--next-cover) center/cover}
-.leaf-front::after,.leaf-back::after {content:"";position:absolute;inset:0;background:linear-gradient(var(--light-angle),#3a271850,transparent 12%,transparent 88%,#55392388)}
-.turn-chapter-back .previous-half::before,.turn-chapter-back .leaf-back::before {left:auto;right:0}
-.turn-chapter-back .leaf-front::before {right:auto;left:0}
-.previous-half {left:0}
-.turning-leaf {left:50%;transform-origin:left center;transform-style:preserve-3d;will-change:transform}
-.leaf-face,.leaf-curl {position:absolute;inset:0;backface-visibility:hidden}
-.leaf-back {transform:rotateY(180deg)}
-.leaf-curl {
-  inset-inline-start:auto;width:24%;transform:translateZ(1px);border-radius:0 1.4em 1em 0;
-  background:linear-gradient(var(--light-angle),transparent 4%,#291f1644 54%,#e2c48c88 90%,#65472e);
-  box-shadow:5px 3px 18px #1d160f55
+.scroll-folio {left:8%;top:3.6%}
+.scroll-folio i {display:inline-block;width:32px;margin:0 8px;vertical-align:middle;border-top:1px solid #78603d}
+.scroll-colophon {right:8%;bottom:3.4%}
+.scroll-rod {
+  position:absolute;inset:0 auto 0 0;width:34px;transform:translateX(-30px);
+  background:linear-gradient(90deg,#3a2c1c,#9b784a 18%,#e0c38b 45%,#8b6537 80%,#30271b);
+  box-shadow:4px 0 22px #0008;
 }
-.fold-spine {position:absolute;inset:0 auto 0 49.5%;width:1%;background:linear-gradient(90deg,transparent,#221b1366,transparent)}
-.chapter-turn .turn-spread,.chapter-turn .turn-inscription {z-index:1}
-.turn-chapter-back {--light-angle:270deg}
-.turn-chapter-back .previous-half {left:50%}
-.turn-chapter-back .turning-leaf {left:0;transform-origin:right center}
-.turn-chapter-back .leaf-curl {inset-inline:0 auto;border-radius:1.4em 0 0 1em;box-shadow:-5px 3px 18px #1d160f55}
-@media (orientation:portrait){.page-fold{perspective:260vw}.chapter-turn{--fold-left:3%;--fold-top:9%}}
+.scroll-inscription {
+  position:absolute;right:9%;top:50%;width:min(43%,570px);padding:clamp(20px,4vw,55px);
+  transform:translateY(-50%);opacity:0;text-align:left;
+  background:linear-gradient(90deg,#142820ed,#142820a8 85%,#14282000);
+  border-left:1px solid #d6b77b;color:#fff0ca;text-shadow:0 2px 10px #0009;
+}
+.scroll-inscription small,.scroll-inscription span {display:block;font:400 clamp(14px,1.6vw,22px)/1.9 var(--kai,TianmuReading,STKaiti,KaiTi,serif);letter-spacing:.065em}
+.scroll-inscription small {font-size:clamp(10px,1.1vw,15px);color:#f0d9a4}
+.scroll-inscription strong {
+  display:block;margin:18px 0;font:700 clamp(34px,5.7vw,94px)/1.18 var(--brush,TianmuBrush,STXingkai,KaiTi,serif);
+  letter-spacing:.07em;text-wrap:balance;text-shadow:0 2px 2px #101b15,0 5px 22px #0009;
+}
+.scroll-seal {
+  display:inline-block;margin-top:24px;padding:5px 7px;transform:rotate(-4deg);border:3px double #e8c9a0;
+  background:#8c382d;color:#fff1d5;font:700 19px/1.1 var(--kai,TianmuReading,STKaiti,KaiTi,serif);letter-spacing:.1em;
+}
+@media(max-width:700px) {
+  .scroll-painting {inset:8% 5%}
+  .scroll-inscription {right:9%;top:55%;width:74%;padding:20px}
+  .scroll-folio,.scroll-colophon {font-size:10px}
+  .scroll-seal {margin-top:12px}
+}
+@media(max-height:460px) {
+  .scroll-inscription {top:50%;padding-block:12px}
+  .scroll-inscription strong {font-size:clamp(28px,7vh,44px);margin:8px 0}
+  .scroll-seal {margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .scroll-painting {animation:none}
+}
 </style>

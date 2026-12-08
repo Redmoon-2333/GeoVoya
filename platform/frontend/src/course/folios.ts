@@ -25,6 +25,16 @@ export const folios = [
 export function isTitleFolio(page: (typeof folios)[number]) {
   return page.id.startsWith('scene-') || page.id.startsWith('chapter-')
 }
+export function isChapterOpening(page: (typeof folios)[number]) {
+  return page.id === 'scene-' + page.chapter.scenes[0]!.code
+}
+// Sequential reading includes one opening per chapter. Explicit title links remain readable.
+export function adjacentFolio(index: number, direction: -1 | 1) {
+  for (let i = index + direction; i >= 0 && i < folios.length; i += direction) {
+    const page = folios[i]!
+    if (!isTitleFolio(page) || isChapterOpening(page)) return page
+  }
+}
 export function resolveFolio(hash: string, study?: unknown) {
   const key = hash.replace(/^#/, '')
   const chapter = storyChapters.find(item => key === 'story-'+item.id)

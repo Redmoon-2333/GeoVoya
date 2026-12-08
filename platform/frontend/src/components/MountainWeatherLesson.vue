@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
-import type { TurnMode, VolumeTurn } from './VolumeTransition.vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = defineProps<{ turn: VolumeTurn }>()
-const modes: TurnMode[] = ['scroll','ink','scroll','ink','mist','mist','ink','scroll','collect']
+const props = defineProps<{ turn: (reveal: () => void) => void }>()
 
 const sections = [
   ['intro', '展卷入山'], ['instrument', '观测仪器'], ['stations', '五候寻踪'],
@@ -23,9 +21,7 @@ function measure() {
   if (main) height.value = Math.ceil(main.getBoundingClientRect().height)
 }
 function show(stop: Stop) {
-  if (stop === current.value) return
-  const i = sections.findIndex(section => section[0] === stop)
-  props.turn(modes[i]!, '山间寒暖录', sections[i]![1], () => display(stop,true))
+  props.turn(() => display(stop, true))
 }
 function display(stop: Stop, bringIntoView: boolean) {
   current.value = stop
@@ -110,7 +106,14 @@ function ready() {
   if (bar) chromeObserver.observe(bar)
   window.addEventListener('resize', syncViewport)
 }
+function returnToIntro(event: MessageEvent) {
+  if (event.source === frame.value?.contentWindow && event.origin === location.origin && event.data?.type === 'microclimate:return') {
+    show('intro')
+  }
+}
+onMounted(() => window.addEventListener('message', returnToIntro))
 onBeforeUnmount(() => {
+  window.removeEventListener('message', returnToIntro)
   observer?.disconnect()
   chromeObserver?.disconnect()
   window.removeEventListener('resize', syncViewport)

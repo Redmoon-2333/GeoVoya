@@ -79,7 +79,7 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
       </div>
       <p v-if="productCollection.length">已收藏 · {{ productCollection.map(i=>entries[i]?.[0]).join('、') }}</p>
       <details v-if="pick === 2"><summary>山核桃经济林图鉴</summary><p>采收果实、取食种仁。调查时比较林地坡度、覆盖和经营方式，记录哪些位置可能发生水土流失。</p></details>
-      <div class="scroll-crossings"><a class="story-product" href="#scene-06">天目青顶 · 看茶园 ↗</a><a class="story-product" href="#scene-10">白果 · 看古银杏 ↗</a></div>
+      <div class="scroll-crossings"><a class="story-product" href="#experience-06">天目青顶 · 看茶园 ↗</a><a class="story-product" href="#experience-10">白果 · 看古银杏 ↗</a></div>
     </aside>
   </div>
   <div v-else-if="scene.code === '03' || scene.code === '08'">
@@ -143,7 +143,7 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
         <dl class="slope-readings"><template v-for="s in slopes" :key="s[0]"><dt>{{ s[0] }}</dt><dd>{{ s[1] }}</dd></template></dl>
       </template>
       <p v-if="guess >= 0" aria-live="polite">{{ entries[guess]![1] }}</p>
-      <a href="#scene-02">返回物产图鉴 ↗</a>
+      <a href="#experience-02">返回物产图鉴 ↗</a>
     </aside>
   </div>
   <div v-else-if="scene.code === '07' && scene.images" class="folio-work">
@@ -211,7 +211,7 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
         <img :src="pick===1 ? '/story/geography/ginkgo-seed.webp' : '/story/geography/ginkgo-leaf.webp'" :alt="pick===1 ? '银杏种子观察照片' : '银杏叶形观察照片'" loading="lazy">
         <figcaption>地理组观察素材 · {{ pick===1 ? '银杏种子' : '银杏叶' }}</figcaption>
       </figure>
-      <a href="#scene-02">返回白果图鉴 ↗</a>
+      <a href="#experience-02">返回白果图鉴 ↗</a>
     </aside>
   </div>
 </template>

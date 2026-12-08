@@ -41,7 +41,7 @@ function exportJournal() {
       <details class="journal-route">
         <summary>回看山行足迹</summary>
         <nav aria-label="我的山行足迹">
-          <a v-for="s in storyScenes" :key="s.code" :href="'#scene-'+s.code">
+          <a v-for="s in storyScenes" :key="s.code" :href="s.code === '00' ? '#story-departure' : '#experience-'+s.code">
             <span>{{ s.code }}</span> {{ s.title }}
           </a>
         </nav>
@@ -56,7 +56,7 @@ function exportJournal() {
           <span>{{ topic.name }}</span>
         </label>
       </fieldset>
-      <a class="revisit" :href="'#scene-'+group.code">回到该专题 <ArrowUpRight :size="14"/></a>
+      <a class="revisit" :href="'#experience-'+group.code">回到该专题 <ArrowUpRight :size="14"/></a>
       <label class="writing-area">小组结论与证据
         <textarea v-model="reflection" rows="4" placeholder="根据哪项观察，你们怎样解释？还缺什么证据？"></textarea>
       </label>

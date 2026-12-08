@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { folios } from '../course/folios'
+import { computed } from 'vue'
+import { adjacentFolio } from '../course/folios'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
-defineProps<{ index:number; lesson?:{ previous?:string; next?:string; step:(direction:number)=>void } }>()
+const props = defineProps<{ index:number; lesson?:{ previous?:string; next?:string; step:(direction:number)=>void } }>()
+const previous = computed(() => adjacentFolio(props.index, -1))
+const next = computed(() => adjacentFolio(props.index, 1))
 </script>
 <template>
   <nav class="folio-steps" aria-label="卷内翻页">
     <button v-if="lesson?.previous" class="previous" :aria-label="'上一页：'+lesson.previous" :title="lesson.previous" @click="lesson.step(-1)"><ChevronLeft /></button>
-    <a v-else-if="index > 0" class="previous" :href="'#'+folios[index-1]!.id" :aria-label="'上一页：'+folios[index-1]!.title" :title="folios[index-1]!.title" rel="prev"><ChevronLeft /></a>
+    <a v-else-if="previous" class="previous" :href="'#'+previous.id" :aria-label="'上一页：'+previous.title" :title="previous.title" rel="prev"><ChevronLeft /></a>
     <button v-if="lesson?.next" class="next" :aria-label="'下一页：'+lesson.next" :title="lesson.next" @click="lesson.step(1)"><ChevronRight /></button>
-    <a v-else class="next" :href="folios[index+1] ? '#'+folios[index+1]!.id : '#route-paper'" :aria-label="'下一页：'+(folios[index+1]?.title || '卷目')" :title="folios[index+1]?.title || '卷目'" rel="next"><ChevronRight /></a>
+    <a v-else class="next" :href="next ? '#'+next.id : '#route-paper'" :aria-label="'下一页：'+(next?.title || '卷目')" :title="next?.title || '卷目'" rel="next"><ChevronRight /></a>
   </nav>
 </template>
 <style scoped>
