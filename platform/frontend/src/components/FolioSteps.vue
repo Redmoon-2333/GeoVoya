@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { folios } from '../course/folios'
-defineProps<{index:number; nextLabel?:string}>()
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+defineProps<{ index:number; lesson?:{ previous?:string; next?:string; step:(direction:number)=>void } }>()
 </script>
 <template>
   <nav class="folio-steps" aria-label="卷内翻页">
-    <a v-if="index > 0" :href="'#'+folios[index-1]!.id" rel="prev"><span aria-hidden="true">←</span>{{ folios[index-1]!.title }}</a>
-    <a v-if="folios[index+1]" :href="'#'+folios[index+1]!.id" rel="next">{{ nextLabel || folios[index+1]!.title }}<span aria-hidden="true">→</span></a>
-    <a v-else href="#route-paper">合卷归目<span aria-hidden="true">↗</span></a>
+    <button v-if="lesson?.previous" class="previous" :aria-label="'上一页：'+lesson.previous" :title="lesson.previous" @click="lesson.step(-1)"><ChevronLeft /></button>
+    <a v-else-if="index > 0" class="previous" :href="'#'+folios[index-1]!.id" :aria-label="'上一页：'+folios[index-1]!.title" :title="folios[index-1]!.title" rel="prev"><ChevronLeft /></a>
+    <button v-if="lesson?.next" class="next" :aria-label="'下一页：'+lesson.next" :title="lesson.next" @click="lesson.step(1)"><ChevronRight /></button>
+    <a v-else class="next" :href="folios[index+1] ? '#'+folios[index+1]!.id : '#route-paper'" :aria-label="'下一页：'+(folios[index+1]?.title || '卷目')" :title="folios[index+1]?.title || '卷目'" rel="next"><ChevronRight /></a>
   </nav>
 </template>
 <style scoped>
-.folio-steps{display:flex;align-items:baseline;justify-content:space-between;gap:18px;grid-column:1/-1;margin-top:clamp(18px,3vw,40px);color:inherit}
-.folio-steps a{display:inline-flex;align-items:center;gap:.55em;min-height:44px;padding:8px 0;color:inherit;font:600 clamp(18px,1.7vw,27px)/1.45 var(--volume-script);text-decoration:none}
-.folio-steps a:last-child{margin-left:auto;text-align:right}
-.folio-steps a:hover,.folio-steps a:focus-visible{text-decoration:underline;text-underline-offset:.25em}
-.folio-steps span{color:var(--volume-gold)}
+.folio-steps :is(a,button){position:fixed;top:50%;transform:translateY(-50%);z-index:15;display:grid;place-items:center;width:clamp(44px,3vw,56px);height:clamp(44px,3vw,56px);padding:0;color:#fff0cf;background:#17382bd9;border:1px solid #e1d4b48c;border-radius:50%;box-shadow:0 2px 12px #0f201f38}
+.folio-steps .previous{left:clamp(4px,1vw,20px)}.folio-steps .next{right:clamp(4px,1vw,20px)}
+.folio-steps :is(a,button):hover,.folio-steps :focus-visible{background:#365c45;border-color:#f4d99c}
 </style>

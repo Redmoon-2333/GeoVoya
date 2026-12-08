@@ -18,9 +18,9 @@ export interface OnboardingStep {
 
 export const onboardingSteps: OnboardingStep[] = [
   {
-    route: '/', target: '#current-task',
-    title: '先看当前任务',
-    body: '这里会说明建议完成的动作和本步产出。保存后，入口会根据你的学习记录更新。',
+    route: '/', target: '#field-invitation',
+    title: '拆开考察邀请',
+    body: '点开封印阅读来信，再从研学地图或右侧卷目选择考察场景。',
   },
   {
     route: '/', target: '.journey-nav', mobileTarget: '[aria-label="打开研学导航"]',

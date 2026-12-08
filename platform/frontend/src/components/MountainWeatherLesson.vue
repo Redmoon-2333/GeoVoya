@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import type { TurnMode, VolumeTurn } from './VolumeTransition.vue'
 
 const props = defineProps<{ turn: VolumeTurn }>()
-const onward = ['展卷入山','循迹寻踪','拾级问暖','静观一日','寻幽探润','问寒于草木','循候识草木','收卷藏珍','重游天目']
-const back = ['','合卷听山','再访林中客','重寻山间迹','再问山间暖','重拾一日光阴','再寻林间润','重问草木寒','再读草木篇']
 const modes: TurnMode[] = ['scroll','ink','scroll','ink','mist','mist','ink','scroll','collect']
 
 const sections = [
@@ -40,6 +38,14 @@ function display(stop: Stop, bringIntoView: boolean) {
   measure()
   if (bringIntoView) panel.value?.scrollIntoView({ block: 'start', behavior:'instant' })
 }
+const position = computed(() => sections.findIndex(([id]) => id === current.value))
+const previous = computed(() => sections[position.value-1]?.[1])
+const next = computed(() => sections[position.value+1]?.[1])
+function step(direction: number) {
+  const target = sections[position.value+direction]
+  if (target) show(target[0])
+}
+defineExpose({previous,next,step})
 function syncViewport() {
   const panelEl = panel.value
   const nav = navigation.value
@@ -62,33 +68,6 @@ function ready() {
   const embedded = doc.createElement('style')
   embedded.textContent = 'html,body{margin:0;padding:0;min-height:0;overflow:hidden}body>header,body>footer,#nav{display:none!important}main{display:flow-root;margin:0}main>section[hidden]{display:none!important}main>section:not([hidden]){padding-top:max(var(--volume-inset,140px),6vw)}'
   doc.head.append(embedded)
-  for (const [i,[id]] of sections.entries()) {
-    const section = doc.getElementById(id)
-    if (!section || i === 0) continue
-    section.querySelectorAll('a.next').forEach(link => link.remove())
-    const row = doc.createElement('div')
-    row.setAttribute('role','navigation')
-    row.className = 'chapter-step'
-    row.setAttribute('aria-label','专题卷末翻页')
-    for (const [target, text, arrow] of [
-      [sections[i-1]![0], back[i]!, '←'],
-      [sections[(i+1)%sections.length]![0], onward[i]!, i === sections.length-1 ? '↗' : '→'],
-    ] as const) {
-      const link = doc.createElement('a')
-      link.href = '#'+target
-      const verse = doc.createElement('span')
-      verse.className = 'step-verse'
-      verse.textContent = text
-      const symbol = doc.createElement('span')
-      symbol.className = 'step-arrow'
-      symbol.setAttribute('aria-hidden','true')
-      symbol.textContent = arrow
-      if (arrow === '←') link.append(symbol,verse)
-      else link.append(verse,symbol)
-      row.append(link)
-    }
-    section.append(row)
-  }
   doc.addEventListener('click', event => {
     const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
     const stop = sections.find(([id]) => '#' + id === anchor?.hash)

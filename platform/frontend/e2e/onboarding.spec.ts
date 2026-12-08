@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 const KEY = 'geovoya:onboarding:v1'
 const TOTAL = 3
 const steps = [
-  { selector: '#current-task' },
+  { selector: '#field-invitation' },
   { selector: '.journey-nav', mobileSelector: '[aria-label="打开研学导航"]' },
   { selector: '.sidebar-tools', mobileSelector: '#module-tools' },
 ]
@@ -14,8 +14,9 @@ async function visit(page: Page, url = '/') {
 }
 
 async function startTour(page: Page) {
+  await page.getByRole('link', { name:'开启山林之旅' }).click()
   await page.getByRole('button', { name: '查看引导', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: '先看当前任务' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '拆开考察邀请' })).toBeVisible()
 }
 
 async function expectStep(page: Page, index: number) {

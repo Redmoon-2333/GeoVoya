@@ -22,7 +22,7 @@ export const folios = [
 export function resolveFolio(hash: string, study?: unknown) {
   const key = hash.replace(/^#/, '')
   const chapter = storyChapters.find(item => key === 'story-'+item.id)
-  const aliases: Record<string,string> = { 'route-paper':'story-departure', 'current-task':'story-departure',
+  const aliases: Record<string,string> = { 'route-paper':'story-departure', 'current-task':'story-departure', 'field-invitation':'story-departure',
     'activity-tools':'module-tools', 'reflection-text':'activity-feedback' }
   const id = chapter ? 'scene-'+chapter.scenes[0]!.code : aliases[key] || key
   const index = folios.findIndex(page => page.id === id)

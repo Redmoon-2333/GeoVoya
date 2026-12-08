@@ -23,16 +23,6 @@ const route = useRoute()
 const { modules, completed, currentTask } = useStudyModules()
 const availableVideos = introVideos.filter(video => !!video.src)
 const allComplete = computed(() => completed.value === studyModules.length)
-const taskAction = computed(() => {
-  if (allComplete.value) return '回看学习反馈'
-  const item = currentTask.value
-  if (item.id === 'explore') return item.target.startsWith('/geography') ? '继续地带性学习' : item.state === 'in_progress' ? '继续实景观察' : '开始山地观察'
-  if (item.id === 'inquiry' && !store.favorites.length) return '查看柳杉研究问题'
-  if (item.id === 'inquiry') return '继续整理证据'
-  if (item.id === 'outcomes' && store.artifacts.length) return '继续完善研究成果'
-  if (item.id === 'methods') return item.state === 'in_progress' ? '继续方法学习' : '开始方法学习'
-  return item.state === 'in_progress' ? `继续${item.title}` : `开始${item.title}`
-})
 const stats = computed(() => [
   { title: '观察记录', value: store.observations.length, icon: NotebookPen, href: '/explore' },
   { title: '发现收藏', value: store.favorites.length, icon: FolderOpen, href: '/archive' },
@@ -106,7 +96,7 @@ const visited = ref(new Set<string>())
 watch(() => folio.value.id, id => visited.value.add(id), { immediate:true })
 const isPage = (id:string) => folio.value.id === id
 const invitation = ref<HTMLDetailsElement>()
-const routeStops = [[10,64],[32,56],[54,69],[81,60],[88,30],[64,23],[39,32],[14,20]]
+const routeStops = [[10,78],[33,69],[56,78],[80,63],[65,46],[39,43],[46,22],[80,14]]
 const routePaper = ref<HTMLDetailsElement>()
 function openInvitation() {
   if (invitation.value) invitation.value.open = true
@@ -142,6 +132,7 @@ async function arrive() {
   }
   book.value?.focus({preventScroll:true})
 }
+const weatherLesson = ref<InstanceType<typeof MountainWeatherLesson>>()
 const transition = ref<InstanceType<typeof VolumeTransition>>()
 const turn: VolumeTurn = (mode, label, title, reveal) => {
   if (motion.value && transition.value) transition.value.play(mode,label,title,reveal)
@@ -175,6 +166,7 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
       <span>{{ folio.chapter.label }} · {{ folio.title }}</span>
     </nav>
     <VolumeTransition ref="transition" />
+    <FolioSteps :index="pageIndex" :lesson="isPage('experience-05') ? weatherLesson : undefined" />
   <div v-show="isPage('scene-00')" id="scene-00" class="scroll-landscape prologue-landscape" :class="{ animated: motion, 'has-entered': isPage('scene-00') }"><section class="overview-banner story-prologue" aria-labelledby="overview-title">
     <img class="story-cover" :src="opening.images![0]!.src" :alt="opening.images![0]!.caption" fetchpriority="high" />
     <div class="mountain-mist" aria-hidden="true"></div>
@@ -197,29 +189,20 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
 
   <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
-      <details ref="invitation" class="mountain-envelope">
-        <summary><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal">启</span></summary>
+      <details id="field-invitation" ref="invitation" class="mountain-envelope">
+        <summary><span class="mail-stamp" aria-hidden="true"><img src="/brand/geovoya-mark.png" alt="" /></span><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal">启</span></summary>
         <div class="invitation-sheet"><p>青年地理考察者：</p><p>邀你循山而行。从地图上找到天目山，在山麓辨物产，沿古道观察森林如何随海拔改变。请带上你的问题，把沿途发现记进手记。</p><p class="mail-sign">西天目山研学小组</p>
           <a href="#route-paper" @click="unfoldRoute">接受邀请，展开路线图 ↓</a>
         </div>
       </details>
-      <details id="route-paper" ref="routePaper" class="story-map folded-route">
-        <summary><MapIcon :size="17" />展开研学地图<small>{{ storyChapters.length }} 章 · {{ sceneCount }} 个场景</small></summary>
+      <details open id="route-paper" ref="routePaper" class="story-map folded-route">
+        <summary><MapIcon :size="17" />研学路线图<small>{{ storyChapters.length }} 章 · {{ sceneCount }} 个场景</small></summary>
         <nav aria-label="研学地图">
           <div class="route-drawing" aria-label="章节行进路线示意">
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 64 C16 58 21 51 32 56 S43 74 54 69 S71 63 81 60 Q98 50 88 30 Q84 16 64 23 T39 32 Q22 34 14 20" /></svg>
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 78 Q21 64 33 69 T56 78 Q73 80 80 63 Q85 52 65 46 T39 43 Q26 31 46 22 T80 14" /></svg>
             <a v-for="(chapter,i) in storyChapters" :key="chapter.id" :href="chapter.id === 'prologue' ? '#scene-00' : '#story-'+chapter.id" :style="{left:routeStops[i]![0]+'%',top:routeStops[i]![1]+'%'}" :aria-label="chapter.label+' '+chapter.name"><i></i>{{ chapter.name.split(' · ')[0] }}</a>
           </div>
-          <ol>
-            <li v-for="chapter in storyChapters" :key="chapter.id">
-              <a :href="chapter.id === 'prologue' ? '#scene-00' : `#story-${chapter.id}`" class="story-map-chapter"><span>{{ chapter.label }}</span><strong>{{ chapter.name }}</strong></a>
-              <p>{{ chapter.focus }}</p>
-              <div class="story-map-scenes">
-                <a v-for="scene in chapter.scenes" :key="scene.code" :href="`#scene-${scene.code}`">{{ scene.code }} {{ scene.title }}</a>
-              </div>
-              <p v-for="task in chapterTasks(chapter)" :key="task.id" class="story-map-task" :data-state="task.state">本章任务：{{ task.title }} · {{ task.stateLabel }}</p>
-            </li>
-          </ol>
+
         </nav>
       </details>
       <button type="button" class="story-motion-toggle" :aria-pressed="motionSetting" :disabled="systemReduced" :title="systemReduced ? '系统已设置减少动态效果' : undefined" @click="motionSetting = !motionSetting">
@@ -233,16 +216,19 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
         </div>
       </section>
     </div>
-    <section id="current-task" class="current-task" aria-labelledby="current-task-title">
-      <div>
-        <span class="current-task-label">{{ allComplete ? '研学回顾' : '建议继续' }}</span>
-        <h2 id="current-task-title"><span v-if="!allComplete" class="step-number">{{ currentTask.number }}</span>{{ !allComplete ? ' ' : '' }}{{ allComplete ? '五个基础任务都已完成' : currentTask.title }}</h2>
-        <p>{{ allComplete ? '回看自己的记录、证据与判断变化。' : currentTask.task }}</p>
-      </div>
-      <p class="current-task-output"><strong>本步产出</strong>{{ currentTask.output }}</p>
-      <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="button primary">{{ taskAction }}<ArrowRight :size="18" /></StudyLink>
-    </section>
-    <FolioSteps v-if="isPage('story-departure')" :index="pageIndex" />
+    <nav class="expedition-index" aria-label="章节目录">
+      <h2>研学卷目</h2>
+          <ol>
+            <li v-for="chapter in storyChapters" :key="chapter.id">
+              <a :href="chapter.id === 'prologue' ? '#scene-00' : `#story-${chapter.id}`" class="story-map-chapter"><span>{{ chapter.label }}</span><strong>{{ chapter.name }}</strong></a>
+              <p>{{ chapter.focus }}</p>
+              <div class="story-map-scenes">
+                <a v-for="scene in chapter.scenes" :key="scene.code" :href="`#scene-${scene.code}`">{{ scene.code }} {{ scene.title }}</a>
+              </div>
+              <p v-for="task in chapterTasks(chapter)" :key="task.id" class="story-map-task" :data-state="task.state">本章任务：{{ task.title }} · {{ task.stateLabel }}</p>
+            </li>
+          </ol>
+    </nav>
   </section>
 
   <div v-show="folio.scene.code !== '00' && !isPage('module-tools')" class="story-journey folio-scene" :class="{ 'story-still': !motion }">
@@ -258,16 +244,17 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
                 <h2 :id="`story-${chapter.id}-title`">{{ chapter.name }}</h2>
                 <p class="story-chapter-text">{{ chapter.summary }}</p>
               </div>
+              <div class="scene-introduction">
               <p class="story-chapter-label">场景 {{ scene.code }}</p>
               <h3>{{ scene.title }}</h3>
               <p class="story-chapter-text">{{ scene.text }}</p>
-              <FolioSteps v-if="isPage('scene-'+scene.code)" :index="pageIndex" :next-label="scene.code === '05' ? '展卷 · 山间寒暖录' : '展卷研学'" />
+              </div>
             </div>
               <div v-if="scene.code === '01'" class="ridge-locator"><div class="summit-inset" aria-hidden="true"><i></i></div><span>仙人顶</span><b>1506 m</b><small>观景位置 · 西天目山主峰</small></div>
 
           </div>
           <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
-              <MountainWeatherLesson v-if="scene.code === '05'" :turn="turn" />
+              <MountainWeatherLesson v-if="scene.code === '05'" :turn="turn" :ref="el => { weatherLesson = el as InstanceType<typeof MountainWeatherLesson> }" />
               <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
               <div v-if="scene.links?.length" class="story-scene-links">
                 <template v-for="link in scene.links" :key="link.label">
@@ -284,7 +271,6 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
               <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
               <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
               </aside>
-              <FolioSteps v-if="isPage('experience-'+scene.code)" :index="pageIndex" />
           </div>
 
           <div v-show="isPage('chapter-'+task.id) || isPage('activity-'+task.id)" v-for="task in sceneTasks(scene)" :id="`chapter-${task.id}`" :key="task.id" class="story-task" :data-chapter="task.id">
@@ -296,12 +282,10 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
                 <p class="story-chapter-question">{{ taskCopy[task.id].question }}</p>
 
                 <p class="story-chapter-output"><strong>这一章，留下什么</strong>{{ task.output }}</p>
-                <FolioSteps v-if="isPage('chapter-'+task.id)" :index="pageIndex" :next-label="'在本章完成'+task.title" />
               </div>
             </div>
             <section v-if="visited.has('activity-'+task.id)" v-show="isPage('activity-'+task.id)" :id="`activity-${task.id}`" class="story-activity" :aria-label="`${task.title}学习活动`">
               <InlineChapter :chapter="task.id" />
-              <FolioSteps v-if="isPage('activity-'+task.id)" :index="pageIndex" />
             </section>
           </div>
         </article>
@@ -333,7 +317,6 @@ onBeforeUnmount(() => preference?.removeEventListener('change',syncMotion))
       <div class="section-heading"><h3>考察导览</h3></div>
       <div class="intro-video-grid"><IntroVideo v-for="video in availableVideos" :key="video.id" :video="video" /></div>
     </section>
-    <FolioSteps v-if="isPage('module-tools')" :index="pageIndex" />
   </section>
 
   </div>

@@ -446,3 +446,43 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .mountain-book.weather-open .folio-bar {position:absolute;z-index:2;inset:var(--header-height) 0 auto;background:linear-gradient(#12271ea6,#12271ed9)}
 .weather-open #experience-05 {width:100%;max-width:none;padding:0 0 40px}
 .weather-open #experience-05 > :not(.weather-volume) {width:min(92%,1510px);margin-inline:auto}
+
+#story-departure {
+  width:min(100%,1580px);margin:auto;padding:clamp(36px,5vw,80px) clamp(54px,6vw,96px);
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,5vw,88px);align-items:start;
+}
+.expedition-index {border-top:1px solid #d1bd8f80;padding-top:16px;color:#f4ead4}
+.expedition-index h2 {margin:0 0 12px;font:400 clamp(26px,2.4vw,38px) var(--brush)}
+.expedition-index ol {list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.expedition-index li {border-top:1px solid #c2b48d44;padding:13px 0}
+.expedition-index .story-map-chapter{display:grid;gap:3px}
+.expedition-index .story-map-chapter span{color:#d5c49a}
+.expedition-index .story-map-chapter strong{color:#faf1d7;font:600 clamp(17px,1.5vw,24px)/1.4 var(--kai)}
+.expedition-index li>p{font-size:12px;color:#c6d0bd;margin:5px 0}
+.expedition-index .story-map-scenes a{min-height:30px;display:inline-flex;align-items:center;color:#eee5ce}
+.mountain-envelope {border:1px solid #ac956c;box-shadow:0 12px 26px #0a180d55,0 2px 1px #9e8868}
+.mountain-envelope summary {min-height:190px;padding:22px clamp(18px,3vw,46px) 17px;gap:9px;
+  background:linear-gradient(32deg,#dac8a4ed 35%,transparent 35.3%),linear-gradient(-32deg,#e5d7b7f5 35%,transparent 35.3%),url('/lessons/mountain-weather/assets/painting.jpg') center 55%/cover}
+.mountain-envelope summary::before {clip-path:polygon(0 0,100% 0,50% 85%);background:linear-gradient(170deg,#f8eed8f5,#e6d8bde8 70%,#ba9e77),url('/story/terrain/linan.webp') center/cover}
+.mountain-envelope summary strong{max-width:78%;font:400 clamp(22px,2.1vw,38px)/1.45 var(--brush)}
+.mail-stamp{position:absolute;right:5%;top:16px;display:grid;place-items:center;width:52px;height:62px;border:3px dotted #a89468;background:#f4e9cf;transform:rotate(6deg);box-shadow:inset 0 0 0 2px #c6b48d}
+.mail-stamp img{width:80%;filter:sepia(.35);mix-blend-mode:multiply}
+.mail-seal{align-self:end;box-shadow:inset 0 0 0 2px #893b2e,0 3px 5px #60372570}
+.mountain-envelope[open] .invitation-sheet{background:repeating-linear-gradient(transparent 0 33px,#b59a6933 33px 34px),#faf0d9;line-height:34px}
+.folded-route{margin-top:20px;padding:0 16px 10px;background:#ede3c9}
+.folded-route:not([open]){padding-bottom:0}
+.route-drawing{height:clamp(250px,24vw,350px);border:1px solid #98825f66}
+.route-drawing::before{background:url('/lessons/mountain-weather/assets/painting.jpg') center 58%/cover;opacity:.48;filter:sepia(.35)}
+.route-drawing path{stroke:#75452b;stroke-dasharray:3 2;stroke-width:2}
+.route-drawing a{background:#f2e9ceeb;border-radius:2px;padding:0 4px;line-height:1.3;font-size:clamp(13px,1.2vw,19px)}
+.route-drawing a i{width:8px;height:8px;margin-top:-4px}
+@media(min-width:761px){
+  .scene-cover.ridge-landscape{display:flex;align-items:center;justify-content:center}
+  .scene-cover .story-scene-copy.ridge-title{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(40px,8vw,150px);width:min(100%,1430px);max-width:none;text-align:left}
+  .ridge-title .story-chapter-kicker{width:100%;margin:0;padding:0}
+  .ridge-title .story-chapter-label{justify-content:flex-start}
+  .ridge-title .story-chapter-text{margin-inline:0}
+  .ridge-title .story-chapter-kicker h2{font:400 clamp(32px,3.5vw,62px)/1.3 var(--brush);text-wrap:balance}
+}
+@media(max-width:1000px){.expedition-index ol{grid-template-columns:1fr}#story-departure{gap:26px}}
+@media(max-width:760px){#story-departure{grid-template-columns:minmax(0,1fr);padding-inline:clamp(38px,7vw,56px)}}

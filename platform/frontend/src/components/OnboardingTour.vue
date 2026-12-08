@@ -115,7 +115,7 @@ function parseRoute(value: string) {
 async function navigateTo(index: number) {
   const { path, query } = parseRoute(onboardingSteps[index]!.route)
   const tab = query.tab
-  const hash = index === 0 ? '#current-task' : index === 2 && mobile.value ? '#module-tools' : ''
+  const hash = index === 0 ? '#field-invitation' : index === 2 && mobile.value ? '#module-tools' : ''
   if ((!hash || route.hash === hash) && route.path === path && (!tab || String(route.query.tab || '') === tab)) return true
   const failure = await router.push({ path, query: { ...route.query, ...query }, hash })
   if (isNavigationFailure(failure, NavigationFailureType.aborted)) {
