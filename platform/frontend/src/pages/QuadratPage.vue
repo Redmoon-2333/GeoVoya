@@ -4,7 +4,7 @@ import ModuleSubnav from '../components/ModuleSubnav.vue'
 import QuadratPlot from '../components/QuadratPlot.vue'
 import QuadratMeasure from '../components/QuadratMeasure.vue'
 import QuadratAnalysis from '../components/QuadratAnalysis.vue'
-import trees from '../course/quadrat-trees.json'
+import trees from '../course/quadrat-trees.json' with { type: 'json' }
 import { localState } from '../localState'
 import { recordKey } from '../account'
 import { downloadText } from '../curriculum'

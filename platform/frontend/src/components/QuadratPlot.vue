@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import records from '../course/quadrat-trees.json'
+import records from '../course/quadrat-trees.json' with { type: 'json' }
 
 const props=defineProps<{ phase:'boundary'|'survey'|'area'; stakes:number; active:number; surveyed:number[]; side:number; layer:'tree'|'shrub'|'herb' }>()
 const emit=defineEmits<{stake:[n:number]; tree:[id:number]; cell:[x:number,y:number]}>()

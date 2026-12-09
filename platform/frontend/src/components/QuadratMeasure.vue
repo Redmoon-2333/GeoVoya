@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import trees from '../course/quadrat-trees.json'
+import trees from '../course/quadrat-trees.json' with { type: 'json' }
 import { localState } from '../localState'
 type Reading = {name:string; layer:string; status:string; measure:number; target:number}
 const props=defineProps<{id:number; completed:boolean}>()
