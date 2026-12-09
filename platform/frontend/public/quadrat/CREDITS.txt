@@ -1,0 +1,8 @@
+The Sanliting teaching model derives tree height, diameter, crown width and cell membership from the geography team's field sheet. Positions within each cell and scenery are illustrative.
+
+Bark and forest floor colour/normal maps reused from GeoVoya's Cedar Study woodland.
+bark_brown_02 · Poly Haven · CC0 · https://polyhaven.com/a/bark_brown_02
+forrest_ground_01 · Poly Haven · CC0 · https://polyhaven.com/a/forrest_ground_01
+rock_boulder_cracked · Poly Haven · CC0 · https://polyhaven.com/a/rock_boulder_cracked
+mossy_forest (environment light) · Poly Haven · CC0 · https://polyhaven.com/a/mossy_forest
+Foliage, branching, scenery, and terrain geometry are generated for this activity.

@@ -15,10 +15,12 @@ const initialTopic = topics.find(topic => saved.startsWith(topic.name + ' · '))
 const group = ref(initialTopic || topics[0]!)
 const reflection = ref(initialTopic ? saved.slice(initialTopic.name.length + 3) : saved)
 const draft = computed(() => group.value.name + ' · ' + reflection.value.trim())
-const entries = computed(() => storyScenes.filter(scene => scene.code !== '11' && (props.notes[scene.code] || props.notes['topic-' + scene.code])))
+function sceneNotes(code: string) {
+  return [props.notes[code], props.notes['topic-' + code], props.notes['quadrat-' + code]].filter(Boolean)
+}
+const entries = computed(() => storyScenes.filter(scene => scene.code !== '11' && sceneNotes(scene.code).length))
 function exportJournal() {
-  const rows = storyScenes.flatMap(scene => [props.notes[scene.code], props.notes['topic-' + scene.code]]
-    .filter(Boolean).map(text => scene.title + ' · ' + text))
+  const rows = storyScenes.flatMap(scene => sceneNotes(scene.code).map(text => scene.title + ' · ' + text))
   downloadText('天目山科考手记.md', rows.join('\n\n'))
 }
 </script>
@@ -35,6 +37,7 @@ function exportJournal() {
           <a :href="'#experience-' + s.code"><span>{{ s.code }}</span> {{ s.title }} <ArrowUpRight :size="14"/></a>
           <p v-if="notes[s.code]">{{ notes[s.code] }}</p>
           <p v-if="notes['topic-'+s.code]"><b>专题草记</b> {{ notes['topic-'+s.code] }}</p>
+          <p v-if="notes['quadrat-'+s.code]"><b>自主样方</b> {{ notes['quadrat-'+s.code] }}</p>
         </li>
       </ol>
       <p v-else class="empty-observations">沿途点击「记入手记」，即可在这里回看观察与证据。</p>

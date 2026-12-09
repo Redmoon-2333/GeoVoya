@@ -1,24 +1,26 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ModuleSubnav from '../components/ModuleSubnav.vue'
-import QuadratPlot from '../components/QuadratPlot.vue'
+import QuadratForest from '../components/QuadratForest.vue'
 import QuadratMeasure from '../components/QuadratMeasure.vue'
 import QuadratAnalysis from '../components/QuadratAnalysis.vue'
 import trees from '../course/quadrat-trees.json' with { type: 'json' }
 import { localState } from '../localState'
 import { recordKey } from '../account'
 import { downloadText } from '../curriculum'
+import { useDrawnQuadrat } from '../course/useDrawnQuadrat'
+import { surveyTrees } from '../course/quadratGeometry'
 
 type Phase='boundary'|'survey'|'area'|'analysis'
 const state=localState('sanliting-quadrat-v1',{
   phase:'boundary' as Phase, site:'', stakes:0, canopy:[false,false,false], estimate:null as number|null,
   active:1, surveyed:[] as number[], step:0, submitted:0, answer:'', reflection:'', saved:'',
 })
-const message=ref(''),guess=ref(''),observer=ref(0),canopyView=ref(false),estimate=ref(state.value.estimate??50)
+const { plot, feedback, lastTree, confirmRedraw, area, tally, sides, drawnJournal, addCorner, undoCorner, closePlot, countTree, undoTree, verify, redraw } = useDrawnQuadrat()
+const message=ref(''),guess=ref(''),observer=ref<number|null>(null),estimate=ref(state.value.estimate??50)
 const selected=ref<[number,number]>([1,1]),layer=ref<'tree'|'shrub'|'herb'>('tree'),manual=ref(false)
-const phases:Record<Phase,string>={boundary:'选地定界',survey:'逐株踏查',area:'扩样绘图',analysis:'全样地分析'}
-const siteChoices=['均一林段','道路与林窗交界','溪沟两侧']
-const all=trees.filter(t=>t.id!==26)
+const phases:Record<Phase,string>={boundary:'自主划方与清点',survey:'逐株测量',area:'标准格扩样',analysis:'全样地分析'}
+const all=surveyTrees
 const guided=all.filter(t=>t.id<=10)
 const finished=computed(()=>state.value.surveyed.length===10)
 const side=computed(()=>Math.min(4,state.value.step+1))
@@ -32,9 +34,13 @@ const curve=computed(()=>stages.slice(0,state.value.submitted))
 const plotX=(area:number)=>44+area/400*380
 const plotY=(count:number)=>150-count*18
 const line=computed(()=>curve.value.map(r=>plotX(r.area)+','+plotY(r.count)).join(' '))
-const fieldReady=computed(()=>state.value.stakes===5 && state.value.estimate!==null)
-const canopyOffsets=[[0,0],[31,14],[-21,29]]
-const canopyCrowns=[[27,45,36],[70,10,35],[125,36,43],[178,9,32],[205,56,35],[242,29,41],[100,95,34],[0,115,35],[184,126,32],[71,157,36],[144,161,33],[239,148,43]]
+const fieldReady=computed(()=>plot.value.hasVerified || (state.value.stakes===5 && state.value.estimate!==null))
+const forestMode=computed(()=>{
+  if (state.value.phase==='area') return 'area'
+  if (state.value.phase==='survey') return 'inspect'
+  return plot.value.closed ? 'count' : 'draw'
+})
+const lastRecord = computed(() => all.find(tree => tree.id === lastTree.value))
 const steps=[
   ['踏查选地','选择坡向、坡位与干扰状况相近，林分结构均一的地段，避开道路、溪沟和林窗。'],
   ['确定最小面积','从同一起点扩展取样范围，累计新出现的类群。曲线趋缓时可讨论参考面积。中亚热带常绿阔叶林经验范围为400～800 m²。'],
@@ -45,17 +51,11 @@ const steps=[
   ['核对原始表','26号记录的是第(4,3)格已查、无达标木；36号为死亡、无法鉴定。冠幅“/”为未记录。'],
   ['统计解释','比较类群在样地的株数、出现格数与断面积。核对图形引用的原表行，并解释取样范围的限制。'],
 ]
-function go(phase:Phase){state.value.phase=phase;message.value='';canopyView.value=false}
-function stake(i:number){
-  if(state.value.site!==siteChoices[0]){message.value='先确定一个生境均一的调查林段。';return}
-  const k=state.value.stakes
-  if(k===5)return
-  if(i!==k%4){message.value='沿水平边依次标记甲、乙、丙、丁，最后回到甲闭合。';return}
-  state.value.stakes++;message.value=k===4?'边界已闭合，水平面积 400 m²。':'已落桩。'
-}
-function visit(i:number){observer.value=i;state.value.canopy[i]=true;canopyView.value=true;message.value=''}
-function saveEstimate(){state.value.estimate=estimate.value;canopyView.value=false}
+function go(phase:Phase){state.value.phase=phase;message.value='';observer.value=null}
+function visit(i:number){observer.value=i;state.value.canopy[i]=true;message.value=''}
+function saveEstimate(){state.value.estimate=estimate.value;observer.value=null}
 function inspect(id:number){
+  if(state.value.phase==='boundary'){countTree(id);return}
   const t=trees.find(r=>r.id===id);if(!t)return
   selected.value=[t.x,t.y]
   if(id<=10){state.value.active=id;message.value=''}
@@ -68,61 +68,99 @@ function saveStep(){
   state.value.submitted=n;message.value='已描点：'+25*n*n+' m²，累计 '+expected+' 个可鉴定类群。';guess.value=''
 }
 function nextArea(){state.value.step++;message.value='';guess.value=''}
-const journal=computed(()=> '三里亭1号样地 · 水平面积400 m²（16格）。郁闭度估测'+state.value.estimate+'%，原表80%。完成'+state.value.surveyed.length+'/10株踏查。嵌套扩样：'+curve.value.map(r=>r.area+' m² / '+r.count+'类群').join('，')+'。判断：'+state.value.answer+'。'+state.value.reflection.trim())
-function saveJournal(){
-  state.value.saved=journal.value
+const journal=computed(()=> '三里亭1号标准样地 · 水平面积400 m²（16格）。'+(state.value.estimate===null?'':'郁闭度估测'+state.value.estimate+'%，原表80%。')+'完成'+state.value.surveyed.length+'/10株踏查。嵌套扩样：'+curve.value.map(r=>r.area+' m² / '+r.count+'类群').join('，')+'。判断：'+state.value.answer+'。'+state.value.reflection.trim())
+function writeJournal(noteKey:string, text:string){
   try {
     const key = recordKey('geovoya:scene-field-notes')
     const notes = JSON.parse(localStorage.getItem(key) || '{}') as Record<string,string>
-    notes['topic-05A'] = journal.value
+    notes[noteKey] = text
     const value = JSON.stringify(notes)
     localStorage.setItem(key,value)
     window.dispatchEvent(new StorageEvent('storage',{key,newValue:value}))
-    message.value='已收录到终章科考手记。'
+    return '已收录到终章科考手记。'
   } catch {
-    message.value='未能写入终章手记，请导出本次调查。'
+    return '未能写入终章手记，请导出本次调查。'
   }
+}
+function saveJournal(){
+  state.value.saved=journal.value
+  message.value=writeJournal('topic-05A',journal.value)
+}
+function saveDrawnJournal(){
+  if (!plot.value.verified) return
+  plot.value.saved = drawnJournal.value
+  feedback.value = writeJournal('quadrat-05A', drawnJournal.value)
 }
 </script>
 <template>
 <section class="quadrat-lab">
-  <header class="quad-heading"><div><p>西天目山 · 群落样方调查</p><h2>三里亭一号样地</h2></div><button :aria-expanded="manual" @click="manual=!manual">{{manual?'收起调查步骤':'完整调查步骤'}}</button></header>
-  <ModuleSubnav/>
+  <header class="quad-heading"><h2>三里亭一号样地</h2><ModuleSubnav/><button :aria-expanded="manual" @click="manual=!manual">{{manual?'收起调查步骤':'查阅调查步骤'}}</button></header>
   <div v-if="manual" class="quad-manual"><ol><li v-for="[title,body] in steps" :key="title"><b>{{title}}</b><p>{{body}}</p></li></ol><button @click="manual=false">回到调查</button></div>
   <nav class="quad-tabs" aria-label="样方调查环节"><button v-for="(name,phase) in phases" :key="phase" :aria-current="state.phase===phase?'step':undefined" :disabled="(phase==='survey'||phase==='area')&&!fieldReady || phase==='analysis'&&!finished" @click="go(phase)">{{name}}</button></nav>
   <template v-if="state.phase!=='analysis'">
     <div class="quad-spread">
-      <QuadratPlot :phase="state.phase" :stakes="state.stakes" :active="state.active" :surveyed="state.surveyed" :side="side" :layer="layer" @stake="stake" @tree="inspect" @cell="(x,y)=>selected=[x,y]"/>
+      <QuadratForest :mode="forestMode" :corners="state.phase==='boundary' ? plot.corners : []" :closed="state.phase==='boundary' && plot.closed" :counted="state.phase==='boundary' ? plot.counted : state.surveyed"
+        :active="state.phase==='survey' ? state.active : lastTree" :side="side" :layer="layer" :canopy-point="observer"
+        @ground="p=>{if(state.phase==='boundary') addCorner(p)}" @tree="inspect" @cell="(x,y)=>selected=[x,y]"/>
       <article class="quad-leaf">
         <template v-if="state.phase==='boundary'">
-          <h3>{{state.stakes<5?'在坡地上围出样方':'仰视林冠，估测郁闭度'}}</h3>
-          <template v-if="state.stakes<5">
-            <p>林段位于海拔630 m的东向坡。从三处候选生境中选一处，让样方里的植被具有可比性。</p>
-            <div class="quad-choices"><button v-for="s in siteChoices" :key="s" :aria-pressed="state.site===s" @click="state.site=s;message=s===siteChoices[0]?'林分与坡位相近，可以在这块林段定界。':s===siteChoices[1]?'路缘受踩踏与光照影响，林窗改变冠层结构，请重新选址。':'溪沟两侧的坡向或水分条件可能不同，请重新选址。'">{{s}}</button></div>
-            <div class="field-register"><div><small>样地尺寸</small><b>20 × 20 m</b></div><div><small>基本格</small><b>5 × 5 m</b></div><div><small>坡度</small><b>21°</b></div></div>
-            <p class="slope-correction">边长取水平距离。沿最大坡降方向量一边时，斜距约 21.42 m。</p>
-            <footer class="boundary-status">
-              <div class="stake-count"><strong>角桩 {{Math.min(4,state.stakes)}} / 4</strong><span>{{state.stakes===4?'待闭合':'尚未闭合'}}</span></div>
-              <ol aria-label="角桩进度"><li v-for="(n,i) in ['甲','乙','丙','丁']" :key="n" :class="{set:i<state.stakes}">{{n}}{{i<state.stakes?' ✓':''}}</li></ol>
-              <p>{{state.site!==siteChoices[0]?'先选定调查林段。':state.stakes===4?'回到图中甲桩，检查边界闭合。':'下一步：在图上定位'+['甲','乙','丙','丁'][state.stakes]+'桩。'}}</p>
-              <p v-if="message" class="quad-feedback" aria-live="polite">{{message}}</p>
-            </footer>
+          <header class="quadrat-task-heading">
+            <h3>{{ !plot.closed ? '画出你的样方' : plot.verified ? '整理样方记录' : '逐株清点' }}</h3>
+          </header>
+          <template v-if="!plot.closed">
+            <p>避开林道和溪沟，在均一林段沿边界点下四角。切到俯视可以看清落点。</p>
+            <div class="field-register draw-register">
+              <div><small>已设角点</small><b>{{plot.corners.length}} / 4</b></div>
+              <div><small>水平面积</small><b>{{plot.corners.length===4?area.toFixed(1)+' m²':'—'}}</b></div>
+            </div>
+            <div class="plot-actions">
+              <button class="primary-field" :disabled="plot.corners.length!==4" @click="closePlot">闭合样方</button>
+              <button :disabled="!plot.corners.length" @click="undoCorner">撤回上一角</button>
+            </div>
+            <table class="vertex-register" aria-label="四角水平坐标">
+              <thead><tr><th scope="col">角点</th><th scope="col">X / m</th><th scope="col">Z / m</th></tr></thead>
+              <tbody><tr v-for="(label,i) in ['A','B','C','D']" :key="label"><th scope="row">{{label}}</th><td>{{plot.corners[i]?.x.toFixed(1)??'—'}}</td><td>{{plot.corners[i]?.z.toFixed(1)??'—'}}</td></tr></tbody>
+            </table>
+            <p v-if="sides.length" class="quadrat-dimensions">水平边长　{{sides.map(n=>n.toFixed(1)+' m').join(' · ')}}</p>
           </template>
           <template v-else>
-            <p>从三个模拟观察点比较冠层与林窗，再给出整块样地的估值。重复覆盖只计一次。</p>
-            <div class="quad-choices"><button v-for="i in 3" :key="i" @click="visit(i-1)">仰视点 {{i}}{{state.canopy[i-1]?' ✓':''}}</button></div>
-            <svg v-if="canopyView" viewBox="0 0 245 145" class="canopy" role="img" :aria-label="'观察点'+(observer+1)+'的冠层教学示意'"><rect width="245" height="145" fill="#d4dfcc"/><g :transform="'translate('+canopyOffsets[observer]!.join(' ')+')'"><circle v-for="([x,y,r],i) in canopyCrowns" :key="i" :cx="x" :cy="y" :r="r" :fill="i%2?'#4d7658':'#2e5945'" opacity=".91"/></g></svg>
-            <label>整块样地郁闭度估值　{{estimate}}%<input v-model.number="estimate" type="range" min="0" max="100"/></label>
-            <button :disabled="!state.canopy.every(Boolean)" @click="saveEstimate">提交估值</button>
-            <p v-if="state.estimate!==null">你的估测 {{state.estimate}}% · 原表记录 80%。</p>
-            <div class="quad-choices" v-if="fieldReady"><button @click="go('survey')">开始逐株踏查 →</button><button @click="go('area')">开展扩样实验</button></div>
+            <div class="field-register draw-register"><div><small>水平面积</small><b>{{area.toFixed(1)}} m²</b></div><div><small>已挂签</small><b>{{plot.counted.length}} 株</b></div></div>
+            <template v-if="!plot.verified">
+              <p>沿样绳逐株点选树干。以树干基部为准，落在线上的计入，只有树冠伸进来的跳过。胸径达到 5 cm 的枯立木也登记。</p>
+              <div v-if="lastRecord" class="last-observation"><span>刚刚查看</span><b>{{lastRecord.id}} 号 · {{lastRecord.name}}</b><small>原表第（{{lastRecord.x}}，{{lastRecord.y}}）格</small></div>
+              <div class="plot-actions">
+                <button class="primary-field" @click="verify">核对本方计数</button>
+                <button :disabled="!plot.counted.length" @click="undoTree">撤回上一株</button>
+              </div>
+            </template>
+            <template v-else>
+              <p>已核对 {{plot.counted.length}} 株。换算密度为每 100 m² {{(100*plot.counted.length/area).toFixed(1)}} 株。</p>
+              <label class="quadrat-reflection">选址与计数依据<textarea v-model="plot.remarks" rows="2" placeholder="样方的坡位、林缘距离，或你如何处理边界木"></textarea></label>
+              <button class="primary-field" @click="saveDrawnJournal">{{plot.saved===drawnJournal?'已收录到手记':'收录到调查手记'}}</button>
+            </template>
+            <ul v-if="tally.length" class="taxa-list"><li v-for="[name,count] in tally" :key="name">{{name}}<strong>{{count}} 株</strong></li></ul>
+            <div class="replot" v-if="!confirmRedraw"><button @click="confirmRedraw=true">重新划方</button></div>
+            <div v-else class="replot"><p>重新划方会清除当前角点和挂签。已收录的手记仍可回看。</p><div class="quad-choices"><button @click="redraw">确认重新划方</button><button @click="confirmRedraw=false">继续本方</button></div></div>
           </template>
+          <p v-if="feedback" class="quad-feedback" role="status">{{feedback}}</p>
+          <div v-if="fieldReady" class="practice-next">
+            <button @click="go('survey')">进入标准样地测量 →</button>
+            <button @click="go('area')">开展嵌套扩样 →</button>
+          </div>
         </template>
         <template v-if="state.phase==='survey'">
-          <h3>逐株测量</h3><p>沿（1，1）→（1，2）→（1，3）格踏查。其余25株使用原表预填数据。</p>
+          <h3>标准样地逐株测量</h3><p>回到 20 × 20 m 的完整标准样地，沿（1，1）→（1，2）→（1，3）格调查 10 株树。其余 25 株沿用原表。</p>
           <div class="tree-index"><button v-for="r in guided" :key="r.id" :aria-label="'调查'+r.id+'号树'" :aria-pressed="state.active===r.id" @click="inspect(r.id)">{{r.id}}{{state.surveyed.includes(r.id)?'✓':''}}</button></div>
           <QuadratMeasure :id="state.active" :completed="state.surveyed.includes(state.active)" @save="saveTree"/>
           <button v-if="finished" @click="go('analysis')">核对全样地，分析数据 →</button><span v-else>已录入 {{state.surveyed.length}} / 10 株</span>
+          <details class="canopy-survey" @toggle="event=>{if(!(event.target as HTMLDetailsElement).open) observer=null}">
+            <summary>仰视林冠，估测郁闭度</summary>
+            <p>从三个站位观察枝叶在天空中的覆盖比例，再估测标准样地的郁闭度。</p>
+            <div class="quad-choices"><button v-for="i in 3" :key="i" :aria-pressed="observer===i-1" @click="visit(i-1)">仰视点 {{i}}{{state.canopy[i-1]?' ✓':''}}</button></div>
+            <label>郁闭度估值 {{estimate}}%<input v-model.number="estimate" type="range" min="0" max="100"/></label>
+            <div class="quad-choices"><button :disabled="!state.canopy.every(Boolean)" @click="saveEstimate">提交估值</button><button v-if="observer!==null" @click="observer=null">返回调查视角</button></div>
+            <p v-if="state.estimate!==null">你的估测 {{state.estimate}}% · 原表记录 80%。</p>
+          </details>
         </template>
         <template v-if="state.phase==='area'">
           <h3>扩大样方，累计类群</h3><p>从（1，1）格起向外扩成正方形。每个类群只计一次，原表中“壳斗科”保留科级鉴定。</p>
@@ -132,10 +170,10 @@ function saveJournal(){
           <button v-else-if="side<4" @click="nextArea">扩至 {{(side+1)*5}} m × {{(side+1)*5}} m →</button>
           <p v-else>已完成四级扩样。全样地计35株，其中1株死亡且无法鉴定。</p>
         </template>
-        <p v-if="state.phase!=='boundary' || state.stakes>=5" class="quad-feedback" aria-live="polite">{{message}}</p>
+        <p v-if="state.phase!=='boundary' && message" class="quad-feedback" aria-live="polite">{{message}}</p>
       </article>
     </div>
-    <div v-if="state.stakes>=5" class="quad-gridbar"><label>格内叠加<select v-model="layer"><option value="tree">乔木层 · 5 m 基本格</option><option value="shrub">灌木层 · 2 m 示意</option><option value="herb">草本层 · 1 m 示意</option></select></label><small>地理组原表仅调查乔木；灌草方格为方法示意。</small></div>
+    <div v-if="state.phase==='area'" class="quad-gridbar"><label>格内叠加<select v-model="layer"><option value="tree">乔木层 · 5 m 基本格</option><option value="shrub">灌木层 · 2 m 示意</option><option value="herb">草本层 · 1 m 示意</option></select></label><small>灌木和草本方格用于练习嵌套取样，地理组原表记录的是乔木。</small></div>
     <section v-if="state.phase==='area'" class="curve-spread">
       <figure><figcaption>种—面积曲线 <small>按可鉴定类群归并</small></figcaption>
         <svg viewBox="0 0 460 195" role="img" :aria-label="'累计面积与类群数：'+curve.map(r=>r.area+'平方米、'+r.count+'类群').join('；')">
@@ -160,6 +198,7 @@ function saveJournal(){
     </details>
   </template>
   <QuadratAnalysis v-else-if="finished"/>
+  <section v-if="plot.saved" class="quad-saved"><h3>自主样方手记</h3><p>{{plot.saved}}</p><button @click="downloadText('三里亭自主样方手记.txt',plot.saved)">导出自主样方手记</button></section>
   <section v-if="state.saved" class="quad-saved"><h3>调查手记</h3><p>{{state.saved}}</p><button @click="downloadText('三里亭样方调查手记.txt',state.saved)">导出手记</button></section>
 </section>
 </template>
