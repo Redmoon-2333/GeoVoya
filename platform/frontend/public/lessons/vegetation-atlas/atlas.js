@@ -172,7 +172,7 @@ const steps=[
 {unit:'恭喜完成 · 探究成果',title:'你已找到两条新规律',desc:'非洲南北路线揭示了从赤道向两极的地域分异；亚欧中纬度路线展示了从沿海向内陆的地域分异。与山地垂直地带性一起，构成认识植被空间变化的不同视角。',prompt:'点击“解锁自由探索”，进入原有的自由交互界面，继续查看全球植被、气温降水、知识图鉴和探究路线。',next:'解锁自由探索 ✦',mode:'nature',finish:true}
 ];
 let step=0,answered=false,chosen=-1,visualOn=true;
-const storage={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},remove(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+const storage={get(k){try{return sessionStorage.getItem(window.geovoyaRecordKey(k))}catch(e){return null}},set(k,v){try{sessionStorage.setItem(window.geovoyaRecordKey(k),v)}catch(e){}},remove(k){try{sessionStorage.removeItem(window.geovoyaRecordKey(k))}catch(e){}}};
 // 工程上独立于 WebGL/后备渲染，使用已有的控件事件切换场景。
 function press(selector){const el=document.querySelector(selector);if(el)el.click()}
 function activate(s){if(!s)return;document.dispatchEvent(new CustomEvent('earth:guide-focus',{detail:{mode:s.mode,route:s.route||null,index:s.index??0}}))}
@@ -220,7 +220,7 @@ const entries=[
 let idx=0,focus=null,active=false;
 const tour=get('freeTour');function clearFocus(){if(focus){focus.classList.remove('tourFocus');focus=null}}
 function tourStep(){clearFocus();const t=entries[idx];get('tourCount').textContent=String(idx+1).padStart(2,'0')+' / '+String(entries.length).padStart(2,'0');get('tourTitle').textContent=t.title;get('tourDesc').textContent=t.text;get('tourBack').disabled=idx===0;get('tourNext').textContent=idx===entries.length-1?'开始自由探索 ✓':'下一步 →';focus=document.querySelector(t.sel);if(focus){focus.classList.add('tourFocus');const r=focus.getBoundingClientRect(),card=get('tourCard');let px=r.left+r.width/2,py=r.bottom+18;if(py+255>innerHeight)py=Math.max(95,r.top-265);px=Math.min(Math.max(12,px-180),innerWidth-380);card.style.left=Math.max(12,px)+'px';card.style.top=Math.max(70,py)+'px';card.style.right='auto';card.style.bottom='auto';if(innerWidth<650){card.style.left='10px';card.style.top='auto';card.style.bottom='135px'}}}
-function stop(){clearFocus();tour.hidden=true;active=false;try{sessionStorage.setItem('earthTourSeen','yes')}catch(e){}}
+function stop(){clearFocus();tour.hidden=true;active=false;try{sessionStorage.setItem(window.geovoyaRecordKey('earthTourSeen'),'yes')}catch(e){}}
 function start(){if(document.body.classList.contains('guided'))return;closeMap();if(!panel.hidden&&idx===0){}idx=0;active=true;tour.hidden=false;tourStep()}
 window.startFreeTour=start;
 get('tourOpen').addEventListener('click',start);
@@ -313,7 +313,7 @@ const toggle=document.getElementById('referenceBtn');
 const entry=document.getElementById('ecoEntry');
 const close=document.getElementById('closeRef');
 if(!panel||!toggle||!entry||!close)return;
-function unlocked(){try{return sessionStorage.getItem('earthStudyUnlocked')==='yes'&&!document.body.classList.contains('guided')}catch(e){return !document.body.classList.contains('guided')}}
+function unlocked(){try{return sessionStorage.getItem(window.geovoyaRecordKey('earthStudyUnlocked'))==='yes'&&!document.body.classList.contains('guided')}catch(e){return !document.body.classList.contains('guided')}}
 function setPanel(open){
   const value=!!open&&unlocked();
   panel.hidden=!value;

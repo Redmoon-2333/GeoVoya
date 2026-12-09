@@ -346,7 +346,7 @@ def answer_with_context(data, store, owner, connection=None):
             ],
             "matched_card_id": None,
         }
-        if contextual
+        if contextual and not (matched and matched["title"] == data.question.strip())
         else knowledge
     )
     return {

@@ -1,5 +1,8 @@
 """Course content and explicitly provisional local assets."""
 
+import json
+from pathlib import Path
+
 PHOTOS = [
     {
         "id": "photo-floor",
@@ -195,6 +198,8 @@ KNOWLEDGE_CARDS = [
     },
 ]
 
+KNOWLEDGE_CARDS.extend(json.loads(Path(__file__).with_name("fieldbook.json").read_text("utf-8")))
+
 THEMES = [
     {
         "id": "cryptomeria",
@@ -300,16 +305,15 @@ QUESTION_IDS = {item["id"] for item in THEMES[0]["questions"]}
 def answer_guide(question: str) -> dict:
     """Return an answer from the reviewed local knowledge pack, never an LLM."""
     normalized = question.strip().lower()
-    ranked = sorted(
-        KNOWLEDGE_CARDS,
-        key=lambda item: sum(keyword.lower() in normalized for keyword in item["keywords"]),
-        reverse=True,
-    )
-    best = (
-        ranked[0]
-        if ranked and any(keyword.lower() in normalized for keyword in ranked[0]["keywords"])
-        else None
-    )
+    best = None
+    most_matches = 0
+    for card in KNOWLEDGE_CARDS:
+        if card["title"].lower() == normalized:
+            best = card
+            break
+        matches = sum(keyword.lower() in normalized for keyword in card["keywords"])
+        if matches > most_matches:
+            best, most_matches = card, matches
     if best is None:
         return {
             "mode": "knowledge_pack",

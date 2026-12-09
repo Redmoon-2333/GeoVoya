@@ -5,6 +5,7 @@ import FieldInstrument from './FieldInstrument.vue'
 import { topicDrafts } from '../curriculum'
 import FieldJournal from './FieldJournal.vue'
 import { type StoryScene } from '../course/chapters'
+import fieldbook from '../../../backend/app/fieldbook.json'
 
 const props = defineProps<{ scene: StoryScene; notes: Record<string, string> }>()
 const emit = defineEmits<{ record: [code: string, text: string] }>()
@@ -24,6 +25,7 @@ const subjectByScene: Record<string,string> = {'06':'tea','09':'bamboo','10':'re
 const subject = computed(() => topicDrafts[subjectByScene[props.scene.code] || ''])
 const fieldDraft = ref(props.notes['topic-'+props.scene.code] || '')
 const entries = computed(() => cards[props.scene.code] || [])
+const reading = computed(() => fieldbook.find(card => card.scenes.includes(props.scene.code)))
 
 </script>
 
@@ -37,6 +39,10 @@ const entries = computed(() => cards[props.scene.code] || [])
       <div><strong>观察手记</strong><p aria-live="polite">{{ observation || notes[scene.code] || '完成上方观察后，可在这里留下一条记录。' }}</p></div>
       <button :disabled="!observation || notes[scene.code]===observation" @click="emit('record',scene.code,observation)">{{ notes[scene.code]===observation ? '已记入手记' : '记入手记' }}</button>
     </div>
+    <details v-if="reading" class="topic-leaf fieldbook-reading">
+      <summary>{{ reading.title }}</summary>
+      <div class="fieldbook-text"><p>{{ reading.answer }}</p><small>{{ reading.sources.join('、') }}</small></div>
+    </details>
     <details v-if="subject" class="topic-leaf">
       <summary>{{ subject.product }}</summary>
       <div class="topic-work"><div><ol><li v-for="question in subject.questions" :key="question">{{ question }}</li></ol>
@@ -46,3 +52,8 @@ const entries = computed(() => cards[props.scene.code] || [])
     </details>
   </section>
 </template>
+
+<style scoped>
+.fieldbook-text { max-width: 60em; padding: 0 clamp(1rem, 3vw, 2.5rem) 1.25rem; line-height: 1.85; }
+.fieldbook-text small { color: var(--muted, #c8c8ac); }
+</style>

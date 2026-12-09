@@ -117,6 +117,7 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
 
   for (const code of ['03', '08']) {
     await page.goto(`/?demo=1#experience-${code}`)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
     await page.locator(`#scene-${code} .scene-references > summary`).click()
     const image = page.locator(`#scene-${code} .story-scene-thumb img`)
     await image.scrollIntoViewIfNeeded()
@@ -149,6 +150,13 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await page.goto('/lessons/mountain-weather/index.html?demo=1#intro')
   await expect(page.getByRole('heading', { name: '山间寒暖录', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  for (const selector of ['#intro h1', '#thermalStep1 h3', '#thermalStep1 label b', '#choices button']) {
+    const style = await page.locator(selector).first().evaluate(el => {
+      const style = getComputedStyle(el)
+      return [style.fontFamily.split(',')[0], style.fontWeight, style.textShadow]
+    })
+    expect(style).toEqual(['TianmuReading', '400', 'none'])
+  }
   await page.screenshot({ path: info.outputPath('mountain-weather-opening.png') })
 
   for (const label of ['展卷入山', '循迹寻踪', '拾级问暖', '静观一日']) {
@@ -163,12 +171,14 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await page.locator('#dayChart').scrollIntoViewIfNeeded()
   await page.screenshot({ path: info.outputPath('mountain-weather-chart.png') })
 
-  const response = await page.request.get(new URL('research/report.pdf', page.url()).href)
-  expect(response.ok()).toBe(true)
-  expect((await response.body()).subarray(0, 4).toString()).toBe('%PDF')
-  const csv = await page.request.get(new URL('research/thermal_monthly.csv', page.url()).href)
-  expect(csv.ok()).toBe(true)
-  expect(await csv.text()).toContain('time_CST,300,600,900,1200,1500')
+  for (const filename of ['report.pdf', 'thermal_monthly.csv', 'clean_data.csv', 'moisture_results.zip']) {
+    const response = await page.request.get(new URL('research/' + filename, page.url()).href)
+    // Some static SPA hosts serve their HTML shell for an unknown path.
+    expect(!response.ok() || response.headers()['content-type']?.includes('text/html')).toBeTruthy()
+  }
+  await expect(page.locator('#labMetric option[value="3"]')).toHaveText('饱和水汽压差（VPD）kPa')
+  await expect(page.locator('#hour')).toHaveAttribute('max', '7')
+  await expect(page.locator('a[download], button[onclick="exportLab()"]')).toHaveCount(0)
 
   await page.getByRole('link', { name: '返回场景 05' }).click()
   await expect(page).toHaveURL(/\?demo=1#scene-05$/)

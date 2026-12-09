@@ -1,3 +1,5 @@
+import fieldbook from '../../backend/app/fieldbook.json'
+
 export const demoCatalog = {
   "version": "prototype-2026-10-15",
   "title": "天目·寻境",
@@ -169,6 +171,7 @@ export const demoCatalog = {
     "二维沙盘现在可以怎么用？"
   ],
   "knowledge_cards": [
+    ...fieldbook.map(({ id, title, sources }) => ({ id, title, sources })),
     {
       "id": "vertical-zonation",
       "title": "垂直地带性",
@@ -282,6 +285,7 @@ export const demoCatalog = {
 }
 
 export const demoGuideCards = [
+  ...fieldbook,
   {
     "id": "vertical-zonation",
     "title": "垂直地带性",

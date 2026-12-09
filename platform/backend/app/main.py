@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException
 
+from app import accounts
 from app.ai_connection import (
     ConnectionFailure,
     available_models,
@@ -48,9 +49,23 @@ def fail(status: int, message: str, code: str = "invalid_request"):
     raise HTTPException(status, {"code": code, "message": message, "detail": None})
 
 
-def require_session(request: Request) -> str:
+def guest_session(request: Request) -> str:
     token = request.cookies.get(COOKIE, "")
-    if not token or not request.app.state.store.has_session(token):
+    if (
+        token
+        and not token.startswith("course_account:")
+        and request.app.state.store.has_session(token)
+    ):
+        return token
+    return ""
+
+
+def require_session(request: Request) -> str:
+    identity = accounts.current_user(request)
+    if identity:
+        return "course_account:" + identity["id"]
+    token = guest_session(request)
+    if not token:
         fail(401, "请重新打开页面以建立本地研学档案。", "session_required")
     return token
 
@@ -66,19 +81,25 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.store = Store(data_dir / "fieldwork.sqlite3")
+        accounts.setup(app.state.store)
         app.state.uploads = data_dir / "uploads"
         app.state.uploads.mkdir(parents=True, exist_ok=True)
         yield
 
     app = FastAPI(title="天目·寻境 · 本地研学 API", version="0.1.0", lifespan=lifespan)
     app.state.guide_connections = {}
+    app.include_router(accounts.router)
 
     @app.middleware("http")
     async def local_origin(request: Request, call_next):
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
             if origin and (
-                urlparse(origin).hostname not in {"127.0.0.1", "localhost", "::1"}
+                (
+                    origin != str(request.base_url).rstrip("/")
+                    if request.url.path.startswith("/api/v1/auth/")
+                    else urlparse(origin).hostname not in {"127.0.0.1", "localhost", "::1"}
+                )
                 or request.headers.get("sec-fetch-site") == "cross-site"
             ):
                 return JSONResponse(
@@ -263,8 +284,9 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
 
     @app.get("/api/v1/bootstrap")
     def bootstrap(request: Request, response: Response):
-        token = request.cookies.get(COOKIE, "")
-        if not token or not app.state.store.has_session(token):
+        identity = accounts.current_user(request)
+        token = "course_account:" + identity["id"] if identity else guest_session(request)
+        if not token:
             token = secrets.token_urlsafe(32)
             app.state.store.create_session(token)
             response.set_cookie(

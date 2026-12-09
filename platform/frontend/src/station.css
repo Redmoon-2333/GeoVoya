@@ -166,6 +166,10 @@ body:has(.learning-workspace)::before { content: ""; position: fixed; inset: 0; 
   .app-header>.sidebar-tools{gap:4px}
   .chapter-navigation a[aria-current="step"]{border-left:3px solid var(--marker);color:var(--marker)}
 }
+@media(max-width:460px){
+  .app-header .brand-mark + span {display:none}
+  .app-header {gap:6px;padding-inline:10px}
+}
 @media(prefers-reduced-motion:reduce){.chapter-navigation::after{transition:none}}
 
 @media(min-width:761px) and (max-width:1230px){:root{--header-height:76px}}

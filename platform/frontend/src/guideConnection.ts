@@ -1,3 +1,4 @@
+import { recordKey } from './account'
 import { ref } from 'vue'
 import { serverRequest } from './api'
 
@@ -9,7 +10,7 @@ export interface GuideConnectionStatus {
   model: string
   base_url: string
 }
-const marker = 'geovoya:guide-ai-active'
+const marker = recordKey('geovoya:guide-ai-active')
 function readMarker() { try { return sessionStorage.getItem(marker) === '1' } catch { return false } }
 export const sharedGuideAI = import.meta.env.VITE_SHARED_GUIDE_AI === 'true'
 export const guideAIActive = ref(sharedGuideAI || readMarker())

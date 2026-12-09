@@ -81,6 +81,35 @@ def test_guide_rejects_unknown_node(client: TestClient):
     assert response.status_code == 422
 
 
+def test_course_accounts_isolate_shared_browser_records(client: TestClient):
+    client.base_url = "https://testserver"
+    credentials = {"username": "learner_a", "password": "sample forest account password"}
+    made = client.post("/api/v1/auth/register", json=credentials)
+    assert made.status_code == 201
+    identity = made.json()["user"]
+    assert set(identity) == {"id", "username"}
+    flags = made.headers["set-cookie"].lower().split("; ")
+    assert {"httponly", "secure", "samesite=strict", "path=/", "max-age=2592000"} <= set(flags)
+    assert not any(flag.startswith("domain=") for flag in flags)
+    assert client.get("/api/v1/auth/session").json()["user"] == identity
+    favorite = client.post("/api/v1/favorites", json={"resource_id": "photo-floor"})
+    assert favorite.status_code == 200
+    assert client.post("/api/v1/auth/logout", json={}).status_code == 200
+    assert client.get("/api/v1/auth/session").json()["user"] is None
+    assert not client.get("/api/v1/bootstrap").json()["favorites"]
+
+    other = client.post("/api/v1/auth/register", json={**credentials, "username": "learner_b"})
+    assert other.status_code == 201
+    assert not client.get("/api/v1/bootstrap").json()["favorites"]
+    assert client.post("/api/v1/auth/login", json=credentials).json()["user"] == identity
+    assert client.get("/api/v1/bootstrap").json()["favorites"] == [favorite.json()]
+    client.post("/api/v1/auth/logout", json={})
+    client.cookies.clear()
+    client.cookies.set(COOKIE, "course_account:" + identity["id"])
+    assert client.get("/api/v1/feedback").status_code == 401
+    assert not client.get("/api/v1/bootstrap").json()["favorites"]
+
+
 def test_session_required_and_cookie_flags(tmp_path: Path):
     with TestClient(create_app(tmp_path)) as client:
         assert client.get("/api/v1/feedback").status_code == 401

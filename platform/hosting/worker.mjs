@@ -1,4 +1,5 @@
 // Sites runs this module on the server. Runtime credentials never reach the browser.
+import { handleAccount } from './accounts.mjs'
 import { systemPrompt, knowledgeCards, indexHtml } from './course-data.mjs'
 
 const BASE = 'https://chat.ecnu.edu.cn/open/api/v1'
@@ -50,6 +51,7 @@ async function readInput(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname
+    if (path.startsWith('/api/v1/auth/')) return handleAccount(request, env.DB)
     const configured = !!env.GEOVR_AI_API_KEY
     if (path === '/api/v1/health') return json({ status: 'ok', mode: 'sites', configured })
     if (path === '/api/v1/bootstrap' && request.method === 'GET') return json({ mode: 'browser_local' })
@@ -70,7 +72,7 @@ export default {
         const context = object(data.context), focus = tutoringFocus(question, context)
         const ordered = { current: context.current, tutoring_focus: focus, record_counts: context.record_counts, modules: context.modules, draft: context.draft, methods: context.methods, records: context.records, notes: context.notes, research: context.research, record_sources: { records: '当前浏览器提供的本机学习记录', draft: '当前尚未保存的编辑内容' } }
         const ranked = knowledgeCards.map(card => ({ card, score: card.keywords.filter(key => question.toLowerCase().includes(key.toLowerCase())).length })).sort((a, b) => b.score - a.score)
-        const card = ranked[0]?.score ? ranked[0].card : null
+        const card = knowledgeCards.find(item => item.title === question) ?? (ranked[0]?.score ? ranked[0].card : null)
         const history = list(data.history).filter(m => ['user', 'assistant'].includes(m?.role) && typeof m.content === 'string').slice(-6).map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
         const response = await fetch(`${BASE}/chat/completions`, {
           method: 'POST', headers: { Authorization: `Bearer ${env.GEOVR_AI_API_KEY}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(25000),

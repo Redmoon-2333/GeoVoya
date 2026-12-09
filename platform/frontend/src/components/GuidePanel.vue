@@ -10,6 +10,7 @@ import XiaomuAvatar from './XiaomuAvatar.vue'
 import { reaction, type CompanionMood } from '../companion'
 import { localState } from '../localState'
 import { useLearningContext } from '../useLearningContext'
+import fieldbook from '../../../backend/app/fieldbook.json'
 import { demoMode } from '../demo'
 import GuideAISettings from './GuideAISettings.vue'
 import { guideAIActive, guideConnection, refreshGuideConnection, sharedGuideAI } from '../guideConnection'
@@ -68,6 +69,7 @@ const hint = computed(() => {
     case '/explore': return '先记录你在画面中能直接看到的内容，再把推测放进“疑问”。'
     case '/inquiry': return '把驱动性问题拆成能观察、能比较、能查证的小问题。'
     case '/geography/tianmu': return '沿山地比较各海拔带的气候、土壤与植被，先描述差异再找依据。'
+    case '/geography/quadrat': return '先判断样框是否跨过林窗或溪沟。扩样时，分别数清新增的树和首次出现的类群。'
     case '/geography/atlas': return '在全球视角里比较纬度与干湿度地带性，注意区分示意与实测。'
     case '/archive': return '收藏是研究的起点。想把资料用作证据，还需要说明它与问题的关系。'
     case '/outcomes': return '把问题、证据、推理和局限连起来，让读者能顺着出处回到原始资料。'
@@ -75,7 +77,15 @@ const hint = computed(() => {
     default: return '从一张实景照片开始，留下你的独立观察。'
   }
 })
-const prompts = computed(() => store.catalog?.guide_prompts || [])
+const prompts = computed(() => {
+  if (contextPath.value === '/geography/quadrat') {
+    return fieldbook.filter(card => ['quadrat-siting', 'tree-diameter', 'species-area', 'survey-quantities'].includes(card.id)).map(card => card.title)
+  }
+  const scene = route.hash.match(/^#(?:experience|scene)-([\dA-Z]+)$/)?.[1]
+  const related = scene && fieldbook.find(card => card.scenes.includes(scene))
+  const defaults = store.catalog?.guide_prompts || []
+  return related ? [related.title, ...defaults.slice(0, 3)] : defaults
+})
 
 async function ask(value = question.value) {
   const text = value.trim()

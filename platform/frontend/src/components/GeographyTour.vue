@@ -41,6 +41,7 @@ async function toggle() {
         <p>{{ tour.prompt }}</p>
         <div class="tour-actions">
           <button ref="enterButton" type="button" :aria-expanded="open" @click="toggle"><Compass :size="20" aria-hidden="true" />进入全景</button>
+          <StudyLink v-if="scene==='03'" to="/geography/quadrat">开始样方调查 <ArrowUpRight :size="16"/></StudyLink>
           <a :href="tour.url" target="_blank" rel="noopener">单独打开 <ArrowUpRight :size="16" aria-hidden="true" /></a>
         </div>
       </div>

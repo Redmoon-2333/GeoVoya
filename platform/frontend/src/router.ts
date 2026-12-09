@@ -20,6 +20,7 @@ export const router = createRouter({
     { path: '/methods', component: () => import('./pages/MethodsPage.vue'), meta: { title: '望闻问切' } },
     { path: '/geography', redirect: '/geography/tianmu' },
     { path: '/geography/tianmu', component: () => import('./pages/GeographyPage.vue'), meta: { title: '垂直地带性探究' } },
+    { path: '/geography/quadrat', component: () => import('./pages/QuadratPage.vue'), meta: { title: '三里亭样方调查' } },
     { path: '/geography/atlas', component: () => import('./pages/GeographyPage.vue'), meta: { title: '星球植被图鉴' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],

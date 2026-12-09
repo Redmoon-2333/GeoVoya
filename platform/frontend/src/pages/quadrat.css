@@ -1,0 +1,40 @@
+.quadrat-lab {--field-cream:#f6edd5;--rule:#b5a37880;color:var(--field-cream);background:#19342a;padding:clamp(18px,3vw,48px);font:16px/1.6 var(--kai,'TianmuReading',serif)}
+.quadrat-lab h2,.quadrat-lab h3,.quadrat-lab h4 {font-family:var(--brush,'TianmuBrush',serif);font-weight:400;color:inherit}
+.quad-heading,.quad-tabs,.quad-choices,.tree-index,.quad-gridbar {display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center}
+.quad-heading {justify-content:space-between;border-bottom:1px solid var(--rule);padding-bottom:14px}
+.quad-heading h2{font-size:clamp(32px,4vw,60px);margin:0;line-height:1.2}.quad-heading p{color:#dac797;margin:0 0 4px}.quad-tabs {margin:20px 0 16px}
+.quadrat-lab button,.quadrat-lab select {border:1px solid var(--rule);background:#254336;color:#f7ebd1;padding:7px 13px;font:inherit;cursor:pointer;min-height:40px}
+.quadrat-lab button:disabled {cursor:default;opacity:.52}
+.quadrat-lab button:hover:not(:disabled),.quadrat-lab button[aria-pressed=true],.quadrat-lab button[aria-current=step]{background:#dcc99f;color:#21362a}
+.quadrat-lab :focus-visible {outline:2px solid #e1b358;outline-offset:2px}
+.quad-spread,.curve-spread {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr);gap:clamp(16px,2.5vw,42px)}
+.quad-leaf,.curve-spread,.quad-manual {background:#eee6d1;color:#263e30;border-block:3px double #b6a378;padding:clamp(14px,2.2vw,32px);min-width:0}
+.quad-leaf h3,.curve-spread h3,.quad-saved h3{font-size:clamp(23px,2vw,32px);line-height:1.3;margin:0 0 12px}
+.quadrat-lab label {display:block;color:inherit}
+.quad-leaf :is(input,select,textarea),.curve-spread :is(input,select,textarea){max-width:100%;font:inherit;padding:6px;background:#fffaf0;color:#243e30;border:1px solid #8f896a}
+.quad-leaf input[type=range]{display:block;width:100%;accent-color:#456649}
+.quad-gridbar{padding-block:14px;border-block-end:1px solid var(--rule)}.quad-gridbar select{margin-left:6px}
+.quad-feedback {margin:10px 0 0;color:#784b2b}.quad-feedback:empty{display:none}.tree-index {gap:4px}.tree-index button{min-width:31px;padding:3px 7px}
+.curve-spread{margin:20px 0}.curve-spread figure{margin:0;align-self:center}.curve-spread figcaption{font:24px var(--brush,serif)}.curve-spread figcaption small{font:13px var(--kai,serif)}.curve-spread svg{width:100%;height:auto}.curve-spread svg text{font:13px sans-serif;fill:#3f5341}
+.curve-spread label,.quad-leaf label{margin:10px 0}.curve-spread textarea{display:block;width:100%;box-sizing:border-box}
+.taxa-list{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin:12px 0;padding:0;list-style:none}.taxa-list li{display:flex;gap:6px;justify-content:space-between;border-bottom:1px solid #b6aa88}.taxa-list strong{white-space:nowrap}
+.quad-sheet,.quad-saved {margin-top:15px;padding:16px;border:1px solid var(--rule)}
+.quad-sheet summary {cursor:pointer}.quad-sheet select{margin:10px}.table-wrap{overflow-x:auto}.quad-sheet table{width:100%;border-collapse:collapse}.quad-sheet td,.quad-sheet th{text-align:left;border-bottom:1px solid var(--rule);padding:5px}
+.quad-manual ol{display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;padding-left:20px}.quad-manual p{margin:4px 0}
+.canopy{width:100%;max-height:140px;background:#d4dfcc}.quadrat-lab .module-subnav a{color:#e1d3b0}
+@media(max-width:850px){.quad-spread,.curve-spread,.quad-manual ol{grid-template-columns:1fr}.quadrat-lab {padding:16px}.quad-tabs{gap:6px}.quad-tabs button{padding:6px 10px}}
+
+
+.quadrat-lab {--quadrat-reading:var(--kai,TianmuReading,serif);font-family:var(--quadrat-reading)}
+.quadrat-lab .quad-leaf {display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.quadrat-lab .quad-leaf > p,.quadrat-lab .quad-leaf h3{margin:0}
+.quad-leaf > :is(strong,button,span) {align-self:start}
+.field-register {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-block:1px solid #b5a27b8f;padding:10px 0}
+.field-register small,.field-register b {display:block}
+.field-register b {font:22px/1.5 Georgia,var(--quadrat-reading);color:#334f3a}
+.boundary-status {margin-top:auto;padding-top:14px;border-top:1px solid #ad9872}
+.stake-count,.boundary-status ol {display:flex;justify-content:space-between;align-items:center;gap:6px}
+.boundary-status ol {margin:8px 0;padding:0;list-style:none}
+.boundary-status li {flex:1;text-align:center;border-top:3px solid #bcb095;padding-top:3px;color:#726a52}
+.boundary-status li.set {border-color:#4b694e;color:#34543c}.boundary-status p {margin:6px 0 0}
+.quad-choices button[aria-pressed=true]{box-shadow:inset 0 -3px #986c35}

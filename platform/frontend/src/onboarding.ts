@@ -1,3 +1,4 @@
+import { recordKey } from './account'
 import { computed, ref } from 'vue'
 
 export type OnboardingStatus = 'new' | 'active' | 'skipped' | 'done'
@@ -34,7 +35,7 @@ export const onboardingSteps: OnboardingStep[] = [
   },
 ]
 
-export const ONBOARDING_KEY = 'geovoya:onboarding:v1'
+export const ONBOARDING_KEY = recordKey('geovoya:onboarding:v1')
 const STATUSES: OnboardingStatus[] = ['new', 'active', 'skipped', 'done']
 
 export function readOnboarding(): OnboardingState {

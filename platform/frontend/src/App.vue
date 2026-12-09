@@ -9,6 +9,9 @@ import {
 } from 'lucide-vue-next'
 import { useFieldworkStore } from './stores/fieldwork'
 import { notice } from './notice'
+import CourseAccount from './components/CourseAccount.vue'
+import { accountDialog, courseUser } from './account'
+import { UserRound } from 'lucide-vue-next'
 import GuidePanel from './components/GuidePanel.vue'
 import OnboardingTour from './components/OnboardingTour.vue'
 import { focusIfActive } from './focus'
@@ -89,6 +92,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     </div>
       <div v-if="!store.loading && !store.error" class="sidebar-tools" :inert="sidebarOpen">
         <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-label="tool.title" :title="tool.title" :aria-current="activePath === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="19" /></StudyLink>
+        <button type="button" class="sidebar-tour" :aria-label="courseUser ? '我的研学账号' : '登录研学账号'" :title="courseUser?.username || '登录研学账号'" @click="accountDialog = courseUser ? 'profile' : 'login'"><UserRound :size="19"/></button>
         <button type="button" class="sidebar-tour" aria-label="新手引导" title="新手引导" @click="sidebarOpen = false; start()"><BookOpenCheck :size="19" /></button>
       </div>
   </header>
@@ -105,6 +109,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
   </main>
   <div :inert="sidebarOpen"><GuidePanel /></div>
   <OnboardingTour />
+  <CourseAccount />
   <Transition name="toast">
     <div v-if="notice" class="toast-notice" :class="{ error: notice.error }" role="status" aria-live="polite">
       <X v-if="notice.error" :size="18" /><CheckCircle2 v-else :size="18" /><span>{{ notice.text }}</span>

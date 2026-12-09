@@ -7,6 +7,7 @@ export const activityPaths = {
   explore: '/explore',
   tianmu: '/geography/tianmu',
   atlas: '/geography/atlas',
+  quadrat: '/geography/quadrat',
   inquiry: '/inquiry',
   outcomes: '/outcomes',
   feedback: '/feedback',
@@ -28,7 +29,7 @@ const studyKey: InjectionKey<ReturnType<typeof provideInlineStudy>> = Symbol('in
 const activityKey: InjectionKey<ActivityScope> = Symbol('study-activity')
 
 export function activityAnchor(id: ActivityId) {
-  if (id === 'tianmu' || id === 'atlas') return '#activity-explore'
+  if (id === 'tianmu' || id === 'atlas' || id === 'quadrat') return '#activity-explore'
   if (id === 'archive' || id === 'library') return '#activity-tools'
   return `#activity-${id}`
 }
@@ -38,7 +39,7 @@ function activityForPath(path: string) {
 }
 
 function chapterFor(id: ActivityId) {
-  if (id === 'tianmu' || id === 'atlas') return 'explore'
+  if (id === 'tianmu' || id === 'atlas' || id === 'quadrat') return 'explore'
   if (id === 'archive' || id === 'library') return 'tools'
   return id
 }

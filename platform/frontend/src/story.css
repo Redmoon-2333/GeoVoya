@@ -273,7 +273,7 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .story-still .story-scene-image { transform: none; transition: none; }
 
 /* Mountain scrolls use the type and painted paper of the weather lesson. */
-.story-home { --brush: TianmuBrush, STXingkai, "Xingkai SC", STKaiti, KaiTi, serif; --kai: TianmuReading, STKaiti, "Kaiti SC", KaiTi, serif; }
+.story-home { --kai: TianmuReading, "Kaiti SC", KaiTi, serif; --brush: var(--kai); }
 .story-prologue h1, .story-chapter-copy h2, .story-scene-copy h3, .story-ledger-heading h2 { font-family: var(--brush); }
 .story-prologue .story-opening, .story-chapter-text { font-family: var(--kai); font-size: clamp(17px,1.35vw,22px); }
 .story-prologue::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#132b25dd,#15292225),url('/lessons/mountain-weather/assets/painting.jpg') center/cover; pointer-events:none; }

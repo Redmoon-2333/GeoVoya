@@ -39,5 +39,5 @@ onBeforeUnmount(() => { window.removeEventListener('message', receive); document
   </section>
   <TianmuLesson v-else />
   <div v-if="!atlas && noteDone" class="learning-entry"><div><h2>课程笔记已保存</h2><p>{{ observationDone ? '把环境差异与实景观察联系起来，继续整理研究证据。' : '再保存一条实景观察，完成山地观察的两项产出。' }}</p></div><StudyLink :to="observationDone ? '/inquiry' : '/explore'" class="button primary">{{ observationDone ? '进入专题探究' : '继续实景观察' }}<ArrowRight :size="16" /></StudyLink></div>
-  <div class="lesson-continuation"><StudyLink :to="atlas ? '/geography/tianmu?page=VE01' : '/geography/atlas'" class="text-link">{{ atlas ? '回到西天目山比较垂直变化' : '去全球图鉴比较地域分异' }}<ArrowRight :size="16" /></StudyLink><StudyLink to="/archive" class="text-link">回看科考档案<ArrowRight :size="16" /></StudyLink></div>
+  <div class="lesson-continuation"><StudyLink v-if="!atlas" to="/geography/quadrat" class="text-link">进入三里亭样方调查<ArrowRight :size="16" /></StudyLink><StudyLink :to="atlas ? '/geography/tianmu?page=VE01' : '/geography/atlas'" class="text-link">{{ atlas ? '回到西天目山比较垂直变化' : '去全球图鉴比较地域分异' }}<ArrowRight :size="16" /></StudyLink><StudyLink to="/archive" class="text-link">回看科考档案<ArrowRight :size="16" /></StudyLink></div>
 </template>

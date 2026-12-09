@@ -1,0 +1,28 @@
+/* Use the locally licensed regular WenKai face throughout the weather folio. */
+:root {
+  --narrative-kai: TianmuReading, STKaiti, KaiTi, serif;
+  --brush: var(--narrative-kai);
+  font-synthesis: none;
+}
+
+body, input, select, textarea, button, option, header a, footer {
+  font-family: var(--narrative-kai);
+}
+
+:root :is(#intro, #instrument, #stations, #warm, #day, #wet, #cold, #forest, #archive, #journey)
+  :is(h1, h2, h3, p, button, a, label, summary, strong, b, span, legend, option, small, figcaption, output),
+header .brand {
+  font-family: var(--narrative-kai) !important;
+  font-weight: 400 !important;
+  text-shadow: none !important;
+  -webkit-text-stroke: 0;
+}
+
+#intro.hero h1 {
+  transform: none;
+  letter-spacing: .055em;
+}
+
+#thermalJourney .thermal-choices label b {
+  font-size: 1.18em;
+}

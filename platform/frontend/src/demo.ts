@@ -1,3 +1,4 @@
+import { recordKey } from './account'
 import { demoCatalog, demoGuideCards } from './demoCatalog'
 import type { Analysis, Artifact, Attachment, Bootstrap, Favorite, Observation } from './types'
 import { downloadText } from './curriculum'
@@ -9,7 +10,7 @@ interface DemoData {
   revisions: (Artifact & { artifact_id: string; snapshots?: { title: string; filename: string; observed: string; meaning: string; missing: string }[] })[]; attachments: (Attachment & { data: string })[]
   progress: Bootstrap['progress']; reflection: { text: string } | null
 }
-const key = 'geovoya:demo:v1'
+const key = recordKey('geovoya:demo:v1')
 function read(): DemoData {
   try { const raw = localStorage.getItem(key); if (raw) return JSON.parse(raw) as DemoData } catch { /* Recover to an empty demonstration. */ }
   return { observations: [], favorites: [], analyses: [], artifacts: [], revisions: [], attachments: [], progress: null, reflection: null }
@@ -41,10 +42,11 @@ export async function demoRequest(path: string, options: RequestInit = {}): Prom
   if (path === '/feedback') return feedback(d)
   if (path === '/guide/ask') {
     const text = String(body.question || '').trim()
+    const exact = demoGuideCards.find(card => card.title === text)
     const contextual = answerLearningQuestion(text, body.context)
-    if (contextual) return { mode: 'learning_context', question: text, answer: contextual, sources: ['本机学习记录'], matched_card_id: null, page: body.page, node_id: body.node_id, theme_id: body.theme_id, fallback_reason: 'demo' }
+    if (contextual && !exact) return { mode: 'learning_context', question: text, answer: contextual, sources: ['本机学习记录'], matched_card_id: null, page: body.page, node_id: body.node_id, theme_id: body.theme_id, fallback_reason: 'demo' }
     const ranked = demoGuideCards.map(card => ({ card, score: card.keywords.filter(key => text.toLowerCase().includes(key.toLowerCase())).length })).sort((a, b) => b.score - a.score)
-    const card = ranked[0]?.score ? ranked[0].card : undefined
+    const card = exact ?? (ranked[0]?.score ? ranked[0].card : undefined)
     return { mode: 'knowledge_pack', question: text, answer: card?.answer || '当前课程资料没有匹配到这个问题，请尝试垂直地带性、植物观察、柳杉研究或沙盘。', sources: card?.sources || ['课程资料'], matched_card_id: card?.id || null, page: body.page, node_id: body.node_id, theme_id: body.theme_id }
   }
   if (kind === 'progress') { d.progress = body; result = body }

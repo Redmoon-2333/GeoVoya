@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 const source = readFileSync(new URL('./worker.mjs', import.meta.url), 'utf8').replace("import { systemPrompt, knowledgeCards, indexHtml } from './course-data.mjs'", 'const systemPrompt="助学老师";const knowledgeCards=[];const indexHtml="<html>课程</html>";')
-const { default: worker, tutoringFocus } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`)
+const withAccounts = source.replace("'./accounts.mjs'", JSON.stringify(new URL('./accounts.mjs', import.meta.url).href))
+const { default: worker, tutoringFocus } = await import(`data:text/javascript;base64,${Buffer.from(withAccounts).toString('base64')}`)
 const env = { GEOVR_AI_API_KEY: 'test-server-only-secret', GEOVR_AI_MODEL: 'ecnu-plus' }
 const context = { current: { title: '望闻问切' }, methods: { current_question: { id: 'L1', position: 1 }, route_questions: [{ id: 'H1', position: 5, knowledge_cards: [{ sources: ['课程方法卡'] }] }] } }
 const req = (path, body, headers = {}) => new Request(`https://course.example${path}`, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...headers }, ...(body ? { body: JSON.stringify(body) } : {}) })

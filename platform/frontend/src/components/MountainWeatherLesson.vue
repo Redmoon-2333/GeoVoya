@@ -67,7 +67,7 @@ function ready() {
     #warm .thermal-journey{width:calc(100% + 2 * var(--warm-gutter));max-width:none;margin-inline:calc(-1 * var(--warm-gutter))}
     #warm .thermal-land{mask-image:linear-gradient(transparent,#000 14%,#000 90%,transparent)}
     #warm #tempChartBox{width:100%;max-width:none}
-    main>section>h2{font-family:TianmuBrush,serif!important;font-weight:400!important}
+    main>section>h2{font-family:TianmuReading,serif!important;font-weight:400!important}
     main>section>h2+p{font-family:TianmuReading,serif!important}
   `
   doc.head.append(embedded)

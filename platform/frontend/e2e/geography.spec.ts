@@ -2,6 +2,19 @@ import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { analyzeQuadrat } from '../src/course/quadratAnalysis'
+
+test('the Sanliting analysis distinguishes an empty cell, an unidentified tree and missing measurements', () => {
+  const grid = analyzeQuadrat.grid().rows
+  expect(grid).toHaveLength(16)
+  expect(grid.reduce((total, cell) => total + cell.ids.length, 0)).toBe(35)
+  expect(grid.find(cell => cell.label === '（4，3）')?.ids).toEqual([])
+  const identified = analyzeQuadrat.dominance().rows.flatMap(row => row.ids)
+  expect(identified).toHaveLength(34)
+  expect(identified).not.toContain(36)
+  expect(analyzeQuadrat.layers().rows.flatMap(row => row.ids)).toHaveLength(32)
+  expect(analyzeQuadrat.crowns().rows).toHaveLength(33)
+})
 
 const lessonPages = JSON.parse(readFileSync(new URL('../src/course/geography-pages.json', import.meta.url), 'utf8')) as { id: string; title: string }[]
 

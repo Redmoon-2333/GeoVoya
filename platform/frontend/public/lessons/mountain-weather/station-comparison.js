@@ -1,11 +1,11 @@
 // The embedded and standalone editions read the same station archive and course journal.
-(() => {
+window.geovoyaAccountReady.then(() => {
   const ledger = document.querySelector('#stations .station-ledger');
   const spread = ledger.querySelector('.ledger-spread');
   const result = ledger.querySelector('.ledger-foot strong');
   const save = ledger.querySelector('.ledger-foot button');
   const feedback = ledger.querySelector('.ledger-status');
-  const key = 'geovoya:scene-field-notes';
+  const key = window.geovoyaRecordKey('geovoya:scene-field-notes');
   const selected = [0, H.length - 1];
   let note = '';
   const leaves = ['观察站', '对照站'].map((label, side) => {
@@ -69,4 +69,4 @@
   window.addEventListener('storage', event => { if (event.key === key) reflectSaved(); });
   window.addEventListener('pageshow', reflectSaved);
   render();
-})();
+});

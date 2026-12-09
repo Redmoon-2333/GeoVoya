@@ -146,7 +146,7 @@ onBeforeUnmount(stop)
 .scroll-inscription small,.scroll-inscription span {display:block;font:400 clamp(14px,1.6vw,22px)/1.9 var(--kai,TianmuReading,STKaiti,KaiTi,serif);letter-spacing:.065em}
 .scroll-inscription small {font-size:clamp(10px,1.1vw,15px);color:#f0d9a4}
 .scroll-inscription strong {
-  display:block;margin:18px 0;font:700 clamp(34px,5.7vw,94px)/1.18 var(--brush,TianmuBrush,STXingkai,KaiTi,serif);
+  display:block;margin:18px 0;font:400 clamp(34px,5.7vw,94px)/1.18 var(--brush,TianmuReading,KaiTi,serif);
   letter-spacing:.07em;text-wrap:balance;text-shadow:0 2px 2px #101b15,0 5px 22px #0009;
 }
 .scroll-seal {

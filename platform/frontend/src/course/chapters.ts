@@ -118,6 +118,7 @@ export const storyChapters: StoryChapter[] = [
         text: '同是一座山，何以林木各异？将沿途所见放回整座山中，再读一读气温、降水与土壤的记录，或许便能找到山林分异的线索。',
         links: [
           { label: '重建带谱，比较环境资料', to: '/geography/tianmu' },
+          { label: '三里亭样方调查', to: '/geography/quadrat' },
           { label: '全球地带性迁移', to: '/geography/atlas' },
         ],
         tasks: ['explore'],
