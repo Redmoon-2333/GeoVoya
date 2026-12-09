@@ -2,6 +2,28 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      try {
+        const entered = Number(sessionStorage.getItem('geovoya:unroll'))
+        sessionStorage.removeItem('geovoya:unroll')
+        if (Date.now() - entered < 30000 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.add('course-unrolling')
+          setTimeout(() => {
+            if (!document.documentElement.classList.contains('course-ready'))
+              document.documentElement.classList.remove('course-unrolling')
+          }, 3000)
+        }
+      } catch {}
+    </script>
+    <style>
+      .course-unrolling::after { content:""; position:fixed; inset:0; z-index:2147483646; pointer-events:none;
+        background:linear-gradient(90deg,#1a3028 0% 96%,#293f33 98%,#ac9671 99.6%,#314438);
+        transform-origin:left; animation:unroll-safeguard 1ms 3s forwards; }
+      .course-unrolling.course-ready::after { animation:unroll-entry 860ms cubic-bezier(.42,0,.16,1) forwards; }
+      @keyframes unroll-entry { from {transform:scaleX(1)} to {transform:scaleX(0)} }
+      @keyframes unroll-safeguard { to {visibility:hidden} }
+      @media(prefers-reduced-motion:reduce) { .course-unrolling::after {display:none} }
+    </style>
     <script src="/account-scope.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#164d3e" />

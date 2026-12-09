@@ -28,6 +28,15 @@ function showPassword(show) {
   document.querySelector('#eye-slash').toggleAttribute('hidden', !show)
 }
 
+async function enterCourse() {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    try { sessionStorage.setItem('geovoya:unroll', String(Date.now())) } catch {}
+    document.body.classList.add('departing')
+    await new Promise(resolve => setTimeout(resolve, 480))
+  }
+  location.replace(destination())
+}
+
 function displayMode() {
   heading.textContent = registering ? '注册研学账号' : '登录研学账号'
   document.title = (registering ? '注册' : '登录') + ' · 天目寻境'
@@ -77,7 +86,7 @@ form.addEventListener('submit', async event => {
     const data = await response.json()
     if (!response.ok || !data.user) throw new Error(data.message || '登录未完成，请重试。')
     try { localStorage.setItem('geovoya:account-change', crypto.randomUUID()) } catch { /* Current window still navigates. */ }
-    location.replace(destination())
+    await enterCourse()
   } catch (error) {
     message.textContent = error instanceof TypeError ? '连接中断，请重试。' : error.message
   } finally { submit.disabled = pending = false }

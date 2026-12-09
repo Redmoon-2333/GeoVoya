@@ -19,3 +19,10 @@ createApp(App).use(createPinia()).use(router)
   .component('StudyLink', StudyLink)
   .component('StudyHeading', StudyHeading)
   .mount('#app')
+
+if (document.documentElement.classList.contains('course-unrolling')) {
+  void router.isReady().then(() => requestAnimationFrame(() => {
+    document.documentElement.classList.add('course-ready')
+    setTimeout(() => document.documentElement.classList.remove('course-ready', 'course-unrolling'), 900)
+  }))
+}
