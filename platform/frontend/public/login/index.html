@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172f27">
+  <link rel="icon" href="/brand/geovoya-mark.png">
+  <link rel="stylesheet" href="/login/login.css">
+  <title>登录 · 天目寻境</title>
+  <script type="module" src="/login/login.js"></script>
+</head>
+<body>
+  <main class="entry">
+    <section class="landscape" aria-labelledby="course-title">
+      <img class="wordmark" src="/brand/geovoya-wordmark.png" width="157" alt="GeoVoya">
+      <div class="inscription">
+        <p class="place">浙江临安 · 西天目山</p>
+        <h1 id="course-title">天目<span>·</span>寻境</h1>
+        <p class="subtitle">西天目山自然地理虚拟研学</p>
+      </div>
+    </section>
+    <section class="register-leaf" aria-labelledby="entry-title">
+      <div class="leaf-content">
+        <div class="form-heading"><span class="rule" aria-hidden="true"></span><h2 id="entry-title">登录研学账号</h2></div>
+        <form id="entry-form" method="post" action="/api/v1/auth/login">
+          <label for="username">账号</label>
+          <input id="username" name="username" type="text" autocomplete="username" maxlength="32" spellcheck="false" autocapitalize="none" required>
+          <label for="password">密码</label>
+          <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+            <button type="button" id="visibility" aria-label="显示密码" aria-pressed="false">
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.8-6.5 10-6.5 10 6.5 10 6.5-3.8 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.9"/><path id="eye-slash" hidden d="M3 3l18 18"/></svg>
+            </button>
+          </div>
+          <p id="message" role="alert"></p>
+          <button type="submit" id="enter"><span>登录并入山</span><span aria-hidden="true">→</span></button>
+        </form>
+        <p class="alternate"><span id="switch-hint">初次到访？</span> <a id="switch-mode" href="?mode=register">注册研学账号</a></p>
+        <noscript>请开启浏览器 JavaScript 后登录研学课程。</noscript>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

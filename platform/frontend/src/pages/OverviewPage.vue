@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { accountDialog, courseUser, recordKey } from '../account'
+import { recordKey } from '../account'
 import { ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIcon, NotebookPen, Sparkles } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
@@ -249,13 +249,6 @@ onBeforeUnmount(() => {
         <a class="title-enter" :href="'#'+contentPage.id">
           {{ folio.scene.code === '00' ? '开启山林之旅' : activeTask ? '开始学习活动' : folio.scene.code === '05' ? '展开山间寒暖录' : '进入研学' }}<ArrowRight :size="18"/>
         </a>
-        <div v-if="folio.scene.code === '00'" class="opening-account">
-          <button v-if="courseUser" type="button" @click="accountDialog = 'profile'">{{ courseUser.username }} · 我的账号</button>
-          <template v-else>
-            <button type="button" @click="accountDialog = 'login'">登录</button>
-            <button type="button" @click="accountDialog = 'register'">注册研学账号</button>
-          </template>
-        </div>
       </div>
     </section>
   <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
@@ -387,8 +380,6 @@ onBeforeUnmount(() => {
 .folio-title-page h2 {font-size:clamp(26px,2.8vw,48px)}
 .folio-title-page .title-lead,.title-question {max-width:35em;font-size:clamp(16px,1.22vw,20px);line-height:1.85}
 .title-enter {display:inline-flex;align-items:center;gap:14px;min-height:44px;margin-top:16px;color:#f0dbab;border-bottom:1px solid #d4b478}
-.opening-account {display:flex;gap:18px;margin-top:12px}
-.opening-account button {min-height:40px;padding:0;background:none;border:0;color:#f5dfac;text-decoration:underline;text-underline-offset:5px;font:inherit}
 .title-enter:hover,.title-enter:focus-visible {color:#fff4cd;border-bottom-color:currentColor}
 @media(max-width:700px) {
   .folio-title-page {grid-template-columns:1fr;gap:22px;padding:45px clamp(46px,8vw,60px)}

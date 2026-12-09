@@ -3,14 +3,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import COOKIE, MAX_UPLOAD_BYTES, create_app
-
-
-@pytest.fixture
-def client(tmp_path: Path):
-    with TestClient(create_app(tmp_path)) as result:
-        result.get("/api/v1/bootstrap")
-        yield result
+from app.accounts import COOKIE
+from app.main import MAX_UPLOAD_BYTES, create_app
 
 
 def collect_and_analyze(client: TestClient) -> dict:
@@ -96,7 +90,7 @@ def test_course_accounts_isolate_shared_browser_records(client: TestClient):
     assert favorite.status_code == 200
     assert client.post("/api/v1/auth/logout", json={}).status_code == 200
     assert client.get("/api/v1/auth/session").json()["user"] is None
-    assert not client.get("/api/v1/bootstrap").json()["favorites"]
+    assert client.get("/api/v1/bootstrap").status_code == 401
 
     other = client.post("/api/v1/auth/register", json={**credentials, "username": "learner_b"})
     assert other.status_code == 201
@@ -105,18 +99,36 @@ def test_course_accounts_isolate_shared_browser_records(client: TestClient):
     assert client.get("/api/v1/bootstrap").json()["favorites"] == [favorite.json()]
     client.post("/api/v1/auth/logout", json={})
     client.cookies.clear()
-    client.cookies.set(COOKIE, "course_account:" + identity["id"])
+    client.cookies.set("tianmu_session", "course_account:" + identity["id"])
     assert client.get("/api/v1/feedback").status_code == 401
-    assert not client.get("/api/v1/bootstrap").json()["favorites"]
+    assert client.get("/api/v1/bootstrap").status_code == 401
 
 
-def test_session_required_and_cookie_flags(tmp_path: Path):
-    with TestClient(create_app(tmp_path)) as client:
+def test_session_required_and_cookie_flags(tmp_path: Path, enroll):
+    with TestClient(create_app(tmp_path), base_url="https://testserver") as client:
         assert client.get("/api/v1/feedback").status_code == 401
-        response = client.get("/api/v1/bootstrap")
+        assert client.get("/api/v1/bootstrap").status_code == 401
+        response = enroll(client)
         cookie = response.headers["set-cookie"].lower()
         assert "httponly" in cookie and "samesite=strict" in cookie
         assert client.cookies.get(COOKIE)
+
+
+def test_internal_account_requires_explicit_enablement(tmp_path: Path, monkeypatch):
+    credentials = {"username": "1", "password": "1"}
+    monkeypatch.setenv("GEOVR_INTERNAL_TEST_ACCOUNT", "1")
+    with TestClient(create_app(tmp_path), base_url="https://testserver") as client:
+        assert client.post("/api/v1/auth/register", json=credentials).status_code == 422
+        weak = {"username": "student", "password": "1"}
+        assert client.post("/api/v1/auth/register", json=weak).status_code == 422
+        wrong = {"username": "1", "password": "wrong"}
+        assert client.post("/api/v1/auth/login", json=wrong).status_code == 401
+        assert client.post("/api/v1/auth/login", json=credentials).status_code == 200
+        assert client.get("/api/v1/bootstrap").status_code == 200
+        monkeypatch.delenv("GEOVR_INTERNAL_TEST_ACCOUNT")
+        assert client.get("/api/v1/auth/session").json()["user"] is None
+        assert client.get("/api/v1/bootstrap").status_code == 401
+        assert client.post("/api/v1/auth/login", json=credentials).status_code == 422
 
 
 @pytest.mark.parametrize(
@@ -249,15 +261,15 @@ def test_archive_requires_content_and_valid_board_evidence(client: TestClient):
     assert client.post("/api/v1/artifacts", json=artifact_payload()).status_code == 422
 
 
-def test_persistence_after_app_restart(tmp_path: Path):
-    with TestClient(create_app(tmp_path)) as first:
-        first.get("/api/v1/bootstrap")
+def test_persistence_after_app_restart(tmp_path: Path, enroll):
+    with TestClient(create_app(tmp_path), base_url="https://testserver") as first:
+        enroll(first)
         token = first.cookies.get(COOKIE)
         first.put(
             "/api/v1/observations/sample-01",
             json={"node_id": "sample-01", "fact": "重启后仍应存在。"},
         )
-    with TestClient(create_app(tmp_path)) as second:
+    with TestClient(create_app(tmp_path), base_url="https://testserver") as second:
         second.cookies.set(COOKIE, token)
         data = second.get("/api/v1/bootstrap").json()
         assert len(data["observations"]) == 1
@@ -265,14 +277,15 @@ def test_persistence_after_app_restart(tmp_path: Path):
     assert (tmp_path / "fieldwork.sqlite3").is_file()
 
 
-def test_other_session_cannot_read_or_update_records(client: TestClient):
+def test_other_session_cannot_read_or_update_records(client: TestClient, enroll):
     collect_and_analyze(client)
     artifact = client.post("/api/v1/artifacts", json=artifact_payload()).json()
     attachment = client.post(
         f"/api/v1/artifacts/{artifact['id']}/attachments",
         files={"file": ("notes.txt", b"private field notes", "text/plain")},
     ).json()
-    with TestClient(client.app) as other:
+    with TestClient(client.app, base_url="https://testserver") as other:
+        enroll(other)
         data = other.get("/api/v1/bootstrap").json()
         assert not data["favorites"] and not data["artifacts"]
         assert (

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './student'
 
 const KEY = 'geovoya:onboarding:v1'
 const TOTAL = 3
@@ -52,7 +52,7 @@ async function expectStep(page: Page, index: number) {
 }
 
 async function stored(page: Page) {
-  return page.evaluate(key => localStorage.getItem(key), KEY)
+  return page.evaluate(key => localStorage.getItem(window.geovoyaRecordKey(key)), KEY)
 }
 
 test('three-step tour explains task, route and tools without interrupting the course', async ({ page }) => {
@@ -137,7 +137,7 @@ test('the tour stays read-only and adds only its own storage key', async ({ page
   await page.waitForTimeout(300)
   const after = await page.evaluate(() => Object.keys(localStorage).sort())
   expect(after.filter(key => !before.includes(key)).sort()).toEqual([KEY].sort())
-  const demo = await page.evaluate(() => JSON.parse(localStorage.getItem('geovoya:demo:v1') || 'null'))
+  const demo = await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:demo:v1')) || 'null'))
   expect(demo?.observations ?? []).toEqual([])
   expect(demo?.analyses ?? []).toEqual([])
   expect(demo?.artifacts ?? []).toEqual([])

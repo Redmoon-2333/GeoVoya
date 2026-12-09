@@ -1,10 +1,10 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, studentStorageKey, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 
 const historyKey = 'geovoya:guide-conversations:demo:v1'
 async function mockTeacher(page: Page, answer: string) {
   const inputs: any[] = []
-  await page.addInitScript(() => sessionStorage.setItem('geovoya:guide-ai-active', '1'))
+  await page.addInitScript(key => sessionStorage.setItem(key, '1'), await studentStorageKey(page, 'geovoya:guide-ai-active'))
   await page.route('**/api/v1/bootstrap', route => route.fulfill({ json: {} }))
   await page.route('**/api/v1/guide/config', route => route.fulfill({ json: { configured: true, key_saved: true, source: 'session', provider: 'chatECNU', model: 'ecnu-plus' } }))
   await page.route('**/api/v1/guide/ask', async route => {
@@ -81,11 +81,11 @@ test('failed questions remain distinguishable from answered conversations', asyn
 })
 
 test('all conversations are retained across pagination and service/demo histories stay separate', async ({ page }) => {
-  await page.addInitScript(({ key }) => {
+  await page.addInitScript(({ key, serviceKey }) => {
     const turns = Array.from({ length: 21 }, (_, i) => ({ id: `turn-${i}`, question: `历史提问 ${i + 1}`, answer: `讲解 ${i + 1}`, status: 'complete', created_at: '2026-11-13T00:00:00Z', task_title: '望闻问切', task_label: '', path: '/methods', question_id: null, sources: [] }))
     localStorage.setItem(key, JSON.stringify(turns))
-    localStorage.setItem('geovoya:guide-conversations:service:v1', JSON.stringify([{ ...turns[0], question: '服务模式的另一份对话' }]))
-  }, { key: historyKey })
+    localStorage.setItem(serviceKey, JSON.stringify([{ ...turns[0], question: '服务模式的另一份对话' }]))
+  }, { key: await studentStorageKey(page, historyKey), serviceKey: await studentStorageKey(page, 'geovoya:guide-conversations:service:v1') })
   await page.goto('/feedback?demo=1')
   await expect(page.locator('.guide-history-note')).toContainText('21 次提问')
   await expect(page.locator('.guide-history-turn')).toHaveCount(10)
@@ -95,7 +95,7 @@ test('all conversations are retained across pagination and service/demo historie
   await expect(page.locator('.guide-history-turn')).toHaveCount(1)
   await expect(page.locator('.guide-history-turn > summary')).toContainText('历史提问 1')
   await expect(page.locator('.guide-conversations')).not.toContainText('服务模式的另一份对话')
-  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).length, historyKey)).toBe(21)
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(window.geovoyaRecordKey(key))!).length, historyKey)).toBe(21)
 })
 
 test('local guidance explains the fifth question even while another question is visible', async ({ page }) => {
@@ -109,7 +109,7 @@ test('local guidance explains the fifth question even while another question is 
 test('incomplete and damaged stored turns do not prevent feedback from opening', async ({ page }) => {
   await page.addInitScript(key => {
     localStorage.setItem(key, JSON.stringify([null, { id: 'interrupted', question: '刷新前未完成的提问', answer: '', status: 'pending' }]))
-  }, historyKey)
+  }, await studentStorageKey(page, historyKey))
   await page.goto('/feedback?demo=1')
   await expect(page.locator('.guide-history-turn')).toHaveCount(1)
   await page.locator('.guide-history-turn > summary').click()

@@ -1,12 +1,11 @@
 import os
-import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlparse
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException
@@ -40,7 +39,6 @@ from app.schemas import (
 )
 from app.store import Store
 
-COOKIE = "tianmu_session"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".md", ".txt", ".docx", ".pptx"}
 
@@ -49,25 +47,11 @@ def fail(status: int, message: str, code: str = "invalid_request"):
     raise HTTPException(status, {"code": code, "message": message, "detail": None})
 
 
-def guest_session(request: Request) -> str:
-    token = request.cookies.get(COOKIE, "")
-    if (
-        token
-        and not token.startswith("course_account:")
-        and request.app.state.store.has_session(token)
-    ):
-        return token
-    return ""
-
-
 def require_session(request: Request) -> str:
     identity = accounts.current_user(request)
-    if identity:
-        return "course_account:" + identity["id"]
-    token = guest_session(request)
-    if not token:
-        fail(401, "请重新打开页面以建立本地研学档案。", "session_required")
-    return token
+    if not identity:
+        fail(401, "请先登录研学账号。", "session_required")
+    return "course_account:" + identity["id"]
 
 
 Owner = Annotated[str, Depends(require_session)]
@@ -283,20 +267,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             fail(error.status, str(error), "ai_connection_failed")
 
     @app.get("/api/v1/bootstrap")
-    def bootstrap(request: Request, response: Response):
-        identity = accounts.current_user(request)
-        token = "course_account:" + identity["id"] if identity else guest_session(request)
-        if not token:
-            token = secrets.token_urlsafe(32)
-            app.state.store.create_session(token)
-            response.set_cookie(
-                COOKIE,
-                token,
-                httponly=True,
-                samesite="strict",
-                max_age=60 * 60 * 24 * 180,
-                path="/",
-            )
+    def bootstrap(token: Owner):
         store = app.state.store
         return {
             "catalog": {

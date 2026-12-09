@@ -1,6 +1,7 @@
 // Sites runs this module on the server. Runtime credentials never reach the browser.
-import { handleAccount } from './accounts.mjs'
-import { systemPrompt, knowledgeCards, indexHtml } from './course-data.mjs'
+import { currentUser, handleAccount } from './accounts.mjs'
+import { isLoginDocument, isPublicAsset, loginRequired } from './course-access.mjs'
+import { systemPrompt, knowledgeCards, indexHtml, loginHtml } from './course-data.mjs'
 
 const BASE = 'https://chat.ecnu.edu.cn/open/api/v1'
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
@@ -51,9 +52,18 @@ async function readInput(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname
-    if (path.startsWith('/api/v1/auth/')) return handleAccount(request, env.DB)
+    if (path.startsWith('/api/v1/auth/')) return handleAccount(request, env.DB, env.GEOVR_INTERNAL_TEST_ACCOUNT)
     const configured = !!env.GEOVR_AI_API_KEY
     if (path === '/api/v1/health') return json({ status: 'ok', mode: 'sites', configured })
+    if (isLoginDocument(path)) {
+      if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405})
+      return new Response(request.method === 'HEAD' ? null : loginHtml, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
+    }
+    if (isPublicAsset(path)) {
+      const asset = await env.ASSETS?.fetch(request)
+      return asset && !asset.headers.get('Content-Type')?.includes('text/html') ? asset : new Response(null, {status:404})
+    }
+    if (!await currentUser(request, env.DB, env.GEOVR_INTERNAL_TEST_ACCOUNT)) return loginRequired(request)
     if (path === '/api/v1/bootstrap' && request.method === 'GET') return json({ mode: 'browser_local' })
     if (path === '/api/v1/guide/config' && request.method === 'GET') return json({ configured, key_saved: false, source: configured ? 'server' : 'none', provider: 'chatECNU', model: env.GEOVR_AI_MODEL || 'ecnu-plus', base_url: BASE })
     if (path === '/api/v1/guide/ask' && request.method === 'POST') {
@@ -90,9 +100,14 @@ export default {
     if (path.startsWith('/api/')) return json({ message: '此接口未开放。' }, 404)
     if (env.ASSETS) {
       const asset = await env.ASSETS.fetch(request)
-      if (asset.status !== 404) return asset
+      if (asset.status !== 404) {
+        const scoped = new Response(asset.body, asset)
+        scoped.headers.set('Cache-Control', 'private, no-store')
+        scoped.headers.append('Vary', 'Cookie')
+        return scoped
+      }
     }
-    if (request.method === 'GET' && (request.headers.get('accept')?.includes('text/html') || path === '/')) return new Response(indexHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } })
+    if (request.method === 'GET' && (request.headers.get('accept')?.includes('text/html') || path === '/')) return new Response(indexHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', Vary: 'Cookie' } })
     return new Response('Not found', { status: 404 })
   },
 }

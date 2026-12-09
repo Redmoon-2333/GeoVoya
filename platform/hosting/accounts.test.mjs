@@ -9,10 +9,28 @@ import { openAccountDatabase } from './ecs/accounts-sqlite.mjs'
 
 const dist = fileURLToPath(new URL('.',import.meta.url))
 const student = {username:'learner_sample',password:'a unique test password'}
-const call = (db, op, data, cookie='', extra={}) => handleAccount(new Request('https://course.example/api/v1/auth/'+op,{
+const call = (db, op, data, cookie='', extra={}, enabled) => handleAccount(new Request('https://course.example/api/v1/auth/'+op,{
   method:data?'POST':'GET', headers:{'Content-Type':'application/json',origin:'https://course.example',cookie,...extra},
   ...(data ? {body:JSON.stringify(data)} : {}),
-}),db)
+}),db,enabled)
+
+test('the internal testing account only works while enabled and cannot be registered', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'geo-internal-'))
+  const db = openAccountDatabase(join(dir,'accounts.sqlite3'),dist)
+  const data = {username:'1',password:'1'}
+  try {
+    assert.equal((await call(db,'register',data,'',{},'1')).status,422)
+    assert.equal((await call(db,'register',{...data,username:'reader'},'',{},'1')).status,422)
+    assert.equal((await call(db,'login',data)).status,422)
+    assert.equal((await call(db,'login',{...data,password:'wrong'},'',{},'1')).status,401)
+    const login = await call(db,'login',data,'',{},'1')
+    assert.equal(login.status,200)
+    const cookie = login.headers.get('set-cookie').split(';')[0]
+    assert.equal((await (await call(db,'session',null,cookie,{},'1')).json()).user.username,'1')
+    assert.equal((await (await call(db,'session',null,cookie)).json()).user,null)
+    assert.equal((await call(db,'login',data)).status,422)
+  } finally {db.close(); await rm(dir,{recursive:true})}
+})
 
 test('learner registration, persistence, rotation and revocation across server restarts', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'geo-account-'))

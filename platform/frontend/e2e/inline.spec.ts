@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './student'
 import { readFileSync } from 'node:fs'
 import type { MethodQuestion } from '../src/course/methods'
 

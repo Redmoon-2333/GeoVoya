@@ -12,6 +12,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dist = resolve(process.env.GEOVOYA_DIST || join(here, 'dist'));
 const client = await realpath(join(dist, 'client'));
 const { default: worker } = await import(pathToFileURL(join(dist, 'server', 'index.js')).href);
+const { currentUser } = await import(pathToFileURL(join(dist, 'server', 'accounts.mjs')).href);
+const { isLoginDocument, isPublicAsset, loginRequired } = await import(pathToFileURL(join(dist, 'server', 'course-access.mjs')).href);
 const configuredOrigin = process.env.PUBLIC_ORIGIN ? new URL(process.env.PUBLIC_ORIGIN) : null;
 if (configuredOrigin && (!['http:', 'https:'].includes(configuredOrigin.protocol) ||
     configuredOrigin.origin !== process.env.PUBLIC_ORIGIN.replace(/\/$/, ''))) {
@@ -20,6 +22,7 @@ if (configuredOrigin && (!['http:', 'https:'].includes(configuredOrigin.protocol
 const accountDb = process.env.ACCOUNT_DB_PATH ? openAccountDatabase(process.env.ACCOUNT_DB_PATH, dist) : undefined;
 const workerEnv = {
   DB: accountDb,
+  GEOVR_INTERNAL_TEST_ACCOUNT: process.env.GEOVR_INTERNAL_TEST_ACCOUNT,
   GEOVR_AI_API_KEY: process.env.GEOVR_AI_API_KEY,
   GEOVR_AI_MODEL: process.env.GEOVR_AI_MODEL
 };
@@ -79,7 +82,8 @@ async function sendAsset(req, res, pathname) {
   const modified = info.mtime.toUTCString();
   const headers = {
     'Content-Type': mime[extname(file).toLowerCase()] || 'application/octet-stream',
-    'Accept-Ranges': 'bytes', 'Last-Modified': modified, 'Cache-Control': 'no-cache'
+    'Accept-Ranges': 'bytes', 'Last-Modified': modified,
+    'Cache-Control': 'private, no-store', Vary: 'Cookie'
   };
   if (req.headers['if-modified-since'] === modified) {
     res.writeHead(304, headers).end();
@@ -134,8 +138,18 @@ const server = createServer(async (req, res) => {
     } catch {
       return finish(res, 400, 'Invalid URL');
     }
-    if (pathname === '/api' || pathname.startsWith('/api/')) await sendApi(req, res, url);
-    else await sendAsset(req, res, pathname);
+    if (pathname === '/api' || pathname.startsWith('/api/')) return await sendApi(req, res, url);
+    if (!['GET', 'HEAD'].includes(req.method)) return finish(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
+    if (isLoginDocument(pathname)) return await sendAsset(req, res, '/login/index.html');
+    if (!isPublicAsset(pathname)) {
+      const gateRequest = new Request(url, { method: req.method, headers: { cookie: req.headers.cookie || '' } });
+      if (!await currentUser(gateRequest, accountDb, workerEnv.GEOVR_INTERNAL_TEST_ACCOUNT)) {
+        const denied = loginRequired(gateRequest);
+        res.writeHead(denied.status, Object.fromEntries(denied.headers));
+        return res.end(req.method === 'HEAD' ? undefined : await denied.text());
+      }
+    }
+    await sendAsset(req, res, pathname);
   } catch (error) {
     if (res.destroyed) return;
     if (res.headersSent) res.destroy();

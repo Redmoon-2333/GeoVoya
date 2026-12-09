@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './student'
 
 test('the real guide API receives task context, saved content and current drafts', async ({ page }) => {
   await page.goto('/explore')

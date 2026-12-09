@@ -1,4 +1,4 @@
-import { test, expect, type Page, type TestInfo } from '@playwright/test'
+import { test, expect, type Page, type TestInfo } from './student'
 import { readFileSync } from 'node:fs'
 import type { MethodQuestion } from '../src/course/methods'
 
@@ -111,9 +111,9 @@ test('resume restores valid questions and lesson pages, preserves old records an
   await visit(page, '/', info)
   const otherKey = `geovoya:study-location:${isDemo(info) ? 'service' : 'demo'}`
   await page.evaluate(({ otherKey, completed }) => {
-    localStorage.setItem(otherKey, '/inquiry?tab=board')
-    localStorage.setItem('geovoya:methods-v3', JSON.stringify({ visited_card_ids: ['B1'], completed_question_ids: [completed], attempt_count: { [completed]: 1 } }))
-    localStorage.setItem('geovoya:tianmu-causes-v9', JSON.stringify({ saved: ['SO01'], visited: ['SO01'], notes: { SO01: { text: '旧版本课程观察', updated_at: null } } }))
+    localStorage.setItem(window.geovoyaRecordKey(otherKey), '/inquiry?tab=board')
+    localStorage.setItem(window.geovoyaRecordKey('geovoya:methods-v3'), JSON.stringify({ visited_card_ids: ['B1'], completed_question_ids: [completed], attempt_count: { [completed]: 1 } }))
+    localStorage.setItem(window.geovoyaRecordKey('geovoya:tianmu-causes-v9'), JSON.stringify({ saved: ['SO01'], visited: ['SO01'], notes: { SO01: { text: '旧版本课程观察', updated_at: null } } }))
   }, { otherKey, completed: methods.default_route[0]! })
   await page.reload()
   await count(page, 0)
@@ -131,7 +131,7 @@ test('resume restores valid questions and lesson pages, preserves old records an
   await expect(page.locator('.journey-nav a').filter({ hasText: '望闻问切' })).toHaveAttribute('href', new RegExp(`question=${questionId}`))
   await page.reload()
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveAttribute('href', /page=SO03/)
-  expect(await page.evaluate(key => localStorage.getItem(key), otherKey)).toBe('/inquiry?tab=board')
+  expect(await page.evaluate(key => localStorage.getItem(window.geovoyaRecordKey(key)), otherKey)).toBe('/inquiry?tab=board')
   await visit(page, '/feedback', info)
   await expect(page.locator('.lesson-recap')).toContainText('旧版本课程观察')
   await expect(page.locator('.module-progress-list')).toContainText('实景观察：待记录 · 课程笔记：已保存')
@@ -149,7 +149,7 @@ test('collection failure retains observation, retry keeps question context and c
     await page.evaluate(() => {
       const original = Storage.prototype.setItem
       Storage.prototype.setItem = function (key, value) {
-        if (key === 'geovoya:demo:v1' && JSON.parse(value).favorites.length) throw new DOMException('Quota exceeded', 'QuotaExceededError')
+        if (key === window.geovoyaRecordKey('geovoya:demo:v1') && JSON.parse(value).favorites.length) throw new DOMException('Quota exceeded', 'QuotaExceededError')
         original.call(this, key, value)
       }
     })
@@ -185,7 +185,7 @@ test('extension topics cannot open cryptomeria evidence and invalid resume param
     await expect(page.getByRole('button', { name: '我的研究计划', exact: true })).toBeVisible()
   }
   const key = `geovoya:study-location:${isDemo(info) ? 'demo' : 'service'}`
-  await page.evaluate(key => localStorage.setItem(key, JSON.stringify({
+  await page.evaluate(key => localStorage.setItem(window.geovoyaRecordKey(key), JSON.stringify({
     last: '/methods?question=missing-question',
     paths: { methods: '/methods?question=missing-question', explore: '/explore?node=missing-node' },
   })), key)
@@ -198,14 +198,14 @@ test('extension topics cannot open cryptomeria evidence and invalid resume param
 
 test('failed method persistence does not complete the shared learning stage', async ({ page }, info) => {
   await visit(page, '/', info)
-  await page.evaluate(ids => localStorage.setItem('geovoya:methods-v3', JSON.stringify({
+  await page.evaluate(ids => localStorage.setItem(window.geovoyaRecordKey('geovoya:methods-v3'), JSON.stringify({
     visited_card_ids: [], completed_question_ids: ids, attempt_count: {},
   })), methods.default_route.slice(0, -1))
   await visit(page, `/methods?question=${methods.default_route.at(-1)}`, info)
   await page.evaluate(() => {
     const original = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'geovoya:methods-v3') throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      if (key === window.geovoyaRecordKey('geovoya:methods-v3')) throw new DOMException('Quota exceeded', 'QuotaExceededError')
       original.call(this, key, value)
     }
   })

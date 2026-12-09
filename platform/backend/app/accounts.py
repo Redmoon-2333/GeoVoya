@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import json
+import os
 import re
 import secrets
 import time
@@ -21,6 +22,17 @@ SCHEMA = Path(__file__).resolve().parents[2] / "hosting/drizzle/0000_course_acco
 def setup(store):
     with store.connection() as db:
         db.executescript(SCHEMA.read_text(encoding="utf-8"))
+        if internal_account_enabled():
+            salt = secrets.token_hex(16)
+            db.execute(
+                "INSERT INTO course_accounts(id,username,salt,verifier) VALUES(?,?,?,?) "
+                "ON CONFLICT(username) DO NOTHING",
+                (secrets.token_hex(16), "1", salt, verifier("1", salt)),
+            )
+
+
+def internal_account_enabled():
+    return os.getenv("GEOVR_INTERNAL_TEST_ACCOUNT") == "1"
 
 
 def digest(value):
@@ -43,7 +55,9 @@ def current_user(request):
             "WHERE s.digest=? AND s.expires>?",
             (token, int(time.time())),
         ).fetchone()
-    return dict(row) if row else None
+    if row and (row["username"] != "1" or internal_account_enabled()):
+        return dict(row)
+    return None
 
 
 def verifier(password, salt):
@@ -87,10 +101,12 @@ def change_account(request, operation, data):
         return response
     username, password = data.get("username"), data.get("password")
     username = username.strip() if isinstance(username, str) else ""
-    if (
+    internal_login = operation == "login" and username == "1" and internal_account_enabled()
+    if not isinstance(password, str) or not 1 <= len(password) <= 128:
+        return error(422, "请输入有效的账号和密码。")
+    if not internal_login and (
         not re.fullmatch("[A-Za-z0-9_]{3,32}", username)
-        or not isinstance(password, str)
-        or not 12 <= len(password) <= 128
+        or len(password) < 12
     ):
         return error(422, "账号需为 3–32 位字母、数字或下划线，密码需为 12–128 个字符。")
     ip = request.client.host if request.client else "unknown"

@@ -9,13 +9,8 @@ from app import ai_connection, guide
 from app.main import create_app
 
 
-@pytest.fixture
-def client(tmp_path, monkeypatch):
-    for name in ("GEOVR_AI_API_KEY", "GEOVR_AI_BASE_URL", "GEOVR_AI_MODEL"):
-        monkeypatch.delenv(name, raising=False)
-    with TestClient(create_app(tmp_path)) as result:
-        result.get("/api/v1/bootstrap")
-        yield result
+def record_owner(client):
+    return "course_account:" + client.get("/api/v1/auth/session").json()["user"]["id"]
 
 
 def context():
@@ -140,13 +135,13 @@ def test_guide_keeps_existing_knowledge_answers_and_checks_input_limits(client):
     assert ask(client, history=[{"role": "user", "content": "问题"}] * 7).status_code == 422
 
 
-def test_browser_claims_do_not_expose_another_session(client, tmp_path):
+def test_browser_claims_do_not_expose_another_session(client, tmp_path, enroll):
     saved = client.put(
         "/api/v1/observations/sample-01", json={"node_id": "sample-01", "fact": "私有观察"}
     )
     assert saved.status_code == 200
-    with TestClient(create_app(tmp_path)) as other:
-        other.get("/api/v1/bootstrap")
+    with TestClient(create_app(tmp_path), base_url="https://testserver") as other:
+        enroll(other)
         response = ask(other)
         assert "已保存观察 0 条" in response.json()["answer"]
         assert "私有观察" not in response.text
@@ -176,7 +171,7 @@ def test_model_excerpts_preserve_complete_counters_and_label_omissions():
 
 
 def test_task_completion_uses_all_records_not_only_recent_excerpts(client):
-    token = client.cookies.get("tianmu_session")
+    token = record_owner(client)
     store = client.app.state.store
     store.save(
         token,
@@ -251,15 +246,15 @@ def test_web_key_is_tested_activated_and_never_written_or_returned(client, monke
     )
 
 
-def test_key_reuse_models_removal_and_per_session_isolation(client, monkeypatch, tmp_path):
+def test_key_reuse_models_removal_and_per_session_isolation(client, monkeypatch, tmp_path, enroll):
     calls = []
     mock_chatecnu(monkeypatch, calls)
     assert (
         client.put("/api/v1/guide/config", json={"api_key": "test-key-private"}).status_code == 200
     )
-    with TestClient(client.app) as other:
+    with TestClient(client.app, base_url="https://testserver") as other:
         assert other.get("/api/v1/guide/config").status_code == 401
-        other.get("/api/v1/bootstrap")
+        enroll(other)
         assert other.get("/api/v1/guide/config").json()["key_saved"] is False
         assert ask(other).json()["mode"] != "generative"
     # A blank key can reuse only this session's personal credential, never an environment key.
@@ -298,7 +293,7 @@ def test_failed_replacement_keeps_previous_working_key(client, monkeypatch):
     assert client.put("/api/v1/guide/config", json={"api_key": "test-key-bad"}).status_code == 502
     assert (
         client.app.state.guide_connections[
-            client.cookies.get("tianmu_session")
+            record_owner(client)
         ].api_key.get_secret_value()
         == "test-key-good"
     )
@@ -337,7 +332,7 @@ def test_restart_does_not_restore_personal_key_from_disk(client, monkeypatch, tm
     calls = []
     mock_chatecnu(monkeypatch, calls)
     client.put("/api/v1/guide/config", json={"api_key": "test-key-transient"})
-    with TestClient(create_app(tmp_path)) as restarted:
+    with TestClient(create_app(tmp_path), base_url="https://testserver") as restarted:
         restarted.cookies.update(client.cookies)
         assert restarted.get("/api/v1/guide/config").json()["source"] == "none"
 

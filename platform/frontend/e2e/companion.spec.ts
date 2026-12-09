@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './student'
 import { readFileSync } from 'node:fs'
 import type { MethodQuestion } from '../src/course/methods'
 const methods = JSON.parse(readFileSync(new URL('../src/course/identification.json', import.meta.url), 'utf8')) as { questions: MethodQuestion[]; default_route: string[] }
@@ -36,7 +36,7 @@ test('Xiaomu reacts, preserves real attempts and gives context-specific guidance
   await page.getByRole('button', { name: '下一题', exact: true }).click()
   await expect(page.locator('.xiaomu-reaction')).toHaveCount(0)
   await page.reload()
-  const history = await page.evaluate(() => JSON.parse(localStorage.getItem('geovoya:answer-history-v1') || '[]'))
+  const history = await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:answer-history-v1')) || '[]'))
   expect(history).toHaveLength(4)
   expect(history.map((a: { correct: boolean }) => a.correct)).toEqual([false, false, true, true])
   expect(history[0].answer).toEqual([wrong.id])

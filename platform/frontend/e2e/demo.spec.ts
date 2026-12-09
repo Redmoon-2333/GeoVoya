@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 
 async function visit(page: Page, url: string) { await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1`); await expect(page.locator('.main-content h1').first()).toBeVisible() }
@@ -12,7 +12,7 @@ async function navigate(page: Page, title: string) {
 test('eight views render without a backend, with usable images and narrow layouts', async ({ page }, info) => {
   const errors: string[] = [], api: string[] = []
   page.on('pageerror', e => errors.push(e.message))
-  page.on('request', r => { if (r.url().includes('/api/v1')) api.push(r.url()) })
+  page.on('request', r => { if (r.url().includes('/api/v1') && !new URL(r.url()).pathname.startsWith('/api/v1/auth/')) api.push(r.url()) })
   const widths = info.project.name.startsWith('mobile') ? [390, 320] : [1440, 1024, 768]
   for (const width of widths) {
     await page.setViewportSize({ width, height: 1000 })

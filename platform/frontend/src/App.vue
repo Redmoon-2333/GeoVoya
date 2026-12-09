@@ -92,7 +92,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     </div>
       <div v-if="!store.loading && !store.error" class="sidebar-tools" :inert="sidebarOpen">
         <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-label="tool.title" :title="tool.title" :aria-current="activePath === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="19" /></StudyLink>
-        <button type="button" class="sidebar-tour" :aria-label="courseUser ? '我的研学账号' : '登录研学账号'" :title="courseUser?.username || '登录研学账号'" @click="accountDialog = courseUser ? 'profile' : 'login'"><UserRound :size="19"/></button>
+        <button type="button" class="sidebar-tour" aria-label="我的研学账号" :title="courseUser?.username" @click="accountDialog = true"><UserRound :size="19"/></button>
         <button type="button" class="sidebar-tour" aria-label="新手引导" title="新手引导" @click="sidebarOpen = false; start()"><BookOpenCheck :size="19" /></button>
       </div>
   </header>

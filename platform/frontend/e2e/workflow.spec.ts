@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 
 async function navigate(page: Page, title: string) {

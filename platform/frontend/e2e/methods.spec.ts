@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import type { MethodQuestion } from '../src/course/methods'
@@ -56,7 +56,7 @@ test('all package questions grade correctly, complete the default route and pers
   }
   await page.reload()
   await expect(page.locator('.methods-progress')).toContainText('10 / 10')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('geovoya:methods-v3')!).completed_question_ids.length)).toBe(26)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:methods-v3'))!).completed_question_ids.length)).toBe(26)
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: '导出学习记录', exact: true }).click()
   expect(await readFile((await (await download).path())!, 'utf8')).toContain('已完成')

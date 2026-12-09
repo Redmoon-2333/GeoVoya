@@ -22,7 +22,13 @@
     } catch { return null }
   }
   window.geovoyaAccountReady = currentSession().then(identity => { user = identity; return identity })
-  window.addEventListener('pageshow', event => {
-    if (event.persisted) currentSession().then(identity => { if (identity?.id !== user?.id) location.reload() })
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) document.documentElement.style.visibility = 'hidden'
+  })
+  window.addEventListener('pageshow', async event => {
+    if (!event.persisted) return
+    const identity = await currentSession()
+    if (!identity || identity.id !== user?.id) location.reload()
+    else document.documentElement.style.visibility = ''
   })
 })()
