@@ -4,7 +4,7 @@ import { useInlineStudy } from './inlineStudy'
 import { methodProgress, useStudyModules } from './modules'
 import { methods } from './course/methods'
 import { geographyPages, geographyState } from './course/geography'
-import { answerHistory, readGuideDraft } from './companion'
+import { answerHistory, expeditionGuideQuestion, readGuideDraft } from './companion'
 import type { GuideQuestion, LearningContext } from './learningContext'
 import { useFieldworkStore } from './stores/fieldwork'
 
@@ -21,7 +21,7 @@ export function useLearningContext(path: Ref<string>) {
   const currentRoute = computed(() => inline?.enabled.value && inline.active.value ? inline.scope(inline.active.value).route : route)
   function capture(): LearningContext {
     const query = currentRoute.value.query
-    const id = typeof query.question === 'string' ? query.question : methods.default_route[0]!
+    const id = expeditionGuideQuestion.value ?? (typeof query.question === 'string' ? query.question : methods.default_route[0]!)
     const question = path.value === '/methods' ? methods.questions.find(q => q.question_id === id) : null
     const draft = readGuideDraft(path.value)
     const routes = [{ name: '入门学习', questions: methods.default_route }, ...methods.case_tabs]

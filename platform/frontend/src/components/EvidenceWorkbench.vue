@@ -28,13 +28,15 @@ function load(id: string) {
   selectedId.value = id
   const existing = store.analyses.find((item) => item.favorite_id === id)
   const queryQuestion = typeof route.query.question === 'string' && store.theme!.questions.some((item) => item.id === route.query.question) ? route.query.question : 'symptoms'
-  Object.assign(form, { favorite_id: id, theme_id: 'cryptomeria', question_id: existing?.question_id || queryQuestion, observed: existing?.observed || '', meaning: existing?.meaning || '', missing: existing?.missing || '', role: existing?.role || 'uncertain', scope: existing?.scope || '', on_board: existing?.on_board || false })
+  const origin = store.nodes.find(node => node.id === route.query.fromNode && node.resource_id === selected.value?.resource_id)
+  const carried = origin && store.observations.find(observation => observation.node_id === origin.id)
+  Object.assign(form, { favorite_id: id, theme_id: 'cryptomeria', question_id: existing?.question_id || queryQuestion, observed: existing?.observed ?? carried?.fact ?? '', meaning: existing?.meaning || '', missing: existing?.missing || '', role: existing?.role || 'uncertain', scope: existing?.scope || '', on_board: existing?.on_board || false })
   baseline.value = JSON.stringify(form)
 }
 watch(() => route.query, (query, previous) => {
   const resourceChanged = query.resource !== previous?.resource
   const questionChanged = query.question !== previous?.question
-  if (selectedId.value && !resourceChanged && !questionChanged) return
+  if (selectedId.value && !resourceChanged && !questionChanged && query.fromNode === previous?.fromNode) return
   const resourceId = typeof query.resource === 'string' ? query.resource : ''
   load(store.favorites.find((item) => item.resource_id === resourceId)?.id || selectedId.value || store.favorites[0]?.id || '')
 }, { immediate: true })

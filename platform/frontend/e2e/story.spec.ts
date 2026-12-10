@@ -12,7 +12,7 @@ const taskScenes = [
 test('the story follows the prologue, six chapters and finale with the five tasks in their scenes', async ({ page }, info) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/?demo=1')
+  await page.goto('/?demo=1&view=course')
   await expect(page.locator('.story-prologue h1')).toHaveText('天目·寻境')
   await expect(page.locator('#scene-00 .story-opening')).toContainText('浮云过岭，万木依山。')
   await expect(page.locator('.story-cover')).toHaveJSProperty('complete', true)
@@ -78,7 +78,7 @@ test('reduced motion, a deep chapter link and returning from a learning task pre
 })
 
 test('scroll motion can be switched off and the choice is kept', async ({ page }) => {
-  await page.goto('/?demo=1')
+  await page.goto('/?demo=1&view=course')
   const toggle = page.locator('.story-motion-toggle')
   await expect(page.locator('.story-journey')).not.toHaveClass(/story-still/)
   await toggle.scrollIntoViewIfNeeded()
@@ -91,7 +91,7 @@ test('scroll motion can be switched off and the choice is kept', async ({ page }
 })
 
 test('topic scenes open their inquiry topic inside the story', async ({ page }) => {
-  await page.goto('/?demo=1')
+  await page.goto('/?demo=1&view=course')
   await page.locator('#scene-06').getByRole('link', { name: '进入云雾茶专题' }).click()
   await expect.poll(() => new URL(page.url()).searchParams.get('theme')).toBe('tea')
   expect(new URL(page.url()).pathname).toBe('/')
@@ -151,7 +151,7 @@ test('the route and observation workflow work when the landscape is static', asy
       },
     })
   })
-  await page.goto('/?demo=1')
+  await page.goto('/?demo=1&view=course')
   await expect(page.locator('.mountain-journey')).toHaveAttribute('data-landscape', 'static')
   await expect(page.locator('.brand-mark')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await page.getByRole('button', { name: /打开路线/ }).click()

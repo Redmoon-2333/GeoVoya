@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { isNavigationFailure, NavigationFailureType, useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, BookOpenCheck, X } from 'lucide-vue-next'
 import { onboarding, onboardingActive, onboardingSteps, next, prev, skip, finish } from '../onboarding'
+import { isCourseOverview } from '../inlineStudy'
 
 interface Rect { top: number; left: number; width: number; height: number }
 
@@ -115,7 +116,9 @@ function parseRoute(value: string) {
 async function navigateTo(index: number) {
   const { path, query } = parseRoute(onboardingSteps[index]!.route)
   const tab = query.tab
-  if (route.path === path && (!tab || String(route.query.tab || '') === tab)) return true
+  const outsideCourse = path === '/' && !isCourseOverview(route)
+  if (!outsideCourse && route.path === path && (!tab || String(route.query.tab || '') === tab)) return true
+  if (outsideCourse) query.view = 'course'
   const failure = await router.push({ path, query })
   if (isNavigationFailure(failure, NavigationFailureType.aborted)) {
     note.value = '当前页面还有未保存的内容。先保存或确认离开，再点“下一步”继续。'

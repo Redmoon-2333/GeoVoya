@@ -8,7 +8,7 @@ const steps = [
   { selector: '.sidebar-tools', mobileSelector: '#module-tools' },
 ]
 
-async function visit(page: Page, url = '/') {
+async function visit(page: Page, url = '/?view=course') {
   await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1`)
   await expect(page.locator('.main-content h1').first()).toBeVisible()
 }

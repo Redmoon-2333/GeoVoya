@@ -33,9 +33,19 @@ export function activityAnchor(id: ActivityId) {
   return `#activity-${id}`
 }
 
+export function isCourseOverview(route: Pick<RouteLocationNormalizedLoaded, 'path' | 'query' | 'hash'>) {
+  return route.path === '/' && (route.query.view === 'course' || !!route.query.study || /^#(?:scene-|chapter-|activity-|story-|mountain-|module-tools$|field-journal$|reflection-text$|current-task$)/.test(route.hash))
+}
+
 function activityForPath(path: string) {
   return (Object.keys(activityPaths) as ActivityId[]).find(id => activityPaths[id] === path)
 }
+
+export function expeditionActivity(value: unknown): ActivityId | undefined {
+  return typeof value === 'string' && Object.hasOwn(activityPaths, value) ? value as ActivityId : undefined
+}
+
+export function expeditionActivityPath(path: string) { return activityForPath(path) }
 
 function chapterFor(id: ActivityId) {
   if (id === 'tianmu' || id === 'atlas') return 'explore'
@@ -52,7 +62,8 @@ export function provideInlineStudy() {
   const spatial = ref<ActivityId>('explore')
   const tool = ref<ActivityId>('archive')
   const scopes = new Map<ActivityId, ActivityScope>()
-  const enabled = computed(() => route.path === '/')
+  const inExpedition = computed(() => route.path === '/' && !!expeditionActivity(route.query.work))
+  const enabled = computed(() => isCourseOverview(route) || inExpedition.value)
 
   function scope(id: ActivityId) {
     let value = scopes.get(id)
@@ -91,6 +102,10 @@ export function provideInlineStudy() {
   }
 
   function locationFor(destination: ReturnType<Router['resolve']>, id: ActivityId, hash = destination.hash || activityAnchor(id)) {
+    if (inExpedition.value) {
+      const { work: _work, stop: _stop, study: _study, ...query } = destination.query
+      return { path: '/', query: { ...query, demo: route.query.demo, stop: route.query.stop, work: id }, hash: '' }
+    }
     return {
       path: '/',
       query: { ...(route.query.demo ? { demo: route.query.demo } : {}), ...destination.query, study: id },
@@ -129,6 +144,15 @@ export function provideInlineStudy() {
       return result
     }
 
+    if (inExpedition.value) {
+      const result = await (replace ? router.replace(locationFor(destination, id)) : router.push(locationFor(destination, id)))
+      if (!result && destination.hash) {
+        await nextTick()
+        document.getElementById(destination.hash.slice(1))?.scrollIntoView({ block: 'nearest' })
+      }
+      return result
+    }
+
     if (!await canChangeActivity(id, destination)) return
     const target = scope(id)
     Object.assign(target.route, destination)
@@ -145,17 +169,28 @@ export function provideInlineStudy() {
   }
 
   watch(() => route.fullPath, () => {
-    const id = route.query.study
+    const id = route.query.work ?? route.query.study
     if (!enabled.value || typeof id !== 'string' || !Object.hasOwn(activityPaths, id)) return
     const activity = id as ActivityId
-    const { study: _study, ...query } = route.query
+    const { study: _study, work: _work, stop: _stop, ...query } = route.query
     const destination = router.resolve({ path: activityPaths[activity], query })
     Object.assign(scope(activity).route, destination)
     selectActivity(activity)
+    if (inExpedition.value) rememberStudyLocation(destination.fullPath)
   }, { immediate: true })
 
   const removeGuard = router.beforeEach(async (to, from) => {
     if (from.path !== '/') return
+    const currentWork = expeditionActivity(from.query.work)
+    const nextWork = to.path === '/' ? expeditionActivity(to.query.work) : undefined
+    if (currentWork || nextWork) {
+      if (currentWork && currentWork !== nextWork && !await allowed(scope(currentWork).leaves, to, scope(currentWork).route)) return false
+      if (!nextWork) return true
+      const { work: _work, stop: _stop, ...query } = to.query
+      const destination = router.resolve({ path: activityPaths[nextWork], query })
+      const target = scope(nextWork)
+      return destination.fullPath === target.route.fullPath || allowed(target.updates, destination, target.route)
+    }
     if (to.path === '/') {
       const id = to.query.study
       if (typeof id !== 'string' || !Object.hasOwn(activityPaths, id)) return

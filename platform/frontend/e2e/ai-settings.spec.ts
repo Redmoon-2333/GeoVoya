@@ -59,7 +59,7 @@ test('a school key enables AI for local learning records and is never persisted 
 
 test('failed connection preserves the key input and allows correction', async ({ page }) => {
   await backend(page)
-  await page.goto('/?demo=1')
+  await page.goto('/?demo=1&view=course')
   await openSettings(page)
   const key = page.getByLabel('API Key', { exact: true })
   await key.fill('invalid-test-key')

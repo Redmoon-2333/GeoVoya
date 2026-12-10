@@ -11,7 +11,7 @@ test('all five learning outputs can be completed in the story document', async (
   test.setTimeout(150000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto(info.project.name.includes('demo') ? '/?demo=1' : '/')
+  await page.goto(info.project.name.includes('demo') ? '/?demo=1&view=course' : '/?view=course')
   const documentToken = await page.evaluate(() => performance.timeOrigin)
   const method = page.locator('#activity-methods')
   const explore = page.locator('#activity-explore')
@@ -87,7 +87,7 @@ test('all five learning outputs can be completed in the story document', async (
 })
 
 test('sections keep separate questions and protect unsaved work without interrupting chapter scrolling', async ({ page }, info) => {
-  await page.goto(info.project.name.includes('demo') ? '/?demo=1' : '/')
+  await page.goto(info.project.name.includes('demo') ? '/?demo=1&view=course' : '/?view=course')
   const method = page.locator('#activity-methods')
   const inquiry = page.locator('#activity-inquiry')
   const outcome = page.locator('#activity-outcomes')

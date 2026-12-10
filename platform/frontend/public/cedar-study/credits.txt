@@ -1,0 +1,13 @@
+Cedar Study models
+Original geometry. Source: platform/tools/make-cedar-study.py
+
+Expedition woodland and fixed stations
+Source: platform/tools/make-expedition-woodland.py
+Placement: platform/frontend/src/course/expedition-layout.json
+
+Poly Haven CC0 materials
+https://polyhaven.com/a/mossy_forest
+https://polyhaven.com/a/forrest_ground_01
+https://polyhaven.com/a/bark_brown_02
+https://polyhaven.com/a/rock_boulder_cracked
+https://polyhaven.com/a/wood_table_001

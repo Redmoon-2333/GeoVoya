@@ -165,7 +165,7 @@ test('library search, guide answers, research drafts and dialog keyboard paths w
 })
 
 test('navigation returns home and the guide stays at the bottom right', async ({ page }, info) => {
-  await visit(page, '/')
+  await visit(page, '/?view=course')
   await expect(page.getByRole('link', { name: /对接|反馈渠道|演示/ })).toHaveCount(0)
   const mobile = info.project.name.startsWith('mobile')
   if (mobile) {
@@ -185,7 +185,7 @@ test('navigation returns home and the guide stays at the bottom right', async ({
   expect(before!.y + before!.height).toBeCloseTo(page.viewportSize()!.height - (mobile ? 17 : 24), 0)
   if (mobile) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('link', { name: '首页', exact: true }).click()
-  await expect(page.locator('.overview-banner')).toBeVisible()
+  await expect(page.locator('.expedition')).toBeVisible()
   await expect(page.locator('.sidebar-home')).toHaveAttribute('aria-current', 'page')
 })
 

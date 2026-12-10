@@ -32,7 +32,7 @@ test('the existing module pages still complete all five outputs without running 
   test.setTimeout(150000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await visit(page, '/', info)
+  await visit(page, '/?view=course', info)
   await count(page, 0)
   await expect(page.locator('.journey-nav a').filter({ hasText: '未开始' })).toHaveCount(5)
   await expect(page.locator('#current-task .primary')).toHaveCount(1)
@@ -108,7 +108,7 @@ test('the existing module pages still complete all five outputs without running 
 })
 
 test('resume restores valid questions and lesson pages, preserves old records and separates modes', async ({ page }, info) => {
-  await visit(page, '/', info)
+  await visit(page, '/?view=course', info)
   const otherKey = `geovoya:study-location:${isDemo(info) ? 'service' : 'demo'}`
   await page.evaluate(({ otherKey, completed }) => {
     localStorage.setItem(otherKey, '/inquiry?tab=board')
@@ -189,7 +189,7 @@ test('extension topics cannot open cryptomeria evidence and invalid resume param
     last: '/methods?question=missing-question',
     paths: { methods: '/methods?question=missing-question', explore: '/explore?node=missing-node' },
   })), key)
-  await visit(page, '/', info)
+  await visit(page, '/?view=course', info)
   await expect(page.locator('#current-task .primary')).not.toHaveAttribute('href', /missing-question/)
   await page.locator('#current-task .primary').click()
   await expect(page.locator('.method-task h2')).toHaveText(methods.questions.find(item => item.question_id === methods.default_route[0])!.prompt)
@@ -197,7 +197,7 @@ test('extension topics cannot open cryptomeria evidence and invalid resume param
 })
 
 test('failed method persistence does not complete the shared learning stage', async ({ page }, info) => {
-  await visit(page, '/', info)
+  await visit(page, '/?view=course', info)
   await page.evaluate(ids => localStorage.setItem('geovoya:methods-v3', JSON.stringify({
     visited_card_ids: [], completed_question_ids: ids, attempt_count: {},
   })), methods.default_route.slice(0, -1))

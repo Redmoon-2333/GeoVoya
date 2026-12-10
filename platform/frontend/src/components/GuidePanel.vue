@@ -7,7 +7,7 @@ import { useFieldworkStore } from '../stores/fieldwork'
 import { reportError } from '../notice'
 import { focusIfActive } from '../focus'
 import XiaomuAvatar from './XiaomuAvatar.vue'
-import { reaction, type CompanionMood } from '../companion'
+import { expeditionGuideQuestion, reaction, type CompanionMood } from '../companion'
 import { localState } from '../localState'
 import { useLearningContext } from '../useLearningContext'
 import { demoMode } from '../demo'
@@ -35,7 +35,7 @@ onBeforeUnmount(() => { document.removeEventListener('keydown', escape); clearTi
 const store = useFieldworkStore()
 const route = useRoute()
 const inlineStudy = useInlineStudy()
-const contextPath = computed(() => inlineStudy?.enabled.value ? inlineStudy.currentPath.value : route.path)
+const contextPath = computed(() => expeditionGuideQuestion.value ? '/methods' : inlineStudy?.enabled.value ? inlineStudy.currentPath.value : route.path)
 const { capture, summary } = useLearningContext(contextPath)
 const activeReaction = ref<typeof reaction.value>()
 const mood = computed<CompanionMood>(() => activeReaction.value?.mood || (asking.value ? 'think' : open.value ? 'wave' : 'idle'))

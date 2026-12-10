@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#18201b" />
+    <link rel="icon" type="image/webp" href="/story/brand-icon.webp" />
+    <title>雨歇杉径 · 天目寻境三维样片</title>
+  </head>
+  <body>
+    <main class="study">
+      <div id="viewport" aria-label="古杉道三维画面，可拖动视角"></div>
+      <header class="masthead">
+        <div class="brand">
+          <svg viewBox="0 0 36 36" width="36" height="36" fill="none" aria-hidden="true">
+            <path d="M4 26 14 10l5 8 4-6 9 14M8 26h20M11 19h6m4 1h6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="24" cy="7" r="2" stroke="currentColor" />
+          </svg>
+          <div>天目 · 寻境<small>西天目山 · 三维场景样片</small></div>
+        </div>
+        <button id="reset" class="reset" type="button" title="恢复当前取景" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+            <path d="M4 11a8 8 0 1 1 2 6m-2-6V5m0 6h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          复位
+        </button>
+      </header>
+      <div class="caption">
+        <h1>雨歇杉径</h1>
+        <p id="caption">雨水还挂在古杉的根脊上。</p>
+      </div>
+      <div id="loading" class="loading">
+        <p id="scene-state" role="status">正在载入林地</p>
+      </div>
+      <footer class="controls">
+        <nav class="takes" aria-label="镜头位置">
+          <button type="button" data-view="0" aria-pressed="true" disabled>古道入口</button>
+          <button type="button" data-view="1" aria-pressed="false" disabled>古杉根下</button>
+          <button type="button" data-view="2" aria-pressed="false" disabled>观测棚</button>
+          <button type="button" data-view="3" aria-pressed="false" disabled>上坡回望</button>
+        </nav>
+        <span class="hint">拖动场景转动视角</span>
+      </footer>
+    </main>
+    <script type="module" src="/src/cedar-study/main.ts"></script>
+  </body>
+</html>

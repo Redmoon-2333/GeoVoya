@@ -48,7 +48,7 @@ test('Xiaomu reacts, preserves real attempts and gives context-specific guidance
 })
 
 test('inline activities supply the active task instead of the home route', async ({ page }) => {
-  await page.goto('/?demo=1')
+  await page.goto('/?demo=1&view=course')
   await page.locator('#chapter-methods .story-button').click()
   await page.getByRole('button', { name: '打开小目导学', exact: true }).click()
   await expect(page.locator('.xiaomu-context')).toContainText('正在望闻问切')

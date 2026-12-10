@@ -29,3 +29,4 @@ export function useGuideDraft(path: string, read: () => GuideDraft) {
   onBeforeUnmount(() => { if (drafts.get(path) === read) drafts.delete(path) })
 }
 export function readGuideDraft(path: string) { return drafts.get(path)?.() || null }
+export const expeditionGuideQuestion = ref<string>()

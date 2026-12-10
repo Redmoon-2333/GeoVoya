@@ -12,7 +12,7 @@ import OnboardingTour from './components/OnboardingTour.vue'
 import { focusIfActive } from './focus'
 import { rememberStudyLocation, studyModules, studyTools, useStudyModules } from './modules'
 import { start } from './onboarding'
-import { provideInlineStudy } from './inlineStudy'
+import { isCourseOverview, provideInlineStudy } from './inlineStudy'
 
 const store = useFieldworkStore()
 const route = useRoute()
@@ -22,6 +22,10 @@ const { modules, completed, next } = useStudyModules()
 const inlineStudy = provideInlineStudy()
 const activePath = inlineStudy.currentPath
 const activeModule = computed(() => modules.value.find(item => item.matches(activePath.value)))
+const onExpedition = computed(() => route.path === '/' && !isCourseOverview(route))
+const expeditionLink = (mission: string, path: string) => onExpedition.value
+  ? { path: '/', query: { demo: route.query.demo, mission } }
+  : path
 watch(sidebarOpen, async open => { await nextTick(); if (open) requestAnimationFrame(() => { if (sidebarOpen.value) focusIfActive(sidebar.value?.querySelector<HTMLAnchorElement>('a')) }); else focusIfActive(menuButton.value) })
 function trapNavigation(event: KeyboardEvent) {
   if (!sidebarOpen.value) return
@@ -50,7 +54,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
       <button ref="menuButton" class="icon-button mobile-menu" title="打开研学导航" aria-label="打开研学导航" :aria-expanded="sidebarOpen" aria-controls="study-navigation" @click="sidebarOpen = !sidebarOpen">
         <Menu :size="21" />
       </button>
-      <StudyLink to="/" class="brand" aria-label="天目寻境，课程入口">
+      <StudyLink :to="expeditionLink('entrance', '/')" class="brand" aria-label="天目寻境，课程入口">
         <picture class="brand-mark">
           <source media="(max-width: 440px)" srcset="/story/brand-icon-ivory.webp" />
           <img src="/story/brand-ivory.webp" alt="GeoVoya" />
@@ -61,9 +65,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false" />
     <div v-if="!store.loading && !store.error" id="study-navigation" ref="sidebar" class="study-sidebar" :class="{ open: sidebarOpen }" :role="sidebarOpen ? 'dialog' : undefined" :aria-modal="sidebarOpen || undefined" aria-label="研学导航">
       <div class="sidebar-heading"><span>研学路线</span><button class="icon-button mobile-menu" aria-label="收起研学导航" @click="sidebarOpen = false"><PanelLeftClose :size="18" /></button></div>
-      <StudyLink to="/" class="sidebar-home" aria-label="首页" title="首页" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="18" /><span>首页</span></StudyLink>
+      <StudyLink :to="expeditionLink('entrance', '/')" class="sidebar-home" aria-label="首页" title="首页" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="18" /><span>首页</span></StudyLink>
       <nav class="journey-nav" aria-label="研学流程">
-        <StudyLink v-for="item in modules" :key="item.id" :to="item.target"
+        <StudyLink v-for="item in modules" :key="item.id" :to="expeditionLink(item.id, item.target)"
           :class="{ active: item.matches(activePath), complete: item.done, recommended: next?.id === item.id }"
           :aria-current="item.matches(activePath) ? 'step' : undefined"
           @click="sidebarOpen = false">
@@ -75,11 +79,11 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
         <div><span>基础任务</span><strong>{{ completed }}<small> / {{ studyModules.length }}</small></strong></div>
         <progress :value="completed" :max="studyModules.length" aria-label="已完成的基础学习任务" />
       </div>
-      <StudyLink v-if="next" :to="next.target" class="sidebar-next" @click="sidebarOpen = false">
+      <StudyLink v-if="next" :to="expeditionLink(next.id, next.target)" class="sidebar-next" @click="sidebarOpen = false">
         <span>建议继续</span><strong>{{ next.title }}<ArrowRight :size="16" /></strong>
       </StudyLink>
       <div class="sidebar-tools">
-        <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-current="activePath === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="17" />{{ tool.title }}</StudyLink>
+        <StudyLink v-for="tool in studyTools" :key="tool.path" :to="expeditionLink(tool.path.slice(1), tool.path)" :aria-current="activePath === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="17" />{{ tool.title }}</StudyLink>
         <button type="button" class="sidebar-tour" @click="sidebarOpen = false; start()"><BookOpenCheck :size="17" />新手引导</button>
       </div>
     </div>
@@ -91,7 +95,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
     <button class="button primary" @click="store.initialize()"><RotateCw :size="16" />重新连接</button>
   </div>
   <main v-else id="main-content" class="main-content" :class="route.path === '/' ? 'story-home' : 'learning-workspace'" :data-chapter="activeModule?.id" :inert="sidebarOpen">
-    <StudyLink v-if="route.path !== '/'" :to="{ path: '/', hash: activeModule ? `#chapter-${activeModule.id}` : '#module-tools' }" class="learning-story-return"><ArrowRight :size="14" />回到研学故事</StudyLink>
+    <StudyLink v-if="route.path !== '/'" :to="typeof route.query.journey === 'string' ? { path: '/', query: { stop: route.query.journey } } : { path: '/', hash: activeModule ? `#chapter-${activeModule.id}` : '#module-tools' }" class="learning-story-return"><ArrowRight :size="14" />{{ route.query.journey ? '回到山行站点' : '回到研学故事' }}</StudyLink>
     <RouterView />
     <footer class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
   </main>

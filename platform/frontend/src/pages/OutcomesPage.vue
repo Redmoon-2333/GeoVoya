@@ -11,6 +11,7 @@ import type { Artifact, ArtifactFields, Attachment } from '../types'
 import { outcomeTemplates } from '../course/outcomeTemplates'
 
 const store = useFieldworkStore()
+defineProps<{ onsite?: boolean }>()
 const route = useActivityRoute(), router = useActivityRouter()
 const preview = ref<HTMLDialogElement>()
 const selectedId = ref('')
@@ -51,7 +52,8 @@ async function loadDetails(id: string) {
 }
 function load(item?: Artifact) {
   selectedId.value = item?.id || ''
-  Object.assign(form, { theme_id: item?.theme_id || 'cryptomeria', title: item?.title || '', summary: item?.summary || '', content: item?.content || '', evidence_ids: [...(item?.evidence_ids || [])], status: item?.status || 'draft' })
+  const suggested = store.board.find(entry => entry.id === route.query.evidence && entry.theme_id === 'cryptomeria')
+  Object.assign(form, { theme_id: item?.theme_id || 'cryptomeria', title: item?.title || '', summary: item?.summary || '', content: item?.content || '', evidence_ids: [...(item?.evidence_ids ?? (suggested ? [suggested.id] : []))], status: item?.status || 'draft' })
   baseline.value = JSON.stringify(form)
   appliedTemplate.value = ''
   revisions.value = []; attachments.value = []; detailsError.value = ''; detailsLoading.value = false
@@ -107,7 +109,8 @@ async function upload(event: Event) {
 </script>
 
 <template>
-  <div class="page-heading"><div><StudyHeading><span class="step-number">04</span> 成果交流</StudyHeading><p>把证据整理成倡议书、研究总结或调查报告。</p></div><button class="button secondary" @click="preview?.showModal()"><Eye :size="16"/>预览作品</button></div>
+  <div v-if="!onsite" class="page-heading"><div><StudyHeading><span class="step-number">04</span> 成果交流</StudyHeading><p>把证据整理成倡议书、研究总结或调查报告。</p></div><button class="button secondary" @click="preview?.showModal()"><Eye :size="16"/>预览作品</button></div>
+  <button v-else class="button secondary compact station-preview" @click="preview?.showModal()"><Eye :size="16"/>预览回信</button>
 
   <div class="outcomes-layout">
     <section class="outcome-editor"><div class="section-heading"><div><h2>{{ current ? '完善研究成果' : '新的研究成果' }}</h2></div><div class="editor-status"><span v-if="dirty" class="status-tag amber">未保存</span><span v-else-if="current" class="status-tag green"><Check :size="13" />v{{ current.version }} 已保存</span><button class="icon-button" title="新建成果" aria-label="新建成果" :disabled="saving || uploading" @click="select()"><FilePlus2 :size="20" /></button></div></div>

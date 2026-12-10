@@ -1,6 +1,13 @@
 import * as THREE from 'three'
 import { barkTexture, buildForestPassage } from './forestPassage'
 import type { ForestAnchor } from './journeyObservation'
+import { expeditionStops, type ExpeditionFace } from './expedition'
+import { buildExpeditionScenery } from './expeditionScenery'
+import { makeExpeditionProp, makeWoodlandFriend } from './expeditionProp'
+import { makeCedarWindowScene } from './cedarWindowScene'
+import { makeRouteArtScene } from './routeArtScene'
+import type { PassageFrame } from './expeditionContinuity'
+import { makeTrailPassage, renderTrailView } from './trailPassage'
 
 const fog = new THREE.Color('#9ab4a9')
 const trailX = (z: number) => 3.1 * Math.sin(z * .14) + 2.4 * Math.sin(z * .045)
@@ -9,7 +16,8 @@ const hill = (x: number, z: number, cx: number, cz: number, width: number, depth
 
 function ground(x: number, z: number) {
   const distance = x - trailX(z)
-  const edge = THREE.MathUtils.clamp((Math.abs(distance) - 2.4) / 15, 0, 1)
+  const clearing = Math.exp(-(((z + 58) / 13) ** 2))
+  const edge = THREE.MathUtils.clamp((Math.abs(distance) - 2.4) / (15 + clearing * 14), 0, 1)
   const valley = edge * edge * (3 - 2 * edge)
   return Math.max(0, -z) * .054 + .43 * Math.sin(z * .17) + valley * (
     hill(x, z, -29, -22, 24, 23, 20) + hill(x, z, 32, -43, 28, 28, 24)
@@ -74,23 +82,27 @@ function buildGround() {
   }
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
   geometry.computeVertexNormals()
-  return new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, map: groundGrain(), roughness: 1 }))
+  const map = groundGrain()
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, map, bumpMap: map, bumpScale: .16, roughness: .94 }))
+  mesh.receiveShadow = true
+  return mesh
 }
 
-function addMountainWalls(scene: THREE.Scene) {
+function addMountainWalls(scene: THREE.Scene, guided: boolean) {
   const colors = ['#435e4d', '#557667', '#6b8b7c']
   for (let layer = 0; layer < colors.length; layer++) {
-    const terrain = new THREE.PlaneGeometry(230, 90, 109, 40)
+    const terrain = new THREE.PlaneGeometry(guided ? 320 : 230, guided ? 110 : 90, 109, 40)
     terrain.rotateX(-Math.PI / 2)
     const points = terrain.attributes.position!
-    const base = -143 - layer * 18
+    const base = guided ? -196 - layer * 26 : -143 - layer * 18
     for (let i = 0; i < points.count; i++) {
       const x = points.getX(i)
       const z = points.getZ(i) + base
       const shift = (x + 12 * layer) * .054
       const spine = 21 + 12 * Math.sin(shift + .8) + 8 * Math.cos(shift * 1.5 - .4) + 3.7 * Math.sin(shift * 4.1) + 1.4 * Math.sin(shift * 9.3)
       const summit = Math.exp(-(((z - base - 1.4 * Math.sin(x / 9)) / 22) ** 2))
-      points.setXYZ(i, x, spine * summit + 8 + Math.sin(x / 8 + z / 21) * 2.7 * summit, z)
+      const mountain = spine * (guided ? 1.45 : 1) * summit + Math.sin(x / 8 + z / 21) * 2.7 * summit
+      points.setXYZ(i, x, mountain + (guided ? -7 : 8), z)
     }
     terrain.computeVertexNormals()
     scene.add(new THREE.Mesh(terrain, new THREE.MeshStandardMaterial({ color: colors[layer]!, roughness: 1 })))
@@ -116,13 +128,24 @@ function evergreenGeometry() {
   return crown
 }
 
-function populateForest(scene: THREE.Scene) {
+function populateForest(scene: THREE.Scene, guided: boolean) {
   const random = randomFrom(8413)
   const transform = new THREE.Object3D()
   const color = new THREE.Color()
   const treeCount = 390
   const trunks = makeInstances(new THREE.CylinderGeometry(.19, .42, 1, 7), treeCount)
-  const needles = makeInstances(evergreenGeometry(), treeCount * 3)
+  const crownLayers = guided ? 8 : 3
+  const crownShape = guided ? new THREE.IcosahedronGeometry(1, 1) : evergreenGeometry()
+  if (guided) {
+    const points = crownShape.attributes.position!
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), y = points.getY(i), z = points.getZ(i)
+      const irregular = 1 + .13 * Math.sin(x * 13 + z * 8) + .12 * Math.cos(y * 13 + x * 9)
+      points.setXYZ(i, x * irregular, y * irregular, z * irregular)
+    }
+    crownShape.computeVertexNormals()
+  }
+  const needles = makeInstances(crownShape, treeCount * crownLayers)
   const boughs = makeInstances(new THREE.IcosahedronGeometry(1, 1), 48)
   const trunksColor = ['#403931', '#554436', '#645445']
   const needlesColor = ['#122f28', '#234635', '#416047', '#526949', '#877e48']
@@ -130,7 +153,9 @@ function populateForest(scene: THREE.Scene) {
   for (let i = 0; i < treeCount; i++) {
     const location = near[i]
     const z = location?.[1] ?? (26 - random() * 161)
-    const side = location?.[0] ?? (i % 2 ? -1 : 1) * ((z > 4 ? 8 : 2.9) + random() ** 1.45 * 63)
+    const side = guided
+      ? (i % 2 ? -1 : 1) * ((z > 4 || z < -49 && z > -65 ? 9.3 : 4.7) + random() ** 1.45 * 63)
+      : location?.[0] ?? (i % 2 ? -1 : 1) * ((z > 4 ? 8 : 2.9) + random() ** 1.45 * 63)
     const x = trailX(z) + side, floor = ground(x, z)
     const h = location ? 10.5 + i % 3 : 2.7 + random() * 7.7
     const w = .65 + h * .065
@@ -141,14 +166,23 @@ function populateForest(scene: THREE.Scene) {
     transform.updateMatrix()
     trunks.setMatrixAt(i, transform.matrix)
     trunks.setColorAt(i, color.set(trunksColor[i % trunksColor.length]!))
-    for (let layer = 0; layer < 3; layer++) {
-      const crown = h * (.29 - layer * .04)
-      transform.position.set(x, floor + h * (.59 + layer * .16), z)
-      transform.scale.set(crown, h * (.47 - layer * .055), crown * .88)
-      transform.rotation.y = turn + layer * .62
+    for (let layer = 0; layer < crownLayers; layer++) {
+      const fraction = layer / (crownLayers - 1)
+      const crown = h * (.29 - fraction * .08)
+      const angle = turn + layer * 2.4
+      if (guided) {
+        const reach = crown * (1.13 - fraction) * (.76 + random() * .45)
+        transform.position.set(x + Math.cos(angle) * reach, floor + h * (.58 + .38 * fraction), z + Math.sin(angle) * reach)
+        transform.scale.set(crown * (.45 + random() * .19), crown * (.29 + random() * .23), crown * .56)
+        transform.rotation.set(Math.sin(angle) * .18, angle, Math.cos(angle) * .23)
+      } else {
+        transform.position.set(x, floor + h * (.59 + layer * .16), z)
+        transform.scale.set(crown, h * (.47 - layer * .055), crown * .88)
+        transform.rotation.y = turn + layer * .62
+      }
       transform.updateMatrix()
-      needles.setMatrixAt(i * 3 + layer, transform.matrix)
-      needles.setColorAt(i * 3 + layer, color.set(needlesColor[(i + layer) % needlesColor.length]!))
+      needles.setMatrixAt(i * crownLayers + layer, transform.matrix)
+      needles.setColorAt(i * crownLayers + layer, color.set(needlesColor[(i + layer) % needlesColor.length]!).multiplyScalar(guided ? .83 + fraction * .4 : 1))
     }
   }
   for (let i = 0; i < boughs.count; i++) {
@@ -167,7 +201,7 @@ function populateForest(scene: THREE.Scene) {
   return forest
 }
 
-function makeTrail(scene: THREE.Scene) {
+function makeTrail(scene: THREE.Scene, guided: boolean) {
   const random = randomFrom(701)
   const transform = new THREE.Object3D()
   const color = new THREE.Color()
@@ -188,7 +222,17 @@ function makeTrail(scene: THREE.Scene) {
   strip.setIndex(stripIndices)
   strip.computeVertexNormals()
   scene.add(new THREE.Mesh(strip, new THREE.MeshStandardMaterial({ color: '#817b64', roughness: 1 })))
-  const stone = makeInstances(new THREE.BoxGeometry(1, 1, 1), 69)
+  const stoneShape = new THREE.BoxGeometry(1, 1, 1, 3, 1, 2)
+  if (guided) {
+    const vertices = stoneShape.attributes.position!
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i)
+      vertices.setXYZ(i, x * (.93 + Math.cos(z * 7 + y) * .09), y + Math.sin(x * 6 + z * 4) * .12, z + Math.sin(x * 12 - y * 2) * .092)
+    }
+    stoneShape.computeVertexNormals()
+  }
+  const stone = makeInstances(stoneShape, guided ? 165 : 69)
+  stone.castShadow = stone.receiveShadow = guided
   for (let i = 0; i < stone.count; i++) {
     const z = 18 - i * .61, x = trailX(z)
     transform.position.set(x, ground(x, z) + .02, z)
@@ -303,8 +347,9 @@ function makeMist(scene: THREE.Scene) {
   })
 }
 
-export function createJourneyWorld(canvas: HTMLCanvasElement) {
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' })
+export function createJourneyWorld(canvas: HTMLCanvasElement, invalidate?: () => void) {
+  const guided = !!invalidate
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: guided ? 'high-performance' : 'low-power' })
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.11
@@ -312,18 +357,41 @@ export function createJourneyWorld(canvas: HTMLCanvasElement) {
   const air = new THREE.Fog(fog, 12, 188)
   scene.fog = air
   scene.add(buildGround())
-  addMountainWalls(scene)
-  const camera = new THREE.PerspectiveCamera(53, 1, .09, 245)
+  addMountainWalls(scene, guided)
+  const camera = new THREE.PerspectiveCamera(53, 1, .09, 330)
   const sun = new THREE.DirectionalLight('#ffe6b7', 2.05)
   sun.position.set(-29, 48, -22)
   const skylight = new THREE.HemisphereLight('#bdd9c8', '#364432', 1.66)
-  scene.add(sun, skylight)
-  const hillsideTrees = populateForest(scene)
-  makeTrail(scene)
-  makeStudyLandmarks(scene)
+  scene.add(sun, sun.target, skylight)
+  if (guided) {
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFShadowMap
+    sun.castShadow = true
+    const size = window.innerWidth < 700 ? 768 : 1536
+    sun.shadow.mapSize.set(size, size)
+    const shadow = sun.shadow.camera
+    shadow.left = shadow.bottom = -13
+    shadow.right = shadow.top = 13
+    shadow.near = 1
+    shadow.far = 76
+    shadow.updateProjectionMatrix()
+    sun.shadow.bias = -.00017
+    sun.shadow.normalBias = .11
+    sun.shadow.radius = 1.8
+  }
+  const hillsideTrees = populateForest(scene, guided)
+  makeTrail(scene, guided)
+  if (!guided) makeStudyLandmarks(scene)
   const mist = makeMist(scene)
   const forest = buildForestPassage(ground, trailX, barkTexture())
   scene.add(forest.group)
+  const prop = invalidate ? makeExpeditionProp(invalidate) : undefined
+  const companion = guided ? makeWoodlandFriend() : undefined
+  if (prop && companion) {
+    forest.group.visible = false
+    scene.add(buildExpeditionScenery(ground, trailX), prop.group, companion.group)
+    for (const object of hillsideTrees.children) object.receiveShadow = true
+  }
 
   const position = new THREE.CatmullRomCurve3(viewpoints.map(([offset, height, z]) => {
     const x = trailX(z) + offset
@@ -383,7 +451,156 @@ export function createJourneyWorld(canvas: HTMLCanvasElement) {
     return { x: (projected.x + 1) * 50, y: (1 - projected.y) * 50 }
   }
 
+  const desiredPosition = new THREE.Vector3(), desiredTarget = new THREE.Vector3()
+  const owner = new THREE.Vector3(), movingTarget = new THREE.Vector3()
+  const companionTarget = new THREE.Vector3()
+  const day = new THREE.Color('#ffe2b3'), dusk = new THREE.Color('#ffb976'), shade = new THREE.Color('#d4e2e0')
+  const airDay = new THREE.Color('#97b5a7'), airDusk = new THREE.Color('#c4ae91')
+  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2()
+  let lastFace: ExpeditionFace | undefined
+  let located = false
+  let success = 0
+  let lastStop = -1
+  let cedarWindow: ReturnType<typeof makeCedarWindowScene> | undefined
+  let cedarActive = false
+  let routeArt: ReturnType<typeof makeRouteArtScene> | undefined
+  let routeArtActive = false
+  let passage: ReturnType<typeof makeTrailPassage> | undefined
+
+  function drawExpeditionScene(model: ExpeditionFace, station: number, exercise: number, time: number, motion: boolean, crossing?: PassageFrame) {
+    if (!prop || !companion) return true
+    const windowStop = station === 3 && exercise < 2
+    if (invalidate && (station === 2 || windowStop) && !cedarWindow) {
+      cedarWindow = makeCedarWindowScene(canvas, invalidate)
+      cedarWindow.load()
+    }
+    if (invalidate && !routeArt && (!windowStop || cedarWindow?.available)) {
+      routeArt = makeRouteArtScene(canvas, invalidate)
+      routeArt.load()
+    }
+    if (windowStop && cedarWindow?.available) {
+      cedarActive = true
+      if (routeArtActive) {
+        routeArtActive = false
+        delete canvas.dataset.routeArt
+      }
+      lastFace = model
+      return cedarWindow.draw(renderer, model, camera.aspect, time, motion, crossing)
+    }
+    if (cedarActive) {
+      cedarActive = false
+      located = false
+      delete canvas.dataset.cedarArt
+    }
+    if (!windowStop && routeArt?.available) {
+      routeArtActive = true
+      lastFace = model
+      return routeArt.draw(renderer, model, station, exercise, camera.aspect, time, motion, crossing)
+    }
+    if (routeArtActive) {
+      routeArtActive = false
+      located = false
+      delete canvas.dataset.routeArt
+    }
+    if (lastFace !== model) { lastFace = model; prop.update(model) }
+    const stop = expeditionStops[station]!
+    const narrow = camera.aspect < 1.12
+    const z = stop.z - (station === 3 ? Math.max(0, exercise) * 3.53 : 0)
+    const x = trailX(z) + stop.x
+    const floor = ground(x, z)
+    if (!located || lastStop !== station) success = 0
+    const easing = !located || !motion ? 1 : 1 - Math.exp(-time / 140)
+    const open = model.result === 'correct' || model.id === 'ending'
+    const desiredSuccess = open ? 1 : 0
+    success = THREE.MathUtils.lerp(success, desiredSuccess, easing)
+    const feature = model.feature ?? 0
+    const longView = model.id === 'ending'
+    const scale = narrow ? 1 : station === 0 ? .68 : station === 3 ? .89 : .82
+    const height = station === 1 || station === 5 ? 2.57 : 2.32
+    owner.set(x, floor + (narrow ? 1.02 : .91), z)
+    prop.group.position.copy(owner)
+    prop.group.scale.setScalar(scale)
+    prop.group.rotation.y = narrow ? .01 : -.085
+    prop.face.rotation.x = -.045 - .10 * success
+    prop.group.visible = !longView
+    const gap = narrow ? Math.max(5.8, 4.75 / Math.max(.26, camera.aspect * .96)) : 5.8
+    const viewSide = narrow ? 0 : 1.05
+    const wantedFov = narrow ? 54 : 47
+    desiredPosition.set(x + (narrow ? .02 : .74) + feature * .12, floor + height + .25, z + gap)
+    desiredTarget.set(x + viewSide + feature * .24, floor + height + .12, z - .3)
+    desiredPosition.y = Math.max(desiredPosition.y, ground(desiredPosition.x, desiredPosition.z) + 1.57)
+    if (longView) {
+      desiredPosition.set(trailX(z) + 6, floor + 23, z + 11)
+      desiredTarget.set(7, floor + 18, -225)
+    }
+    const cut = !located || !motion || Math.abs(station - lastStop) > 2
+    if (!located && station === 0 && motion) {
+      camera.position.set(x + 4, floor + 12, z + 13)
+      movingTarget.set(x + 6, floor + 5, z - 10)
+    } else if (cut) {
+      camera.position.copy(desiredPosition)
+      movingTarget.copy(desiredTarget)
+    } else {
+      camera.position.lerp(desiredPosition, easing)
+      movingTarget.lerp(desiredTarget, easing)
+      if (!longView) camera.position.y = Math.max(camera.position.y, ground(camera.position.x, camera.position.z) + 1.54)
+    }
+    const settled = camera.position.distanceTo(desiredPosition) + movingTarget.distanceTo(desiredTarget) < .014 && Math.abs(success - desiredSuccess) < .012
+    camera.lookAt(movingTarget)
+    camera.fov = wantedFov
+    camera.updateProjectionMatrix()
+    camera.updateMatrixWorld()
+    const petX = x + (narrow ? .9 : 2.63), petZ = z + (narrow ? 1.2 : .44)
+    companionTarget.set(petX, ground(petX, petZ) + .13 + Math.sin(success * Math.PI) * .23, petZ)
+    companion.group.position.lerp(companionTarget, cut ? 1 : easing)
+    companion.group.rotation.y = -.23 + success * .37
+    companion.group.visible = !longView
+    const warm = station >= 11 || longView
+    const enclosed = station === 3 || station === 8
+    const lightEase = cut ? 1 : easing
+    sun.target.position.lerp(owner.set(trailX(z), floor + .7, z), lightEase)
+    sun.position.lerp(owner.set(trailX(z) + (warm ? -17 : 13), floor + .7 + (enclosed ? 12 : 21), z - 10), lightEase)
+    sun.color.lerp(warm ? dusk : enclosed ? shade : day, lightEase)
+    sun.intensity = THREE.MathUtils.lerp(sun.intensity, enclosed ? 2.45 : warm ? 2.8 : 2.24, lightEase)
+    skylight.intensity = THREE.MathUtils.lerp(skylight.intensity, enclosed ? 1.54 : 2.05, lightEase)
+    air.color.lerp(warm ? airDusk : airDay, lightEase)
+    air.near = THREE.MathUtils.lerp(air.near, enclosed ? 7.3 : 15, lightEase)
+    air.far = THREE.MathUtils.lerp(air.far, enclosed ? 75 + success * 17 : 191, lightEase)
+    mist.forEach(({ layer, x: start }, i) => {
+      layer.position.x = start + success * (i % 2 ? 12 : -13) + Math.sin(station * 1.13 + i) * 7
+      layer.material.opacity = .54 - success * .15
+    })
+    renderTrailView(renderer, scene, camera, crossing)
+    located = true
+    lastStop = station
+    return settled
+  }
+
+  function drawExpedition(model: ExpeditionFace, station: number, exercise: number, time: number, motion: boolean, crossing?: PassageFrame) {
+    const settled = drawExpeditionScene(model, station, exercise, time, motion, crossing)
+    if (!crossing) return settled
+    passage ??= makeTrailPassage()
+    passage.draw(renderer, crossing)
+    return false
+  }
+
+  function pick(clientX: number, clientY: number) {
+    if (!prop || !companion || !lastFace || lastFace.id === 'ending') return
+    const area = canvas.getBoundingClientRect()
+    pointer.set((clientX - area.left) / area.width * 2 - 1, 1 - (clientY - area.top) / area.height * 2)
+    const activeCamera = cedarActive ? cedarWindow?.camera : routeArtActive ? routeArt?.camera : undefined
+    ray.setFromCamera(pointer, activeCamera ?? camera)
+    const targets = cedarActive && cedarWindow ? cedarWindow.targetMeshes() : routeArtActive && routeArt
+      ? routeArt.targets() : [...prop.targets, ...companion.targets]
+    const hit = ray.intersectObjects(targets, false)[0]
+    return hit?.object.userData.action as string | undefined
+  }
+
   function dispose() {
+    passage?.dispose()
+    routeArt?.dispose()
+    cedarWindow?.dispose()
+    prop?.dispose()
     const geometries = new Set<THREE.BufferGeometry>()
     const materials = new Set<THREE.Material>()
     const textures = new Set<THREE.Texture>()
@@ -393,7 +610,9 @@ export function createJourneyWorld(canvas: HTMLCanvasElement) {
         const material = object.material
         for (const item of Array.isArray(material) ? material : [material]) {
           materials.add(item)
-          if ('map' in item && item.map instanceof THREE.Texture) textures.add(item.map)
+          for (const key of ['map', 'bumpMap', 'normalMap'] as const) {
+            if (key in item && (item as THREE.MeshStandardMaterial)[key] instanceof THREE.Texture) textures.add((item as THREE.MeshStandardMaterial)[key]!)
+          }
         }
       }
       if (object instanceof THREE.InstancedMesh) object.dispose()
@@ -405,5 +624,5 @@ export function createJourneyWorld(canvas: HTMLCanvasElement) {
     renderer.forceContextLoss()
   }
 
-  return { draw, resize, dispose }
+  return { draw, drawExpedition, pick, resize, dispose, canWalk: () => cedarActive || routeArtActive }
 }

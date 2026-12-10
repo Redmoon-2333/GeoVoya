@@ -6,6 +6,10 @@
 
 前端启动后访问 `/?demo=1` 可使用浏览器本地档案，无需后端；不带该参数时使用本地 API。两种档案独立。运行配置见 [运行说明](platform/README.md)。
 
+### 三维山行演示
+
+`ui/tianmu-scene-transitions` 维护《旧荫来信》。学生从山口拆信，沿同一片三维山林走过 13 个站点，完成辨认、观察和记录，最后把有证据的回信交给下一组。默认首页进入三维路线，`/?demo=1&view=course` 打开课程总览。正式场景的 Blender 生成脚本在 `platform/tools/make-expedition-woodland.py`，站位和镜头在 `platform/frontend/src/course/expedition-layout.json`。独立演示入口的更新方法见 [站点发布说明](platform/hosting/README.md)。
+
 ## 当前能力
 
 | 页面 | 已实现 |

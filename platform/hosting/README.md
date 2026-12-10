@@ -1,5 +1,15 @@
 # Sites 发布
 
+### 同站展示三维分支
+
+`ui/tianmu-scene-transitions` 的本地入口是 `/?demo=1`。与其他课程首页共用站点时，演示入口为 `/woodland/`。该入口用哈希路由保存研学位置，直接刷新也会进入三维版。构建时设置 `VITE_DEMO_MODE=true` 和 `VITE_SHARED_GUIDE_AI=true`。在这条分支的仓库根目录运行：
+
+```powershell
+node platform/hosting/mount-woodland.mjs <现有站点源码检出目录>
+```
+
+该命令把已构建的前端挂到课程旁边，复用内容相同的照片与课程资源。原首页或共享资源若发生内容冲突，命令会在写入前报告冲突文件。完成后按原站点的发布流程打包。下次更新三维演示时，在同一检出目录再次运行即可。
+
 在原 Site 上以 Worker 提供 `/api/v1/guide/ask`，Vue 页面和全部课程素材作为 `dist/client` 静态资源发布。浏览器使用本机学习档案，对话保存在当前浏览器的学习反馈中。托管版 AI 统一使用服务端课程配置，访客无需填写 Key。
 
 Sites 运行时密钥：`GEOVR_AI_API_KEY`（secret）；模型：`GEOVR_AI_MODEL`，默认 `ecnu-plus`。上游地址固定为 chatECNU 官方 HTTPS 接口，密钥不会发给浏览器或写入构建产物。
