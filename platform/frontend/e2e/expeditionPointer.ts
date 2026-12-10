@@ -47,15 +47,18 @@ export async function clickExpeditionTag(page: Page, action: string) {
     ? methodPlaces[Number(viewpoint.slice(3))]?.[0].split(' · ')[0]
     : expeditionStops.find(stop => stop.code === viewpoint)?.name
   expect(stand, 'a station is in view').toBeTruthy()
-  const point = await page.waitForFunction(async ({ stand, action }) => {
+  const { x, y } = await page.evaluate(async ({ stand, action }) => {
     const project = () => (window as SceneProbe).expeditionPoint?.(stand, action)
-    const before = project()
-    if (!before) return null
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-    const after = project()
-    return after && Math.hypot(after.x - before.x, after.y - before.y) < .5 ? after : null
-  }, { stand: stand!, action }, { timeout: 15000 })
-  const { x, y } = (await point.jsonValue())!
+    const deadline = performance.now() + 15000
+    let previous = project()
+    while (performance.now() < deadline) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      const next = project()
+      if (previous && next && Math.hypot(next.x - previous.x, next.y - previous.y) < .5) return next
+      previous = next
+    }
+    throw new Error(`No stationary, on-screen tag for ${stand} / ${action}`)
+  }, { stand: stand!, action })
   const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.className, { x, y })
   expect(hit, `${stand} / ${action} should be clickable`).toBe('expedition-canvas')
   await page.mouse.click(x, y)
