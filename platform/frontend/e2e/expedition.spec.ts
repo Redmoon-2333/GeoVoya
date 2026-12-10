@@ -7,7 +7,7 @@ const course = JSON.parse(readFileSync(new URL('../src/course/identification.jso
   default_route: string[]
   questions: MethodQuestion[]
 }
-const entry = (query = '') => (process.env.GEOVR_ATLAS_ENTRY || '/') + '?demo=1' + query
+const entry = (query = '') => (process.env.GEOVR_ATLAS_ENTRY || '/') + '?demo=1&mode=reader' + query
 const atlas = (page: Page) => page.locator('.atlas-app')
 const lab = (page: Page) => page.locator('.specimen-lab')
 const tag = (page: Page, id: string) => lab(page).locator(`[data-specimen-action="${id}"]`)

@@ -47,8 +47,24 @@ const landings = [0,1,2,4,5,12].map(index=>{
   return {x,z,y:naturalGround(x,z),w:large?2.85:2.25,d:large?2.47:1.81}
 })
 
+// Narrow, graded trails are cut into mountain slopes. Blend each field site
+// into its surroundings so feet, props, the stream effects and cameras agree.
+const pathBenches=trailSites.map(([x,z],station)=>({
+  x,z:z+3.1,y:naturalGround(x,z),grade:station===7?.26:.085,
+}))
+
 export function ground(x:number,z:number){
   let y=naturalGround(x,z)
+  let weight=0,terrace=0,influence=0
+  for(const pad of pathBenches){
+    const dx=x-pad.x,dz=z-pad.z
+    if(Math.abs(dx)>6.2||Math.abs(dz)>6.4)continue
+    const d=Math.hypot(dx/4.35,dz/4.55)
+    const w=1-T.MathUtils.smoothstep(d,.78,1.46)
+    if(w<=0)continue
+    weight+=w;terrace+=w*(pad.y+pad.grade*dx-.065*dz);influence=Math.max(influence,w)
+  }
+  if(weight)y=T.MathUtils.lerp(y,terrace/weight,influence)
   for(const pad of landings){
     const dx=Math.abs(x-pad.x)-pad.w,dz=Math.abs(z-pad.z)-pad.d
     if(dx>1.9||dz>1.9)continue
@@ -161,7 +177,7 @@ export function foliageMaterial(species:'cedar'|'oak'|'pine'|'ginkgo',invalidate
   return material
 }
 
-function forest(scene:T.Scene, clearings: readonly (readonly [number, number])[],invalidate:()=>void) {
+function forest(scene:T.Scene, clearings: readonly (readonly [number, number])[],invalidate:()=>void, walkable:boolean) {
   const rnd=seedRandom(418113), temp=new T.Object3D(), tint=new T.Color()
   // Crossed, alpha-tested foliage retains the individual branch silhouette at
   // a fraction of the geometry cost of modelling every spray of needles.
@@ -180,6 +196,7 @@ function forest(scene:T.Scene, clearings: readonly (readonly [number, number])[]
       const x=(rnd()-.5)*162,z=rnd()*129-92
       const y=ground(x,z)
       if (y<waterY(z)+.92 || clearings.some(([a,b])=>Math.hypot(x-a,z-b)<3.2 || (z>b&&z<b+8&&Math.abs(x-a)<2.4)))continue
+      if (walkable && clearings.some(([a,b])=>z>b-.7 && z<b+15.8 && Math.abs(x-a)<6.9))continue
       const cluster=noise(x*.12,z*.12)
       if (rnd()>cluster+.37)continue
       const slope=Math.hypot(ground(x+.6,z)-y,ground(x,z+.6)-y)
@@ -265,11 +282,11 @@ function stream(scene:T.Scene) {
   return mat
 }
 
-export function buildValley(scene:T.Scene, stops:readonly (readonly [number, number])[],invalidate:()=>void){
+export function buildValley(scene:T.Scene, stops:readonly (readonly [number, number])[],invalidate:()=>void, walkable=false){
   farMountains(scene)
   scene.add(surface(invalidate))
   const water=stream(scene)
-  forest(scene,stops,invalidate)
+  forest(scene,stops,invalidate,walkable)
   const random=seedRandom(82881),object=new T.Object3D(),c=new T.Color()
   const stoneMaterial=new T.MeshLambertMaterial()
   const gravel=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),stoneMaterial,3600)

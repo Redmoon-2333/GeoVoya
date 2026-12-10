@@ -8,7 +8,9 @@
 
 ### 三维山行演示
 
-`ui/tianmu-scene-transitions` 维护《循荫入山》。学生从山口接下上一组的旧照，沿同一片山谷走过 13 个站点，用标本夹完成十题鉴别，记录实景样点和海拔带，在巡护台整理证据，最后把有出处的回信交给下一组。默认首页打开山行封面，`/?demo=1&stop=03` 直达古道，`/?demo=1&view=course` 打开课程总览。正式场景在 `platform/frontend/src/course/atlasWorld.ts`，站点坐标在 `atlasCoordinates.ts`，封面远景采用西天目山晨雾意象的生成绘景。学生判题和取证使用课程原有资料。独立演示入口的更新方法见 [站点发布说明](platform/hosting/README.md)。
+`ui/tianmu-scene-transitions` 维护桌面山野调查游戏《消失的树荫》。学生接下阿芜的复拍委托，沿同一条山谷的 13 个站点追踪旧照。鼠标直接拾取枝叶、摆放相机、在茶坡落雨、沿地下竹鞭循迹，最后把自己选的实景照片寄出。望闻问切的实际操作沿用课程十题的判分规则。点击空地并拖动可环顾四周，滚轮调整距离，F 举起旧照，J 查看行囊。游戏会保存所在环节与未完成的多步操作。
+
+默认入口为 `/?demo=1`，`/?demo=1#/?mode=reader` 可选择实景图文调查，`/?demo=1#/?view=course` 打开课程总览。三维地形与相机在 `platform/frontend/src/course/atlasWorld.ts`，实际拾取和拖放在 `trailPlayfield.ts`，剧情与标本动作分别在 `trailChapters.ts` 和 `trailSpecimens.ts`。地形为教学示意，旧照与实拍的来源在游戏行囊中可查。独立演示入口的更新方法见 [站点发布说明](platform/hosting/README.md)。
 
 ## 当前能力
 

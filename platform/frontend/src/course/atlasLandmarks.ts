@@ -105,16 +105,31 @@ function specimenTree(group:T.Group,ginkgo:boolean,invalidate:()=>void) {
   }
 }
 function teaRows(group:T.Group,x:number,z:number) {
-  const bush=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial(),104)
+  const mound=new T.DodecahedronGeometry(1,1)
+  const bush=new T.InstancedMesh(mound,new T.MeshLambertMaterial(),75)
+  const blade=new T.BufferGeometry()
+  blade.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.36,.37,-.03,0,.52,.12,.34,.41,0,0,1,-.015],3))
+  blade.setIndex([0,1,2,1,4,2,0,2,3,2,4,3]);blade.computeVertexNormals()
+  const leaves=new T.InstancedMesh(blade,new T.MeshLambertMaterial({side:T.DoubleSide}),75*45)
   const obj=new T.Object3D(),rnd=seedRandom(431)
-  for(let i=0;i<104;i++){
-    const r=Math.floor(i/13),col=i%13
-    const dx=(col-6)*.47, dz=(r-3.5)*.80+.09*dx*dx
-    obj.position.set(dx,ground(x+dx,z+dz)-ground(x,z)+.24,dz)
-    obj.scale.set(.42+rnd()*.18,.32+rnd()*.15,.34);obj.rotation.y=rnd()*.35;obj.updateMatrix()
-    bush.setMatrixAt(i,obj.matrix);bush.setColorAt(i,new T.Color('#617749').offsetHSL(0,0,rnd()*.065))
+  for(let i=0;i<75;i++){
+    const row=Math.floor(i/15),col=i%15
+    const dx=(col-7)*.45, dz=(row-2)*.92+.032*dx*dx-.55
+    const foot=ground(x+dx,z+dz)-ground(x,z)
+    obj.position.set(dx,foot+.13,dz)
+    obj.scale.set(.34,.14+rnd()*.045,.29);obj.rotation.set(0,rnd()*.35,0);obj.updateMatrix()
+    bush.setMatrixAt(i,obj.matrix);bush.setColorAt(i,new T.Color('#344e32').offsetHSL(0,0,rnd()*.045))
+    for(let j=0;j<45;j++){
+      const a=j*2.4+rnd()*.4,rad=.38*Math.sqrt(rnd()),lx=Math.cos(a)*rad,lz=Math.sin(a)*rad*.8
+      const h=.16+Math.sqrt(Math.max(0,1-(rad/.40)**2))*.14
+      obj.position.set(dx+lx,foot+h,dz+lz)
+      obj.rotation.set(.34+1.0*rnd(),a,.17*(rnd()-.5),'YXZ')
+      obj.scale.set(.090+rnd()*.035,.14+rnd()*.07,.13);obj.updateMatrix()
+      leaves.setMatrixAt(i*45+j,obj.matrix)
+      leaves.setColorAt(i*45+j,new T.Color().setHSL(.235+rnd()*.045,.29+rnd()*.14,.23+rnd()*.20))
+    }
   }
-  group.add(bush)
+  group.add(bush,leaves)
   const runoff=new T.Group();runoff.name='runoff';runoff.visible=false
   const mist=new T.MeshBasicMaterial({color:'#94c9c9',transparent:true,opacity:.80})
   for(const offset of [-1.1,.9]){
@@ -150,9 +165,13 @@ function bamboo(group:T.Group) {
   group.add(root)
 }
 
-function pathRibbon(scene:T.Scene) {
+function pathRibbon(scene:T.Scene,fieldGame:boolean) {
   const nodes=trailSites.map(([x,z])=>new T.Vector3(x,0,z))
   const curve=new T.CatmullRomCurve3(nodes)
+  const fieldPlot=(x:number,z:number)=>fieldGame && [7,10].some(i=>{
+    const [a,b]=trailSites[i]!
+    return Math.abs(x-a)<3.3 && Math.abs(z-b-3.1)<2.60
+  })
   const p:number[]=[],colors:number[]=[],indices:number[]=[]
   const c=new T.Color(),dir=new T.Vector3()
   for(let i=0;i<=440;i++){
@@ -164,7 +183,7 @@ function pathRibbon(scene:T.Scene) {
       c.set(side===0?'#b39f77':'#786e54').multiplyScalar(.91+.1*Math.sin(i*.87))
       colors.push(c.r,c.g,c.b)
     }
-    if(i)for(let j=0;j<2;j++){const n=i*3+j;indices.push(n-3,n,n+1,n-3,n+1,n-2)}
+    if(i && !fieldPlot(point.x,point.z))for(let j=0;j<2;j++){const n=i*3+j;indices.push(n-3,n,n+1,n-3,n+1,n-2)}
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals()
   scene.add(new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})))
@@ -175,6 +194,7 @@ function pathRibbon(scene:T.Scene) {
     obj.position.set(point.x,ground(point.x,point.z)+.19,point.z)
     obj.rotation.set(0,Math.atan2(tangent.x,tangent.z)+(random()-.5)*.22,0)
     obj.scale.set(.68+.19*random(),1,.21+.12*random())
+    if(fieldPlot(point.x,point.z))obj.scale.setScalar(0)
     obj.updateMatrix();slabs.setMatrixAt(i,obj.matrix)
     slabs.setColorAt(i,tint.set('#c9c7ac').multiplyScalar(.66+.31*random()))
   }
@@ -211,8 +231,8 @@ function footing(group:T.Group,x:number,z:number,w:number,d:number) {
   group.add(new T.Mesh(geo,new T.MeshLambertMaterial({color:'#716d5d',side:T.DoubleSide})))
 }
 
-export function buildLandmarks(scene:T.Scene,invalidate:()=>void) {
-  pathRibbon(scene);footbridge(scene,17.8)
+export function buildLandmarks(scene:T.Scene,invalidate:()=>void,fieldGame=false) {
+  pathRibbon(scene,fieldGame);footbridge(scene,17.8)
   const sites=trailSites.map(([x,z],i)=>{
     const group=new T.Group();group.position.set(x,ground(x,z),z)
     if(i===0 || i===2 || i===4 || i===12) {

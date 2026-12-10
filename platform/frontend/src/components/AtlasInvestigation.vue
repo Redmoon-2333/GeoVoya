@@ -68,10 +68,10 @@ function compare(value: number) {
   if (feature.value !== side) focus(side)
 }
 function openWork(work: ActivityId, extra: Record<string,string> = {}, stop = props.stop) {
-  return router.push({path:'/',query:{demo:route.query.demo, stop, work, ...extra}})
+  return router.push({path:'/',query:{mode:'reader',demo:route.query.demo, stop, work, ...extra}})
 }
 function closeWork() {
-  return router.replace({path:'/',query:{demo:route.query.demo,stop:props.stop,inspect:'1'}})
+  return router.replace({path:'/',query:{mode:'reader',demo:route.query.demo,stop:props.stop,inspect:'1'}})
 }
 async function openEvidence() {
   if (pending.value) return
@@ -89,7 +89,7 @@ function openLetter() {
 }
 function revisit(id: StudyModule['id']) {
   switch(id) {
-    case 'methods': return router.push({path:'/',query:{demo:route.query.demo,stop:'03',inspect:'1'}})
+    case 'methods': return router.push({path:'/',query:{mode:'reader',demo:route.query.demo,stop:'03',inspect:'1'}})
     case 'explore': return observationDone.value ? openWork('tianmu',{desk:'section',page:'VE01'},'05A') : openWork('explore',{},'05')
     case 'inquiry': return openEvidence()
     case 'outcomes': return openLetter()

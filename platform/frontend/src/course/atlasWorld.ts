@@ -3,6 +3,9 @@ import { buildValley, ground, seedRandom } from './atlasTerrain'
 import { buildLandmarks } from './atlasLandmarks'
 import { trailSites } from './atlasCoordinates'
 import { createFieldBird } from './atlasBird'
+import { createTrailPlayfield, type TrailControls } from './trailPlayfield'
+import type { TrailBeat } from './trailTypes'
+import { createTrailPhoto } from './trailPhoto'
 
 type AtlasAnchor = { x: number; y: number; visible: boolean }
 
@@ -101,7 +104,7 @@ function paintedHorizon(scene:T.Scene,invalidate:()=>void) {
 
 const objectHeights = [4.1,1,3.3,5.5,4.1,1,2.3,1.4,5.6,5.5,5.2,5.5,4.1]
 
-export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:AtlasAnchor)=>void, onInspect:()=>void,onGuide?:()=>void) {
+export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:AtlasAnchor)=>void, onInspect:()=>void,onGuide?:()=>void, controls?:TrailControls) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.42))
   renderer.outputColorSpace=T.SRGBColorSpace
@@ -123,8 +126,8 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
   sun.shadow.normalBias=.055;sun.shadow.bias=-.0007
   scene.add(sun,sun.target)
   const refreshShadows=()=>{renderer.shadowMap.needsUpdate=true;schedule()}
-  const water=buildValley(scene,trailSites,refreshShadows)
-  const landmarks=buildLandmarks(scene,refreshShadows)
+  const water=buildValley(scene,trailSites,refreshShadows,!!controls)
+  const landmarks=buildLandmarks(scene,refreshShadows,!!controls)
   for(const landmark of landmarks)landmark.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true})
   cloudBanks(scene)
   paintedHorizon(scene,schedule)
@@ -132,6 +135,8 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
   scene.add(bird.group)
 
   const camera=new T.PerspectiveCamera(43,1,.14,510)
+  scene.add(camera)
+  const photo=controls ? createTrailPhoto(camera,schedule) : undefined
   const look=new T.Vector3(),eye=new T.Vector3(),targetEye=new T.Vector3(),targetLook=new T.Vector3()
   const fromEye=new T.Vector3(),fromLook=new T.Vector3(),anchor3=new T.Vector3(),projected=new T.Vector3()
   const ray=new T.Raycaster(),pointer=new T.Vector2()
@@ -149,6 +154,8 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
   let width=0,height=0,disposed=false,success=true,idleTimer=0
   let previousPoint={x:Infinity,y:Infinity,visible:false}
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)')
+  const play=controls ? createTrailPlayfield(scene,camera,canvas,controls,schedule,photo?.covers) : undefined
+  let playing=false,objectGesture=false
 
   function setCamera(immediate:boolean) {
     const coord=trailSites[index]!
@@ -172,6 +179,7 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
     targetLook.set(x-Math.cos(angle)*skew,heightAtSite+focusY,z+Math.sin(angle)*skew)
     hover.position.set(x,heightAtSite+h*.50,z);hover.scale.set(2.5,Math.max(h*.65,1.6),2)
     rings.position.set(x,heightAtSite+.45,z)
+    if(playing)play?.shot(targetEye,targetLook,orbit)
     fromEye.copy(eye);fromLook.copy(look);elapsed=0
     duration=immediate||reduce.matches?0:T.MathUtils.clamp(fromEye.distanceTo(targetEye)*.047,.65,2.2)
     if(!duration){eye.copy(targetEye);look.copy(targetLook)}
@@ -188,6 +196,13 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
     eye.y=Math.max(eye.y+Math.sin(t*Math.PI)*Math.min(4.5,fromEye.distanceTo(targetEye)*.11),ground(eye.x,eye.z)+2.85)
     look.lerpVectors(fromLook,targetLook,smooth)
     camera.position.copy(eye);camera.lookAt(look);camera.updateMatrixWorld()
+    if(playing){
+      const dx=look.x-eye.x,dz=look.z-eye.z,span=dx*dx+dz*dz||1
+      landmarks.forEach((item,i)=>{
+        const a=item.position.x-eye.x,b=item.position.z-eye.z,f=(a*dx+b*dz)/span
+        item.visible=!(i===8 && index===8) && (i===index || f<-.17 || f>1.15 || Math.hypot(a-f*dx,b-f*dz)>3.75)
+      })
+    }
   }
 
   function render(time:number) {
@@ -196,6 +211,8 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
     const dt=Math.min(.14,(time-lastDraw)/1000)
     lastDraw=time
     positionCamera(dt)
+    play?.update(dt)
+    photo?.update(dt)
     bird.tick(reduce.matches?0:dt)
     if(!reduce.matches)water.uniforms.phase!.value=time*.00021
     if(flash>0){
@@ -231,9 +248,11 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
   function down(e:PointerEvent){
     if(!e.isPrimary||e.button!==0)return
     startX=e.clientX;startY=e.clientY;startOrbit=orbit;held=true;drag=false
+    objectGesture=playing && !!play?.down(e)
     canvas.setPointerCapture(e.pointerId)
   }
   function move(e:PointerEvent){
+    if(playing && (!held || objectGesture)){play?.move(e);return}
     if(!held){canvas.style.cursor=hits(e)?'pointer':'grab';return}
     const dx=e.clientX-startX
     if(Math.hypot(dx,e.clientY-startY)<5&&!drag)return
@@ -244,16 +263,17 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
     if(!held)return
     held=false;canvas.style.cursor='grab'
     if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)
+    if(playing){if(objectGesture)play?.up(e);objectGesture=false;return}
     if(!drag){const hit=hits(e);if(hit==='guide')onGuide?.();else if(hit==='inspect')onInspect()}
   }
-  function cancel(){held=false;drag=false}
+  function cancel(){held=false;drag=false;objectGesture=false;play?.cancel()}
   const observer=new ResizeObserver(resize);observer.observe(canvas)
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move);canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',cancel)
   reduce.addEventListener('change',schedule);document.addEventListener('visibilitychange',schedule)
   function placeBird(instant:boolean) {
     const [x,z]=trailSites[index]!
     const bx=x-2.3,bz=z+2.24
-    bird.group.scale.setScalar(index===0?2.05:1.65)
+    bird.group.scale.setScalar(controls ? .55 : index===0 ? 2.05 : 1.65)
     bird.moveTo(bx,ground(bx,bz)+.04,bz,instant||reduce.matches)
   }
   function revealInstrument(){
@@ -264,6 +284,44 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
   }
   resize();placeBird(true);setCamera(true)
   return {
+    setTrail(station:number,beat:TrailBeat,instant=false){
+      const moved=index!==station
+      index=station;playing=true;rings.visible=false;inspecting=false;orbit=0;focus=0
+      if(moved||instant)placeBird(instant)
+      revealInstrument();play?.setBeat(station,beat);setCamera(instant)
+      renderer.shadowMap.needsUpdate=true
+    },
+    trailKey(id:string,down:boolean){play?.key(id,down)},
+    exposeFilm(id:string){
+      if(disposed||!playing)return
+      const film=document.createElement('canvas'),ctx=film.getContext('2d')
+      if(!ctx)return
+      film.width=480;film.height=320
+      const target=play?.project(id)
+      const h=Math.min(canvas.height*.87,canvas.width/1.5),w=h*1.5
+      const x=T.MathUtils.clamp((target?.x??.5)*canvas.width-w*.5,0,canvas.width-w)
+      const y=T.MathUtils.clamp((target?.y??.5)*canvas.height-h*.49,0,canvas.height-h)
+      const wasRaised=photo?.print.visible
+      if(photo)photo.print.visible=false
+      try{
+        renderer.render(scene,camera)
+        ctx.drawImage(canvas,x,y,w,h,0,0,film.width,film.height)
+        return film.toDataURL('image/webp',.72)
+      }catch{return undefined}
+      finally{if(photo)photo.print.visible=!!wasRaised;schedule()}
+    },
+    trailStep(distance:number){if(playing){play?.step(distance);setCamera(true)}},
+    equipPhoto(on:boolean){photo?.equip(on)},
+    trailAim(id:string|null){play?.aim(id)},
+    trailFeedback(id:string,correct:boolean,effect?:TrailBeat['effect']){
+      play?.respond(id,correct)
+      if(!playing && correct && effect){
+        const item=landmarks[index]!
+        if(effect==='rain'){const runoff=item.getObjectByName('runoff');if(runoff)runoff.visible=true}
+        if(effect==='soil'){const roots=item.getObjectByName('rhizome');if(roots){roots.visible=true;roots.scale.x=1}}
+      }
+      flash=1.15;success=correct;schedule()
+    },
     setStop(value:number,instant=false){index=T.MathUtils.clamp(Math.round(value),0,trailSites.length-1);focus=0;orbit=0;placeBird(instant);revealInstrument();setCamera(instant)},
     setFocus(step:number){if(focus===step)return;focus=step;revealInstrument();setCamera(false)},
     setInspecting(open:boolean){if(inspecting===open)return;inspecting=open;orbit=0;revealInstrument();setCamera(false)},
@@ -271,6 +329,8 @@ export function createAtlasWorld(canvas: HTMLCanvasElement, onAnchor: (point:Atl
     dispose(){
       if(disposed)return
       disposed=true;cancelAnimationFrame(frame);window.clearTimeout(idleTimer);observer.disconnect()
+      play?.dispose()
+      photo?.dispose()
       document.removeEventListener('visibilitychange',schedule);reduce.removeEventListener('change',schedule)
       canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move);canvas.removeEventListener('pointerup',up);canvas.removeEventListener('pointercancel',cancel)
       const mats=new Set<T.Material>(),textures=new Set<T.Texture>(),geos=new Set<T.BufferGeometry>()

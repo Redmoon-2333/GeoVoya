@@ -37,7 +37,7 @@ let alive = true
 let loadingWorld = false
 let generation = 0
 let focusStep = 0
-const baseQuery = () => route.query.demo ? { demo: route.query.demo } : {}
+const baseQuery = () => ({mode:'reader', ...(route.query.demo ? { demo: route.query.demo } : {})})
 function travel(index: number, inspect = false, work?: string) {
   const dest = stops[index]
   if (!dest) return
