@@ -49,7 +49,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
 
 <template>
   <a href="#main-content" class="skip-link">跳到主要内容</a>
-  <header class="app-header" :class="{ 'home-header': route.path === '/' }">
+  <header v-if="!onExpedition" class="app-header" :class="{ 'home-header': route.path === '/' }">
     <div class="brand-wrap">
       <button ref="menuButton" class="icon-button mobile-menu" title="打开研学导航" aria-label="打开研学导航" :aria-expanded="sidebarOpen" aria-controls="study-navigation" @click="sidebarOpen = !sidebarOpen">
         <Menu :size="21" />
@@ -97,10 +97,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
   <main v-else id="main-content" class="main-content" :class="route.path === '/' ? 'story-home' : 'learning-workspace'" :data-chapter="activeModule?.id" :inert="sidebarOpen">
     <StudyLink v-if="route.path !== '/'" :to="typeof route.query.journey === 'string' ? { path: '/', query: { stop: route.query.journey } } : { path: '/', hash: activeModule ? `#chapter-${activeModule.id}` : '#module-tools' }" class="learning-story-return"><ArrowRight :size="14" />{{ route.query.journey ? '回到山行站点' : '回到研学故事' }}</StudyLink>
     <RouterView />
-    <footer class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
+    <footer v-if="!onExpedition" class="page-footer"><span><Leaf :size="13" />天目·寻境</span></footer>
   </main>
   <div :inert="sidebarOpen"><GuidePanel /></div>
-  <OnboardingTour />
+  <OnboardingTour v-if="!onExpedition" />
   <Transition name="toast">
     <div v-if="notice" class="toast-notice" :class="{ error: notice.error }" role="status" aria-live="polite">
       <X v-if="notice.error" :size="18" /><CheckCircle2 v-else :size="18" /><span>{{ notice.text }}</span>

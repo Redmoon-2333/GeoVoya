@@ -12,7 +12,7 @@ const build = fileURLToPath(new URL('../frontend/dist/', import.meta.url))
 if (!existsSync(join(checkout, '.openai/hosting.json')) || !existsSync(join(client, 'index.html'))) {
   throw new Error('Pass an existing course Site checkout with a built homepage.')
 }
-if (!existsSync(join(build, 'cedar-study/expedition.glb')) || !existsSync(join(build, 'index.html'))) {
+if (!existsSync(join(build, 'story/tianmu-dawn.webp')) || !existsSync(join(build, 'index.html'))) {
   throw new Error('Build the woodland frontend before mounting it.')
 }
 const digest = bytes => createHash('sha256').update(bytes).digest('hex')

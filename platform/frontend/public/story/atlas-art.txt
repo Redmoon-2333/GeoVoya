@@ -1,0 +1,8 @@
+天目 · 寻境《循荫入山》场景美术
+
+story/tianmu-dawn.webp 是使用 OpenAI ImageGen 生成的艺术绘景，用于入山封面和山谷远景。atlas-cedar.webp、atlas-oak.webp、atlas-ginkgo.webp、atlas-pine.webp 是生成的树木外形，用于三维植被实例。调查标本夹使用课程资料包中的参考图像，图源、署名与许可随样片展示。
+
+atlas-floor.webp、atlas-slate.webp、atlas-wood.webp 分别取自既有场景中的 cedar-study/ground.jpg、slate.jpg、wood.jpg。原始材质来自 Poly Haven，按 CC0 使用；清单见 /cedar-study/credits.txt。
+
+封面生成提示词
+Wide cinematic 2.4:1 horizontal environment matte painting for an interactive Chinese natural history field expedition, a breathtaking aerial oblique wide shot of West Tianmu Mountain in Zhejiang at dawn after rain. Refined atmospheric realism, expansive evergreen forested undulating mountains, sinuous ridges and pale clouds curling in ravines. In the RIGHT half an emerald and dark pine ridgeline is picked out with delicate warm amber rim light, a minute ancient timber Chinese pavilion and narrow path nestled in the forest. Upper third pale parchment-peach morning sky turning celadon at far left, no harsh sun disc. LEFT third is calm dark evergreen near-slope with layers of blue-green mist behind it for a website title overlay. Delicate natural detail, impressionistic edges on distant trees, painterly mineral green illuminated valleys, quietly majestic, editorial landscape photography blended with a fine Chinese landscape painting, atmospheric gradation, grain like a film still. Absolutely no text, no calligraphy, no watermarks, no border, no UI, no collage or painted symbols. Landscape fills frame.

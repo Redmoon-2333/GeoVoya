@@ -8,7 +8,7 @@
 
 ### 三维山行演示
 
-`ui/tianmu-scene-transitions` 维护《旧荫来信》。学生从山口拆信，沿同一片三维山林走过 13 个站点，完成辨认、观察和记录，最后把有证据的回信交给下一组。默认首页进入三维路线，`/?demo=1&view=course` 打开课程总览。正式场景的 Blender 生成脚本在 `platform/tools/make-expedition-woodland.py`，站位和镜头在 `platform/frontend/src/course/expedition-layout.json`。独立演示入口的更新方法见 [站点发布说明](platform/hosting/README.md)。
+`ui/tianmu-scene-transitions` 维护《循荫入山》。学生从山口接下上一组的旧照，沿同一片山谷走过 13 个站点，用标本夹完成十题鉴别，记录实景样点和海拔带，在巡护台整理证据，最后把有出处的回信交给下一组。默认首页打开山行封面，`/?demo=1&stop=03` 直达古道，`/?demo=1&view=course` 打开课程总览。正式场景在 `platform/frontend/src/course/atlasWorld.ts`，站点坐标在 `atlasCoordinates.ts`，封面远景采用西天目山晨雾意象的生成绘景。学生判题和取证使用课程原有资料。独立演示入口的更新方法见 [站点发布说明](platform/hosting/README.md)。
 
 ## 当前能力
 
