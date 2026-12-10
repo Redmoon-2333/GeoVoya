@@ -1,7 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { request, serverRequest } from '../api'
-import { guideAIActive } from '../guideConnection'
 import { demoMode } from '../demo'
 import { reactToStudy } from '../companion'
 import type { LearningContext } from '../learningContext'
@@ -86,8 +85,7 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
   }
 
   async function askGuide(question: string, page: string, context: LearningContext, history: { role: 'user' | 'assistant'; content: string }[] = []) {
-    const ask = demoMode && guideAIActive.value ? serverRequest : request
-    return ask<GuideReply>('/guide/ask', {
+    const reply = await serverRequest<GuideReply>('/guide/ask', {
       method: 'POST',
       body: JSON.stringify({
         question,
@@ -99,6 +97,10 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
         data_mode: demoMode ? 'local' : 'service',
       }),
     })
+    if (reply.mode !== 'generative' || !reply.answer?.trim()) {
+      throw new Error('小目没有收到实时 AI 回复。请检查课程 AI 配置后重试。')
+    }
+    return reply
   }
 
   async function saveAnalysis(values: AnalysisFields) {

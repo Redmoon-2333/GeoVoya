@@ -21,7 +21,7 @@ def enroll():
 
 @pytest.fixture
 def client(tmp_path, monkeypatch, enroll):
-    for name in ("GEOVR_AI_API_KEY", "GEOVR_AI_BASE_URL", "GEOVR_AI_MODEL"):
+    for name in ("GEOVR_AI_API_KEY", "GEOVR_AI_API_KEY_FILE", "GEOVR_AI_BASE_URL", "GEOVR_AI_MODEL"):
         monkeypatch.delenv(name, raising=False)
     with TestClient(create_app(tmp_path), base_url="https://testserver") as student:
         enroll(student)

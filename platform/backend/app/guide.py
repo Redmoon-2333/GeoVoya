@@ -1,11 +1,11 @@
-"""Read-only tutoring: deterministic learning facts plus an optional server-side model."""
+"""Read-only live tutoring grounded in the current learner records and course material."""
 
 import json
 import re
 from urllib.request import urlopen
 
-from app.ai_connection import ConnectionFailure, chat_completion, environment_connection
-from app.catalog import KNOWLEDGE_CARDS, answer_guide
+from app.ai_connection import ConnectionFailure, chat_completion
+from app.catalog import match_guide_card
 
 SYSTEM_PROMPT = """你是天目山研学的助学老师小目，陪高中生观察森林、理解地理知识。
 像坐在学生旁边讲题那样说话，用“我们先看…”“这里要分清…”等自然表达，直接回应疑惑。
@@ -13,7 +13,7 @@ SYSTEM_PROMPT = """你是天目山研学的助学老师小目，陪高中生观�
 不要只反问学生，也不要把“去观察、再想想”当成讲解。通常两三个短段，复杂问题可展开。
 不套用“系统记录显示／根据当前上下文／建议如下／怎么做／下一步建议”的汇报模板，
 不每次播报模块、进度和题号，也不用泛泛表扬、口号、过度热情和机械的编号清单。
-学生问进度时才说明进度；讲题时优先讲内容。可以少量使用加粗、列表，但不用大标题。
+遇到问候就亲切、简短地回应；结合最近对话理解追问。学生问进度时才说明进度；讲题时优先讲内容。可以少量使用加粗、列表，但不用大标题。
 
 理解题目时必须先看 tutoring_focus（学生本轮所指题目），再看当前可见题目。
 题目 position 是界面上的第几题，id 是内部编号，二者不能互相猜测。
@@ -46,10 +46,6 @@ def _dict(value):
 
 def _list(value):
     return value if isinstance(value, list) else []
-
-
-def model_configured():
-    return environment_connection() is not None
 
 
 def model_context(context):
@@ -173,68 +169,6 @@ def prepare_context(context, store, owner, local=False):
     }
 
 
-def learning_answer(question, context):
-    if not context.get("current"):
-        return None
-    focus = _dict(context.get("tutoring_focus"))
-    if focus.get("unavailable"):
-        return f"我还没对应上你说的第 {focus.get('position', '')} 题。把题干发给我，我们一起看。"
-    if (
-        focus.get("prompt")
-        and re.search("题|提示|不懂|不会|讲|解释|知识", question)
-        and not re.search("进度|下一步|接下来|在做|正在|完成", question)
-    ):
-        lines = [f"我们先看这道题：{focus['prompt']}"]
-        cards = _list(focus.get("knowledge_cards"))
-        if cards and _dict(cards[0]).get("body"):
-            lines.append(str(cards[0]["body"]))
-        methods = context["methods"]
-        recent = [_dict(a) for a in _list(methods.get("recent_attempts"))]
-        last = next((a for a in reversed(recent) if a.get("question_id") == focus.get("id")), {})
-        if last:
-            count = _dict(methods.get("attempt_count")).get(focus.get("id"), 0)
-            result = "回答正确" if last.get("correct") else "还需要调整"
-            lines.append(f"这道题已尝试 {count} 次，最近一次{result}。")
-        if not last.get("correct") and focus.get("hint"):
-            lines.append(str(focus["hint"]))
-        return "\n\n".join(lines)
-    if not re.search(
-        r"我.*(在做|正在|做到|进度|完成)|我的.*(记录|观察|答案|成果)|还差|下一步|接下来|提示|这道题|当前任务",
-        question,
-    ):
-        return None
-    current = context["current"]
-    methods, counts = context["methods"], context["record_counts"]
-    lines = [
-        f"你正在{current.get('title', '研学课程')}。望闻问切入门题已完成 "
-        f"{methods.get('completed', 0)} / {methods.get('total', 10)}。"
-    ]
-    item = _dict(methods.get("current_question"))
-    if item and re.search("题|提示|答|在做|正在", question):
-        lines.append(f"当前题目：{item.get('prompt', '')}")
-        attempts = [_dict(a) for a in _list(methods.get("recent_attempts"))]
-        last = next((a for a in reversed(attempts) if a.get("question_id") == item.get("id")), {})
-        if last:
-            count = _dict(methods.get("attempt_count")).get(item.get("id"), 0)
-            result = "回答正确" if last.get("correct") else "还需要调整"
-            lines.append(f"这道题已尝试 {count} 次，最近一次{result}。")
-        if not last.get("correct") and re.search("提示|题|答", question) and item.get("hint"):
-            lines.append(str(item["hint"]))
-    draft = context.get("draft")
-    if draft and not draft.get("saved"):
-        lines.append(f"{draft.get('label', '当前输入')}尚未保存；当前输入和已保存记录分别保留。")
-    lines.append(
-        f"已保存观察 {counts['observations']} 条、课程笔记 {len(context['notes'])} 条、"
-        f"证据分析 {counts['analyses']} 条、成果 {counts['artifacts']} 份。"
-    )
-    next_module = next((m for m in context["modules"] if m.get("state") != "complete"), None)
-    if next_module:
-        lines.append(f"建议继续{next_module.get('title', '')}：{next_module.get('task', '')}")
-    else:
-        lines.append("可以回看已有的证据与解释，检查还缺少哪些资料。")
-    return "\n".join(lines)
-
-
 def tutoring_focus(question, context):
     """Resolve displayed ordinal numbers separately from internal question identifiers."""
     methods = _dict(context.get("methods"))
@@ -281,76 +215,43 @@ def tutoring_focus(question, context):
     return {**current, "selected_by": "visible_task"} if current else None
 
 
-def model_reply(question, context, history, knowledge, connection=None):
-    """Configuration is server-only. No model call happens until all three values are set."""
-    connection = connection or environment_connection()
-    if not connection:
-        return None, "not_configured"
+def answer_with_context(data, store, owner, connection):
+    if connection is None:
+        raise ConnectionFailure("课程 AI 尚未配置，请联系课程老师。", 503)
+
+    context = prepare_context(data.context, store, owner, local=data.data_mode == "local")
+    focus = tutoring_focus(data.question, context)
+    context["tutoring_focus"] = focus
+    card = match_guide_card(data.question)
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages.extend({"role": m.role, "content": m.content} for m in history)
+    messages.extend({"role": m.role, "content": m.content} for m in data.history)
     messages.append(
         {
             "role": "user",
             "content": json.dumps(
                 {
-                    "question": question,
+                    "question": data.question,
                     "learning_context": model_context(context),
-                    "reviewed_course_material": knowledge,
+                    "reviewed_course_material": [card] if card else [],
                 },
                 ensure_ascii=False,
             ),
         }
     )
-    try:
-        return chat_completion(connection, messages, opener=urlopen), None
-    except ConnectionFailure:
-        # Do not expose vendor errors, credentials, URLs or student records to logs/UI.
-        return None, "unavailable"
-
-
-def answer_with_context(data, store, owner, connection=None):
-    context = prepare_context(data.context, store, owner, local=data.data_mode == "local")
-    context["tutoring_focus"] = tutoring_focus(data.question, context)
-    knowledge = answer_guide(data.question)
-    contextual = learning_answer(data.question, context)
-    matched = next(
-        (card for card in KNOWLEDGE_CARDS if card["id"] == knowledge.get("matched_card_id")), None
+    answer = chat_completion(connection, messages, opener=urlopen)
+    sources = ["当前学习记录"] if context.get("current") else []
+    sources.extend(
+        source
+        for item in _list(_dict(focus).get("knowledge_cards"))
+        for source in _list(_dict(item).get("sources"))
+        if isinstance(source, str)
     )
-    answer, reason = model_reply(
-        data.question, context, data.history, [matched] if matched else [], connection
-    )
-    if answer:
-        sources = ["当前学习记录"] if context.get("current") else []
-        focus_cards = _list(_dict(context.get("tutoring_focus")).get("knowledge_cards"))
-        sources.extend(
-            source
-            for card in focus_cards
-            for source in _list(_dict(card).get("sources"))
-            if isinstance(source, str)
-        )
-        if matched:
-            sources.extend(matched["sources"])
-        return {
-            "mode": "generative",
-            "answer": answer,
-            "sources": list(dict.fromkeys(sources)),
-            "matched_card_id": knowledge.get("matched_card_id"),
-            "disclaimer": "AI辅助导学；任务状态与判题由系统记录，内容不替代教师评价。",
-        }
-    result = (
-        {
-            "mode": "learning_context",
-            "answer": contextual,
-            "sources": [
-                "本机学习记录" if data.data_mode == "local" else "本机学习记录与当前会话已保存记录"
-            ],
-            "matched_card_id": None,
-        }
-        if contextual and not (matched and matched["title"] == data.question.strip())
-        else knowledge
-    )
+    if card:
+        sources.extend(card["sources"])
     return {
-        **result,
-        "fallback_reason": reason,
-        "disclaimer": "当前回答依据学习记录和审核课程资料，由规则生成。",
+        "mode": "generative",
+        "answer": answer,
+        "sources": list(dict.fromkeys(sources)),
+        "matched_card_id": card["id"] if card else None,
+        "disclaimer": "AI辅助导学；任务状态与判题由系统记录，内容不替代教师评价。",
     }

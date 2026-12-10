@@ -45,7 +45,7 @@ async function remove() {
   try {
     const status = await serverRequest<GuideConnectionStatus>('/guide/config', { method: 'DELETE' })
     setGuideConnection(status); key.value = ''; visible.value = false
-    success.value = status.configured ? '个人 Key 已移除，当前使用服务端预设。' : 'Key 已移除，当前使用规则与课程资料回答。'
+    success.value = status.configured ? '个人 Key 已移除，当前使用课程共享配置。' : '个人 Key 已移除，实时对话需先配置课程 AI。'
   } catch (cause) { error.value = cause instanceof Error ? cause.message : '未能移除 Key，请重试。' }
   finally { busy.value = '' }
 }

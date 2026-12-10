@@ -53,7 +53,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname
     if (path.startsWith('/api/v1/auth/')) return handleAccount(request, env.DB, env.GEOVR_INTERNAL_TEST_ACCOUNT)
-    const configured = !!env.GEOVR_AI_API_KEY
+    const configured = Boolean(env.GEOVR_AI_API_KEY?.trim())
     if (path === '/api/v1/health') return json({ status: 'ok', mode: 'sites', configured })
     if (isLoginDocument(path)) {
       if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405})

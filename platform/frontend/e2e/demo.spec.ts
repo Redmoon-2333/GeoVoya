@@ -1,5 +1,6 @@
 import { test, expect, type Page } from './student'
 import { readFile } from 'node:fs/promises'
+import { mockGuideModel } from './guideModel'
 
 async function visit(page: Page, url: string) { await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1`); await expect(page.locator('.main-content h1').first()).toBeVisible() }
 async function navigate(page: Page, title: string) {
@@ -134,6 +135,7 @@ test('missing panorama can recover after the asset becomes available', async ({ 
 })
 
 test('library search, guide answers, research drafts and dialog keyboard paths work', async ({ page }) => {
+  const requests = await mockGuideModel(page, '沿海拔观察植被带的更替。')
   await visit(page, '/library')
   await page.getByLabel('检索课程资料').fill('不存在的测试资料')
   await expect(page.getByRole('heading', { name: '没有匹配的资料' })).toBeVisible()
@@ -145,11 +147,12 @@ test('library search, guide answers, research drafts and dialog keyboard paths w
   await page.getByRole('button', { name: '打开小目导学', exact: true }).click()
   await expect(page.getByRole('textbox', { name: '向小目提问' })).toBeFocused()
   await page.getByRole('button', { name: '什么是植被垂直地带性？', exact: true }).click()
-  await expect(page.locator('.guide-chat-message.guide')).toContainText('山地中')
+  await expect(page.locator('.guide-chat-message.guide')).toContainText('沿海拔观察植被带的更替')
   await expect(page.locator('.guide-chat-message.guide')).toContainText('依据')
-  await page.getByRole('textbox', { name: '向小目提问' }).fill('测试未收录的问题')
+  await page.getByRole('textbox', { name: '向小目提问' }).fill('沿途可以从哪些植物开始记录？')
   await page.getByRole('button', { name: '发送问题', exact: true }).click()
-  await expect(page.locator('.guide-chat-message.guide').last()).toContainText('没有匹配')
+  await expect(page.locator('.guide-answer-mode')).toHaveCount(2)
+  expect(requests.map(turn => turn.question)).toEqual(['什么是植被垂直地带性？','沿途可以从哪些植物开始记录？'])
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: '打开小目导学', exact: true })).toBeFocused()
   await visit(page, '/inquiry?theme=bamboo')

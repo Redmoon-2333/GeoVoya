@@ -57,6 +57,24 @@ test('cross-origin requests and oversized input cannot trigger upstream calls', 
   const long = await worker.fetch(req('/api/v1/guide/ask', { question: 'x'.repeat(1201) }), env)
   assert.equal(long.status, 422)
 })
+test('greetings and progress questions each receive a live model reply or a configuration error', async t => {
+  const upstream = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    const messages = JSON.parse(options.body).messages
+    const { question } = JSON.parse(messages.at(-1).content)
+    return Response.json({ choices: [{ message: { content: '本轮回答：' + question } }] })
+  })
+  for (const question of ['你好呀', '我的进度怎么样？']) {
+    const response = await worker.fetch(req('/api/v1/guide/ask', { question, context }), env)
+    assert.equal(response.status, 200)
+    const body = await response.json()
+    assert.equal(body.mode, 'generative')
+    assert.equal(body.answer, '本轮回答：' + question)
+  }
+  const noKey = await worker.fetch(req('/api/v1/guide/ask', { question: '你好' }), { DB: db })
+  assert.equal(noKey.status, 503)
+  assert.equal((await noKey.json()).answer, undefined)
+  assert.equal(upstream.mock.callCount(), 2)
+})
 test('upstream failures hide vendor responses and secrets', async () => {
   const original = globalThis.fetch
   globalThis.fetch = async () => new Response(env.GEOVR_AI_API_KEY, { status: 401 })

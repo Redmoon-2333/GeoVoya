@@ -3,6 +3,8 @@ import { recordKey } from '../account'
 import { methods } from './methods'
 
 export const plantBagOpen = ref(false)
+export const plantGiftOpen = ref(false)
+export const plantScrollClaimed = ref(false)
 export const plantLeaves = ['L02','F01','E01','Y01','T01','H01'].map(id => {
   const card = methods.cards.find(c => c.card_id === id)!
   const photo = methods.assets.find(a => a.asset_id === card.asset_ids[0])!
@@ -18,6 +20,36 @@ function openDatabase():Promise<IDBDatabase> {
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
   })
+}
+export async function checkPlantScroll() {
+  const account = owner()
+  const db = await openDatabase()
+  try {
+    const received = await new Promise<boolean>((resolve,reject) => {
+      const tx = db.transaction('plants')
+      const store = tx.objectStore('plants')
+      const receipt = store.getKey(account + ':received')
+      // Students who wrote in the atlas before receipts existed already own their scroll.
+      const entries = store.count(IDBKeyRange.bound([account],[account, []]))
+      tx.oncomplete = () => resolve(receipt.result !== undefined || entries.result > 0)
+      tx.onabort = () => reject(tx.error)
+    })
+    if (account === owner()) plantScrollClaimed.value = received
+    return received
+  } finally { db.close() }
+}
+export async function receivePlantScroll() {
+  const account = owner()
+  const db = await openDatabase()
+  try {
+    await new Promise<void>((resolve,reject) => {
+      const tx = db.transaction('plants','readwrite')
+      tx.objectStore('plants').put(true, account + ':received')
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+    if (account === owner()) plantScrollClaimed.value = true
+  } finally { db.close() }
 }
 export async function readObservations():Promise<Observation[]> {
   const db = await openDatabase()

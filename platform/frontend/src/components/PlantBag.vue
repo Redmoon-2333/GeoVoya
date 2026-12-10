@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Download, Feather, Plus, X } from 'lucide-vue-next'
 import { useStudyModules } from '../modules'
 import { methods } from '../course/methods'
-import { downloadPlantBook, plantBagOpen, plantLeaves, readObservations, saveObservation, type Observation } from '../course/plantBook'
+import { checkPlantScroll, downloadPlantBook, plantBagOpen, plantGiftOpen, plantLeaves, plantScrollClaimed, readObservations, saveObservation, type Observation } from '../course/plantBook'
+import PlantReward from './PlantReward.vue'
 
 const dialog = ref<HTMLDialogElement>(), {methodCount} = useStudyModules()
 const unlocked = computed(()=>methodCount.value === methods.default_route.length)
@@ -29,15 +30,23 @@ function show(id:string) {
 }
 watch(plantBagOpen, async open=>{
   if(!open){pending.value=undefined;dialog.value?.close();return}
-  dialog.value?.showModal()
-  if(!unlocked.value)return
   loaded.value=false; notice.value=''
   try {
+    const claimed = await checkPlantScroll()
+    if(!plantBagOpen.value)return
+    if(!claimed && unlocked.value){
+      plantBagOpen.value=false
+      plantGiftOpen.value=true
+      return
+    }
+    dialog.value?.showModal()
+    if(!claimed)return
     notes.value=await readObservations()
     loaded.value=true
     show(plantLeaves[0]!.id)
-  } catch { notice.value='读取观察手记失败，请关闭后再试。' }
+  } catch { dialog.value?.showModal(); notice.value='读取观察手记失败，请关闭后再试。' }
 })
+onMounted(()=>{void checkPlantScroll().catch(()=>{})})
 async function save() {
   if(!loaded.value || busy.value)return false
   if(!name.value.trim()){notice.value='请填写观察对象。';return false}
@@ -101,7 +110,7 @@ function addPage(){void select(crypto.randomUUID())}
       <div><small>研学行囊</small><h2 id="plant-scroll-title">天目山植物图鉴</h2></div>
       <button type="button" aria-label="合上行囊" @click="close"><X :size="20"/></button>
     </header>
-    <div v-if="!unlocked" class="sealed-note">完成「望闻问切」的 {{methods.default_route.length}} 道入门题后，这卷植物图鉴就会收入行囊。已完成 {{methodCount}} 道。</div>
+    <div v-if="!plantScrollClaimed && !unlocked" class="sealed-note">完成「望闻问切」的 {{methods.default_route.length}} 道入门题后，即可领取植物图鉴。已完成 {{methodCount}} 道。</div>
     <div v-else-if="pending" class="sealed-note">
       <p>本页有未保存的图文。{{notice}}</p>
       <div class="unsaved-actions">
@@ -132,6 +141,7 @@ function addPage(){void select(crypto.randomUUID())}
     </div>
     <p v-if="notice && !pending" class="bag-notice" role="status">{{notice}}</p>
   </dialog>
+  <PlantReward/>
 </template>
 <style scoped>
 .plant-bag{position:fixed;inset:0;margin:auto;padding:0;width:min(880px,94vw);max-height:88svh;overflow-y:auto;overscroll-behavior:contain;border:1px solid #948158;border-block:6px solid #78593a;background:#f3ecd9;color:#273c30;font:16px/1.6 var(--kai,serif);box-shadow:0 18px 60px #07191080}

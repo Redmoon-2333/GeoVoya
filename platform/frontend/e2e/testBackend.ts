@@ -10,7 +10,7 @@ export function testBackend(apiPort: number, webPort: number) {
   return {
     command: runner + ' app.main:app --host 127.0.0.1 --port ' + apiPort,
     cwd: path.join(platform, 'backend'),
-    env: { GEOVR_DATA_DIR: testDataDir(webPort), GEOVR_INTERNAL_TEST_ACCOUNT:'1' },
+    env: { GEOVR_DATA_DIR: testDataDir(webPort), GEOVR_INTERNAL_TEST_ACCOUNT:'1', GEOVR_AI_API_KEY:'', GEOVR_AI_API_KEY_FILE:'' },
     url: 'http://127.0.0.1:' + apiPort + '/api/v1/health',
     reuseExistingServer:false, timeout:30000,
   }

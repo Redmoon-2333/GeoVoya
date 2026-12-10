@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useActivityRoute, useActivityRouter } from '../inlineStudy'
 import { ArrowLeft, ArrowRight, BookOpen, Check, Download, Maximize2, X } from 'lucide-vue-next'
 import { methodProgress as progress, useStudyModules } from '../modules'
 import { downloadText } from '../curriculum'
 import { methods, matchesAnswer, assetLabel, safeSource, type MethodAsset } from '../course/methods'
-import { plantBagOpen } from '../course/plantBook'
+import { plantBagOpen, plantGiftOpen, plantScrollClaimed } from '../course/plantBook'
 import CourseImage from '../components/CourseImage.vue'
 import TaskBrief from '../components/TaskBrief.vue'
 import { answerHistory, reactToStudy, recordAnswer, useGuideDraft } from '../companion'
@@ -29,13 +29,6 @@ const answer = ref<string[]>([]), pairings = ref<Record<string, string>>({}), fe
 const attempts = computed(() => progress.value.attempt_count[selectedId.value] || 0)
 const { methodCount: completed } = useStudyModules()
 const unlocked = computed(() => completed.value === methods.default_route.length)
-const giftButton = ref<HTMLButtonElement>()
-watch(unlocked, async (earned,previous) => {
-  if (!earned || previous) return
-  await nextTick()
-  giftButton.value?.focus({preventScroll:true})
-  giftButton.value?.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})
-})
 const panorama = computed(() => ({path:'/',query:route.query.demo ? {demo:route.query.demo} : {}, hash:'#experience-03'}))
 const index = computed(() => routeQuestions.value.indexOf(selectedId.value))
 const zoom = ref<HTMLDialogElement>(), enlarged = ref<MethodAsset>()
@@ -71,7 +64,9 @@ function submit() {
   if (correct && !progress.value.completed_question_ids.includes(selectedId.value)) progress.value.completed_question_ids.push(selectedId.value)
   if (!correct && attempts.value >= 2) { showCards.value = true; cards.value.forEach(visitCard) }
   recordAnswer({ question_id: selectedId.value, answer: question.value.type === 'match' ? { ...pairings.value } : [...answer.value], correct, attempted_at: new Date().toISOString() })
-  reactToStudy(correct ? wasComplete ? 'proud' : 'celebrate' : 'encourage', correct ? !wasUnlocked && unlocked.value ? '入门题全部完成！天目山的植物图鉴已经收入行囊。下一站，去阳坡的全景里找柳杉。' : wasComplete ? '这次也答对了，继续保持！' : `Excellent！${question.value.feedback_correct}` : attempts.value < 2 ? question.value.hint_1 : question.value.hint_2)
+  const earned = correct && !wasUnlocked && unlocked.value && !plantScrollClaimed.value
+  if (earned) plantGiftOpen.value = true
+  reactToStudy(correct ? wasComplete ? 'proud' : 'celebrate' : 'encourage', correct ? earned ? '十道入门题全部完成了！收下这卷天目山植物图鉴吧。' : wasComplete ? '这次也答对了，继续保持！' : `Excellent！${question.value.feedback_correct}` : attempts.value < 2 ? question.value.hint_1 : question.value.hint_2)
 }
 function visitCard(card: typeof selectedCard.value) { if (!progress.value.visited_card_ids.includes(card.card_id)) progress.value.visited_card_ids.push(card.card_id) }
 function cardSources(card: typeof selectedCard.value) { return card.source_ids.map(id => methods.references.find(reference => reference.id === id)?.title || id).join('；') }
@@ -96,10 +91,10 @@ function exportProgress() { downloadText('望闻问切-学习记录.md', '# 望�
     </div></div>
   </section></div>
   <section v-if="unlocked" class="learning-entry plant-gift">
-    <button ref="giftButton" class="herb-roll" aria-label="展开植物图鉴" @click="plantBagOpen=true">
+    <button class="herb-roll" :aria-label="plantScrollClaimed ? '展开植物图鉴' : '领取植物图鉴'" @click="plantBagOpen=true">
       <span class="herb-silk">植物图鉴<span>启</span></span>
     </button>
-    <div><small>天目山来礼 · 已收入研学行囊</small><h2>展开你的植物图鉴</h2><p>点击卷轴翻阅六种植物的辨识图页。走进阳坡后，随时从顶部行囊添上自己的照片和观察。</p>
+    <div><small>天目山来礼 · {{plantScrollClaimed ? '已收入研学行囊' : '待领取'}}</small><h2>{{plantScrollClaimed ? '展开你的植物图鉴' : '领取你的植物图鉴'}}</h2><p>卷中收录六种植物的辨识图页。走进阳坡后，随时从顶部行囊添上自己的照片和观察。</p>
       <StudyLink :to="panorama" class="button secondary">进入 720 云阳坡全景<ArrowRight :size="16"/></StudyLink>
     </div>
   </section>

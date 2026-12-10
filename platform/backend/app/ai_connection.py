@@ -3,6 +3,7 @@
 import json
 import os
 from dataclasses import dataclass
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
@@ -27,15 +28,18 @@ class ConnectionFailure(Exception):
 
 
 def environment_connection():
-    key, base, model = (
-        os.getenv(name, "").strip()
-        for name in ("GEOVR_AI_API_KEY", "GEOVR_AI_BASE_URL", "GEOVR_AI_MODEL")
-    )
-    return (
-        ModelConnection(SecretStr(key), base.rstrip("/"), model)
-        if all((key, base, model))
-        else None
-    )
+    key = os.getenv("GEOVR_AI_API_KEY", "").strip()
+    key_file = os.getenv("GEOVR_AI_API_KEY_FILE")
+    if not key and key_file:
+        try:
+            key = Path(key_file).read_text(encoding="utf-8-sig").strip()
+        except (OSError, UnicodeError):
+            return None
+    if not key:
+        return None
+    base = os.getenv("GEOVR_AI_BASE_URL", "").strip() or CHATECNU_BASE
+    model = os.getenv("GEOVR_AI_MODEL", "").strip() or DEFAULT_MODEL
+    return ModelConnection(SecretStr(key), base.rstrip("/"), model)
 
 
 def effective_connection(connections, owner):

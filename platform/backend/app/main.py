@@ -225,9 +225,15 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             fail(422, "当前观察节点不存在。")
         if data.theme_id not in THEME_BY_ID:
             fail(422, "当前专题不存在。")
-        answer = answer_with_context(
-            data, app.state.store, owner, effective_connection(app.state.guide_connections, owner)
-        )
+        try:
+            answer = answer_with_context(
+                data,
+                app.state.store,
+                owner,
+                effective_connection(app.state.guide_connections, owner),
+            )
+        except ConnectionFailure as error:
+            fail(error.status, str(error), "ai_connection_failed")
         return {
             **answer,
             "question": data.question,

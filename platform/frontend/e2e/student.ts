@@ -22,6 +22,8 @@ export const test = base.extend<{studentId:string}>({
     const token = randomBytes(32).toString('hex')
     const expires = Math.floor(Date.now() / 1000) + 3600
     try {
+      // The backend can still be finishing the previous test's writes.
+      db.exec('PRAGMA busy_timeout = 5000')
       db.prepare('INSERT INTO course_accounts(id,username,salt,verifier) VALUES(?,?,?,?)')
         .run(studentId, 'test_' + studentId.slice(0,20), randomBytes(16).toString('hex'), randomBytes(32).toString('hex'))
       db.prepare('INSERT INTO sessions VALUES(?,?)').run('course_account:' + studentId, new Date().toISOString())

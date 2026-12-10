@@ -1,6 +1,6 @@
 import { test, expect } from './student'
 
-test('the real guide API receives task context, saved content and current drafts', async ({ page }) => {
+test('the real guide API receives the task and draft and reports missing configuration without fabricating an answer', async ({ page }) => {
   await page.goto('/explore')
   await page.locator('#observation-fact').fill('真实接口测试：画面中可见倒木。')
   await page.getByRole('button', { name: '保存观察', exact: true }).click()
@@ -10,21 +10,22 @@ test('the real guide API receives task context, saved content and current drafts
   const response = page.waitForResponse(r => r.url().endsWith('/guide/ask'))
   await page.getByRole('button', { name: '看看我的学习进度', exact: true }).click()
   const result = await response
-  expect(result.status()).toBe(200)
+  expect(result.status()).toBe(503)
   const input = result.request().postDataJSON()
   expect(input.context.current.path).toBe('/explore')
   expect(input.context.records).toBeUndefined()
   expect(input.context.draft.saved).toBe(false)
   expect(input.context.draft.data.fact).toContain('画面中可见倒木')
   expect(input.context.draft.data.question).toBe('这是尚未保存的疑问。')
-  const reply = await result.json()
-  expect(reply.mode).toBe('learning_context')
-  await expect(page.locator('.guide-chat-message.guide')).toContainText('已保存观察 1 条')
-  await expect(page.locator('.guide-chat-message.guide')).toContainText('当前观察尚未保存')
+  expect(input.context.record_counts.observations).toBe(1)
+  await expect(page.locator('.guide-panel [role="alert"]')).toContainText('AI 尚未配置')
+  await expect(page.locator('.guide-answer-mode')).toHaveCount(0)
+  expect(await result.json()).not.toHaveProperty('answer')
   await page.keyboard.press('Escape')
   await page.locator('#observation-question').fill('')
   await page.goto('/feedback')
   await expect(page.locator('.guide-history-turn')).toHaveCount(1)
   await page.locator('.guide-history-turn > summary').click()
-  await expect(page.locator('.guide-history-body')).toContainText('已保存观察 1 条')
+  await expect(page.locator('.guide-history-body')).toContainText('AI 尚未配置')
+  await expect(page.locator('.guide-history-body .guide-markdown')).toHaveCount(0)
 })

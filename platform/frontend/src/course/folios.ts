@@ -10,7 +10,7 @@ export const folios = [
   { id:'story-departure', title:'入山邀请与研学地图', chapter:prologue, scene:opening },
   ...journeyChapters.flatMap(chapter => chapter.scenes.flatMap(scene => {
     const opening = { id:'scene-'+scene.code, title:scene.title, chapter, scene }
-    const experience = { id:'experience-'+scene.code, title:scene.code === '03' ? '720 云 · 阳坡实景' : scene.code === '05' ? '山间寒暖录' : scene.title, chapter, scene }
+    const experience = { id:'experience-'+scene.code, title:scene.code === '05' ? '山间寒暖录' : scene.title, chapter, scene }
     const activities = (scene.tasks || []).flatMap(task => {
       const title = studyModules.find(item => item.id === task)!.title
       return [

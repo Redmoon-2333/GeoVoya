@@ -99,16 +99,17 @@ test('observation to archived outcome persists with real feedback and exports', 
   expect(errors).toEqual([])
 })
 
-test('spatial teaching diagrams stay labelled and the guide stays explicitly scripted', async ({ page }) => {
+test('spatial teaching diagrams stay labelled and the guide reports a missing AI configuration', async ({ page }) => {
   await page.goto('/explore')
   await expect(page.locator('.photo-viewer img')).toBeVisible()
   await expect(page.locator('.guide-panel')).toHaveCount(0)
   await page.getByRole('button', { name: /打开小目导学/ }).click()
-  await expect(page.locator('.guide-panel')).toContainText('课程资料')
+  await expect(page.locator('.guide-service-bar')).toContainText('AI 未配置')
   const reply = page.waitForResponse(r => r.url().endsWith('/api/v1/guide/ask') && r.request().method() === 'POST')
   await page.getByRole('button', { name: '什么是植被垂直地带性？', exact: true }).click()
-  expect((await reply).status()).toBe(200)
-  await expect(page.locator('.guide-chat-message.guide')).toContainText('山地中')
+  expect((await reply).status()).toBe(503)
+  await expect(page.locator('.guide-panel [role="alert"]')).toContainText('AI 尚未配置')
+  await expect(page.locator('.guide-answer-mode')).toHaveCount(0)
   await page.getByRole('button', { name: '收起小目', exact: true }).click()
   await page.getByRole('tab', { name: '360° 全景', exact: true }).click()
   await expect(page.locator('.panorama-container')).toHaveAttribute('data-loaded', 'true')
@@ -196,12 +197,12 @@ test('a guide reply does not request focus after the page goes into the backgrou
   const pending = new Promise<void>(resolve => { release = resolve })
   await page.route('**/api/v1/guide/ask', async route => {
     await pending
-    await route.fulfill({ json: { answer: '后台回答已到达。', sources: ['课程资料'], mode: 'knowledge_pack' } })
+    await route.fulfill({ json: { answer: '后台回答已到达。', sources: ['课程资料'], mode: 'generative' } })
   })
   await page.goto('/explore')
   await page.getByRole('button', { name: '打开小目导学', exact: true }).click()
   await page.getByRole('button', { name: '什么是植被垂直地带性？', exact: true }).click()
-  await expect(page.locator('.guide-chat')).toContainText('正在查阅')
+  await expect(page.locator('.guide-chat')).toContainText('正在请小目回答…')
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
     Object.defineProperty(document, 'hasFocus', { configurable: true, value: () => false })

@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
               <div class="story-map-scenes">
                 <template v-for="scene in chapter.scenes" :key="scene.code">
                   <a v-if="scene.code === '03'" href="#activity-methods">望闻问切</a>
-                  <a :href="scene.code === '00' ? '#story-departure' : '#experience-'+scene.code">{{ scene.code }} {{ scene.code === '03' ? '720 云 · 阳坡实景' : scene.title }}</a>
+                  <a :href="scene.code === '00' ? '#story-departure' : '#experience-'+scene.code">{{ scene.code }} {{ scene.title }}</a>
                 </template>
               </div>
               <p v-for="task in chapterTasks(chapter).filter(item => item.id !== 'methods')" :key="task.id" class="story-map-task" :data-state="task.state"><a :href="'#activity-'+task.id">{{ task.title }} · {{ task.stateLabel }}</a></p>
