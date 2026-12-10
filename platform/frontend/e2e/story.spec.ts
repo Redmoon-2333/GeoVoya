@@ -1,4 +1,5 @@
 import { expect, test } from './student'
+import { randomUUID } from 'node:crypto'
 
 const sceneCodes = ['01', '02', '03', '04', '05', '05A', '06', '07', '08', '09', '10', '11']
 const taskScenes = [
@@ -246,6 +247,46 @@ test('chapter rail jumps between weather stops and sibling scenes', async ({ pag
   await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href','#experience-05A')
   await rail.locator('a[href="#experience-05"]').click()
   await expect(stops.getByRole('button',{name:'观测仪器'})).toHaveAttribute('aria-current','page')
+})
+
+test('a public weather volume is collected explicitly, reopens at its page and belongs only to the collecting student', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/?demo=1&weatherVolume=shelf#experience-05')
+  const frame = page.frameLocator('.weather-volume iframe')
+  await expect(frame.locator('#archive')).toBeVisible()
+  await expect(frame.locator('.archive-scroll')).toHaveCount(3)
+  await expect(frame.locator('.archive-volume:visible')).toHaveCount(0)
+  const pack = page.getByRole('dialog',{name:'研学背包'})
+  await page.getByRole('button',{name:'研学背包',exact:true}).click()
+  await pack.getByRole('button',{name:'藏卷袋',exact:true}).click()
+  await expect(pack).toContainText('已收入 0 / 3 卷')
+  await pack.getByRole('button',{name:'合上背包'}).click()
+  await frame.locator('[data-volume="1"]').click()
+  const figures = frame.locator('#volume1')
+  await expect(figures.getByRole('button', {name:'收入研学背包', exact:true})).toBeEnabled()
+  await expect(page).toHaveURL(/weatherVolume=figures#experience-05/)
+  await page.reload()
+  await figures.getByRole('button', {name:'收入研学背包', exact:true}).click()
+  await expect(figures.getByRole('button', {name:'已收入研学背包', exact:true})).toBeDisabled()
+  await page.getByRole('button',{name:'研学背包',exact:true}).click()
+  await pack.getByRole('button',{name:'藏卷袋',exact:true}).click()
+  await expect(pack).toContainText('已收入 1 / 3 卷')
+  await pack.getByRole('button',{name:'合上背包'}).click()
+  await page.goto('/?demo=1&weatherVolume=notes#experience-05')
+  await expect(frame.locator('#volume2').getByRole('button', {name:'收入研学背包',exact:true})).toBeEnabled()
+  await page.getByRole('button',{name:'研学背包',exact:true}).click()
+  await pack.getByRole('button',{name:'藏卷袋',exact:true}).click()
+  await pack.getByRole('link',{name:/山野图鉴/}).click()
+  await expect(figures.getByRole('button', {name:'已收入研学背包', exact:true})).toBeDisabled()
+  await page.request.post('/api/v1/auth/logout',{data:{}})
+  const account = await page.request.post('/api/v1/auth/register',{data:{username:'weather_'+randomUUID().slice(0,8),password:randomUUID()}})
+  expect(account.ok()).toBe(true)
+  await page.goto('/?demo=1&weatherVolume=figures#experience-05')
+  await page.reload()
+  await expect(figures.getByRole('button', {name:'收入研学背包',exact:true})).toBeEnabled()
+  await page.getByRole('button',{name:'研学背包',exact:true}).click()
+  await pack.getByRole('button',{name:'藏卷袋',exact:true}).click()
+  await expect(pack).toContainText('已收入 0 / 3 卷')
 })
 
 test('chapter crossings unroll the scroll and sections fade directly to their content', async ({ page }) => {

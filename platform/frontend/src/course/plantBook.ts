@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { recordKey } from '../account'
 import { methods } from './methods'
 
+export const backpackOpen = ref(false)
 export const plantBagOpen = ref(false)
 export const plantGiftOpen = ref(false)
 export const plantScrollClaimed = ref(false)
@@ -28,14 +29,34 @@ export async function checkPlantScroll() {
     const received = await new Promise<boolean>((resolve,reject) => {
       const tx = db.transaction('plants')
       const store = tx.objectStore('plants')
-      const receipt = store.getKey(account + ':received')
+      const receipt = store.get(account + ':received')
       // Students who wrote in the atlas before receipts existed already own their scroll.
       const entries = store.count(IDBKeyRange.bound([account],[account, []]))
-      tx.oncomplete = () => resolve(receipt.result !== undefined || entries.result > 0)
+      tx.oncomplete = () => resolve(receipt.result ?? (entries.result > 0))
       tx.onabort = () => reject(tx.error)
     })
     if (account === owner()) plantScrollClaimed.value = received
     return received
+  } finally { db.close() }
+}
+export async function resetPlantCollection(clearNotes: boolean) {
+  const account = owner()
+  const db = await openDatabase()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('plants', 'readwrite')
+      const store = tx.objectStore('plants')
+      if (clearNotes) {
+        store.delete(IDBKeyRange.bound([account], [account, []]))
+        store.delete(account + ':received')
+      } else {
+        // Explicitly unclaimed, even when notebooks from the previous run still exist.
+        store.put(false, account + ':received')
+      }
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error)
+    })
+    if (account === owner()) plantScrollClaimed.value = false
   } finally { db.close() }
 }
 export async function receivePlantScroll() {

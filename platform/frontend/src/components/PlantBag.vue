@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Download, Feather, Plus, X } from 'lucide-vue-next'
+import { ArrowLeft, Download, Feather, Plus, X } from 'lucide-vue-next'
 import { useStudyModules } from '../modules'
 import { methods } from '../course/methods'
-import { checkPlantScroll, downloadPlantBook, plantBagOpen, plantGiftOpen, plantLeaves, plantScrollClaimed, readObservations, saveObservation, type Observation } from '../course/plantBook'
+import { backpackOpen, checkPlantScroll, downloadPlantBook, plantBagOpen, plantGiftOpen, plantLeaves, plantScrollClaimed, readObservations, saveObservation, type Observation } from '../course/plantBook'
 import PlantReward from './PlantReward.vue'
 
 const dialog = ref<HTMLDialogElement>(), {methodCount} = useStudyModules()
@@ -13,7 +13,7 @@ const leaf = computed(()=>plantLeaves.find(l=>l.id===selected.value))
 const name = ref(''), text = ref(''), pictures = ref<File[]>([]), preview = ref<string[]>([])
 const pages = computed(()=>[...plantLeaves.map(l=>({id:l.id,name:l.name})), ...notes.value.filter(n=>!plantLeaves.some(l=>l.id===n.id))])
 const notice = ref(''), busy = ref(false), dirty = ref(false), loaded = ref(false)
-type Destination = {page:string} | 'close'
+type Destination = {page:string} | 'close' | 'back'
 const pending = ref<Destination>(), keepEditing = ref<HTMLButtonElement>()
 watch(pictures, files=>{
   preview.value.forEach(URL.revokeObjectURL)
@@ -55,14 +55,16 @@ async function save() {
   try {
     await saveObservation(note)
     notes.value=[...notes.value.filter(n=>n.id!==note.id),note]
-    dirty.value=false; notice.value='已存入本机此账号的行囊。'
+    dirty.value=false; notice.value='已存入本机此账号的背包。'
     return true
   } catch {notice.value='保存失败，请检查浏览器存储空间后重试。';return false}
   finally {busy.value=false}
 }
 function navigate(target:Destination) {
-  if(target==='close')plantBagOpen.value=false
-  else show(target.page)
+  if(typeof target!=='string'){show(target.page);return}
+  backpackOpen.value=target==='back'
+  plantBagOpen.value=false
+  if(target==='close')void nextTick(()=>document.getElementById('field-bag-trigger')?.focus({preventScroll:true}))
 }
 async function leavePage(target:Destination) {
   if(busy.value)return
@@ -105,17 +107,17 @@ function removePicture(index:number){pictures.value=pictures.value.filter((_,i)=
 function addPage(){void select(crypto.randomUUID())}
 </script>
 <template>
-  <dialog ref="dialog" class="plant-bag" aria-labelledby="plant-scroll-title" @cancel.prevent="pending ? pending=undefined : close()" @close="plantBagOpen=false">
+  <dialog ref="dialog" class="plant-bag" aria-labelledby="plant-scroll-title" @cancel.prevent="pending ? pending=undefined : leavePage(backpackOpen?'back':'close')" @close="plantBagOpen=false">
     <header class="bag-spine">
-      <div><small>研学行囊</small><h2 id="plant-scroll-title">天目山植物图鉴</h2></div>
-      <button type="button" aria-label="合上行囊" @click="close"><X :size="20"/></button>
+      <div><button class="back-to-pack" @click="leavePage('back')"><ArrowLeft :size="15"/>返回研学背包</button><h2 id="plant-scroll-title">天目山植物图鉴</h2></div>
+      <button type="button" aria-label="合上图鉴" @click="close"><X :size="20"/></button>
     </header>
     <div v-if="!plantScrollClaimed && !unlocked" class="sealed-note">完成「望闻问切」的 {{methods.default_route.length}} 道入门题后，即可领取植物图鉴。已完成 {{methodCount}} 道。</div>
     <div v-else-if="pending" class="sealed-note">
       <p>本页有未保存的图文。{{notice}}</p>
       <div class="unsaved-actions">
         <button ref="keepEditing" class="bag-save" @click="pending=undefined">继续编辑</button>
-        <button @click="discard">舍弃未保存修改并{{pending==='close'?'合上行囊':'切换页面'}}</button>
+        <button @click="discard">舍弃未保存修改并{{pending==='close'?'合上图鉴':pending==='back'?'返回背包':'切换页面'}}</button>
       </div>
     </div>
     <div v-else-if="loaded" class="plant-vol">
@@ -146,6 +148,7 @@ function addPage(){void select(crypto.randomUUID())}
 <style scoped>
 .plant-bag{position:fixed;inset:0;margin:auto;padding:0;width:min(880px,94vw);max-height:88svh;overflow-y:auto;overscroll-behavior:contain;border:1px solid #948158;border-block:6px solid #78593a;background:#f3ecd9;color:#273c30;font:16px/1.6 var(--kai,serif);box-shadow:0 18px 60px #07191080}
 .plant-bag::backdrop{background:#092219b8}
+.plant-bag .back-to-pack{padding:3px 0;min-height:32px;color:#e4d2a4;border:0}
 .unsaved-actions{display:flex;flex-wrap:wrap;gap:12px}
 .bag-spine,.plant-vol footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .bag-spine{position:sticky;top:0;z-index:2;padding:16px clamp(18px,4vw,34px);color:#f3e5c3;background:#1c392d}.bag-spine small{color:#d6c598}.bag-spine h2,.herb-copy h3{font:400 clamp(25px,3vw,36px)/1.2 var(--kai,serif);margin:3px 0}

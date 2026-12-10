@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
       <section v-show="chapter === folio.chapter" v-for="chapter in journeyChapters" :id="`story-${chapter.id}`" :key="chapter.id" class="story-chapter-group" :aria-label="chapter.label + ' · ' + chapter.name">
         <article v-show="scene === folio.scene" v-for="scene in chapter.scenes" :id="isPage('scene-'+scene.code) ? undefined : 'scene-'+scene.code" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
           <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
-              <MountainWeatherLesson v-if="scene.code === '05'" :turn="turnWeatherPage" :ref="el => { weatherLesson = el as InstanceType<typeof MountainWeatherLesson> }" />
+              <MountainWeatherLesson v-if="scene.code === '05'" :active="isPage('experience-05')" :turn="turnWeatherPage" :ref="el => { weatherLesson = el as InstanceType<typeof MountainWeatherLesson> }" />
               <GeographyTour v-if="isPage('experience-'+scene.code) && (scene.code === '03' || scene.code === '10')" :scene="scene.code" />
               <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
               <div v-if="scene.code !== '05' && scene.links?.length" class="story-scene-links">

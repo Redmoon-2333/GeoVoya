@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 
 const lessonPath = 'lessons/mountain-weather/'
 const lessonFiles = new Set(['index.html', 'teaching-data.js', 'day-profiles.js', 'archive-charts.js',
-  'station-comparison.js', 'station-comparison.css', 'typography.css'])
+  'station-comparison.js', 'station-comparison.css', 'typography.css', 'volume-collection.js'])
 const privateFilename = /^(?:clean_data|qc_summary|(?:thermal|moisture|hydrothermal)_[\w-]+)\.(?:csv|zip|xlsx?)$/i
 const rawMarkers = [
   /["']300["']\s*:\s*\[\s*\[\s*24\.6623/,

@@ -94,7 +94,7 @@ function exportProgress() { downloadText('望闻问切-学习记录.md', '# 望�
     <button class="herb-roll" :aria-label="plantScrollClaimed ? '展开植物图鉴' : '领取植物图鉴'" @click="plantBagOpen=true">
       <span class="herb-silk">植物图鉴<span>启</span></span>
     </button>
-    <div><small>天目山来礼 · {{plantScrollClaimed ? '已收入研学行囊' : '待领取'}}</small><h2>{{plantScrollClaimed ? '展开你的植物图鉴' : '领取你的植物图鉴'}}</h2><p>卷中收录六种植物的辨识图页。走进阳坡后，随时从顶部行囊添上自己的照片和观察。</p>
+    <div><small>天目山来礼 · {{plantScrollClaimed ? '已收入研学背包' : '待领取'}}</small><h2>{{plantScrollClaimed ? '展开你的植物图鉴' : '领取你的植物图鉴'}}</h2><p>卷中收录六种植物的辨识图页。走进阳坡后，随时从顶部背包添上自己的照片和观察。</p>
       <StudyLink :to="panorama" class="button secondary">进入 720 云阳坡全景<ArrowRight :size="16"/></StudyLink>
     </div>
   </section>

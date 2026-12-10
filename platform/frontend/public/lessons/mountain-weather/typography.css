@@ -26,3 +26,7 @@ header .brand {
 #thermalJourney .thermal-choices label b {
   font-size: 1.18em;
 }
+.volume-collection { display:flex; align-items:center; gap:1em; flex-wrap:wrap; margin:1rem 0 1.5rem }
+#archive .collect-weather-volume { padding:.6rem 1rem; border:1px solid #c9ad76; color:#f3db9f; background:#233c32; cursor:pointer }
+#archive .collect-weather-volume:disabled { cursor:default; color:#d1c9b4; border-color:#948974; background:transparent }
+.volume-collection [role=status] { font-size:.88rem; color:#e2d4ae }

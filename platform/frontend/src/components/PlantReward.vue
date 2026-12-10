@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Backpack, Sprout } from 'lucide-vue-next'
-import { plantGiftOpen, receivePlantScroll } from '../course/plantBook'
+import { backpackOpen, plantGiftOpen, receivePlantScroll } from '../course/plantBook'
 import { notify } from '../notice'
 
 const dialog = ref<HTMLDialogElement>(), scroll = ref<HTMLElement>(), receiveButton = ref<HTMLButtonElement>()
@@ -29,7 +29,7 @@ async function receive() {
   receiving.value = true
   try { await receivePlantScroll() }
   catch {
-    problem.value = '未能保存领取记录。可以重试，也可以稍后从行囊领取。'
+    problem.value = '未能保存领取记录。可以重试，也可以稍后从背包领取。'
     receiving.value = false
     return
   }
@@ -54,8 +54,8 @@ async function receive() {
   flight?.cancel()
   flight = undefined
   receiving.value = false
-  bag?.focus({preventScroll:true})
-  notify('植物图鉴已收入研学行囊。')
+  if(!backpackOpen.value)bag?.focus({preventScroll:true})
+  notify('植物图鉴已收入研学背包。')
 }
 </script>
 
@@ -70,7 +70,7 @@ async function receive() {
         <span>望闻问切 · 通关礼</span>
         <h2 id="reward-title">天目山植物图鉴</h2>
         <p id="reward-description">六种山林植物的辨识图页，留给你续写路上的发现。</p>
-        <button ref="receiveButton" class="receive" :disabled="receiving" @click="receive"><Backpack :size="18"/>收入研学行囊</button>
+        <button ref="receiveButton" class="receive" :disabled="receiving" @click="receive"><Backpack :size="18"/>收入研学背包</button>
         <button class="later" :disabled="receiving" @click="later">稍后领取</button>
       </div>
       <p v-if="problem" role="alert">{{problem}}</p>

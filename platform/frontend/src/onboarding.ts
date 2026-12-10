@@ -29,9 +29,9 @@ export const onboardingSteps: OnboardingStep[] = [
     body: '两侧箭头按学习顺序翻页，顶部卷目可跳转。到第二章时，先在「望闻问切」练习辨树，再进 720 云阳坡全景寻找柳杉。',
   },
   {
-    route: '/', target: '[aria-label^="研学行囊"]',
-    title: '在研学行囊里续写图鉴',
-    body: '完成「望闻问切」后，植物图鉴卷会收入右上角的行囊。随时打开它，添上自己的照片和观察笔记，也可以下载留存。',
+    route: '/', target: '#field-bag-trigger',
+    title: '打开你的研学背包',
+    body: '答完「望闻问切」后，点击领取植物图鉴。它就收在背包里，沿途可以翻开添照片、写笔记。',
   },
 ]
 

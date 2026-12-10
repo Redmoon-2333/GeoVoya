@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { weatherVolumes } from '../course/weatherVolumes'
 
-const props = defineProps<{ turn: (reveal: () => void) => void }>()
+const props = defineProps<{ active:boolean; turn: (reveal: () => void) => void }>()
+const route = useRoute(), router = useRouter()
 
 const sections = [
   ['intro', '展卷入山'], ['instrument', '观测仪器'], ['stations', '五候寻踪'],
@@ -21,8 +24,32 @@ function measure() {
   if (main) height.value = Math.ceil(main.getBoundingClientRect().height)
 }
 function show(stop: Stop) {
+  if (stop !== 'archive' && route.query.weatherVolume) updateVolumeLink()
   props.turn(() => display(stop, true))
 }
+function updateVolumeLink(volume?: string) {
+  if (route.hash !== '#experience-05' || route.query.weatherVolume === volume) return
+  void router.replace({path:route.path, query:{...route.query, weatherVolume:volume}, hash:route.hash})
+}
+function openLinkedVolume() {
+  const volume = route.query.weatherVolume
+  if (!props.active || route.hash !== '#experience-05' || typeof volume !== 'string') return
+  const index = weatherVolumes.findIndex(item => item.id === volume)
+  if (volume !== 'shelf' && index < 0) return
+  const doc = frame.value?.contentDocument
+  const shelf = doc?.querySelector<HTMLElement>('#archive .scroll-shelf')
+  if (!shelf) return
+  display('archive', false)
+  const button = index < 0 ? shelf.querySelector<HTMLButtonElement>('[aria-expanded="true"]') : shelf.querySelector<HTMLButtonElement>('[data-volume="'+index+'"]')
+  if (button && (index < 0 || button.getAttribute('aria-expanded') !== 'true')) button.click()
+  requestAnimationFrame(() => {
+    if (props.active && current.value === 'archive' && route.query.weatherVolume === volume) {
+      const destination = index < 0 ? panel.value : doc?.getElementById('volume'+index)
+      destination?.scrollIntoView({block:'start',behavior:'instant'})
+    }
+  })
+}
+watch([() => props.active, () => route.query.weatherVolume], openLinkedVolume, {flush:'post'})
 function display(stop: Stop, bringIntoView: boolean) {
   current.value = stop
   const doc = frame.value?.contentDocument
@@ -87,9 +114,14 @@ function ready() {
     window.scrollBy({ top: event.deltaY * unit, behavior: 'instant' })
   }, { passive: false })
   doc.addEventListener('click', event => {
-    const anchor = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]')
+    const target = event.target as HTMLElement
+    const anchor = target.closest<HTMLAnchorElement>('a[href^="#"]')
     const stop = sections.find(([id]) => '#' + id === anchor?.hash)
     if (stop) { event.preventDefault(); show(stop[0]) }
+    if (route.query.weatherVolume && target.closest('.archive-scroll, .close-volume')) {
+      const expanded = doc.querySelector<HTMLElement>('.archive-scroll[aria-expanded="true"]')
+      updateVolumeLink(expanded ? weatherVolumes[Number(expanded.dataset.volume)]?.id : 'shelf')
+    }
   })
   doc.querySelectorAll<HTMLAnchorElement>('a[href]:not([href^="#"]):not([download])').forEach(link => {
     link.target = '_blank'
@@ -97,6 +129,7 @@ function ready() {
   })
   syncViewport()
   display(current.value, false)
+  openLinkedVolume()
   observer?.disconnect()
   observer = new ResizeObserver(measure)
   observer.observe(main)
