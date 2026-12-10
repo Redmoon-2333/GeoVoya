@@ -30,3 +30,25 @@ header .brand {
 #archive .collect-weather-volume { padding:.6rem 1rem; border:1px solid #c9ad76; color:#f3db9f; background:#233c32; cursor:pointer }
 #archive .collect-weather-volume:disabled { cursor:default; color:#d1c9b4; border-color:#948974; background:transparent }
 .volume-collection [role=status] { font-size:.88rem; color:#e2d4ae }
+
+/* In the bag, the selected open scroll is part of the paper lining. */
+html.pocket-reader,.pocket-reader body { margin:0; padding:0; min-height:0; overflow:hidden; overscroll-behavior:auto; background:transparent }
+.pocket-reader body::before,.pocket-reader body>:not(main),.pocket-reader main>:not(#archive),
+.pocket-reader #archive>:not(.scroll-reading),.pocket-reader .volume-heading,.pocket-reader #archive .close-volume { display:none!important }
+.pocket-reader #archive,.pocket-reader #archive .scroll-reading,.pocket-reader #archive .archive-volume { min-height:0; width:100%; max-width:none; margin:0; padding:0; border:0; box-shadow:none; background:none; overflow:visible; animation:none; color:#283d31 }
+.pocket-reader #archive .archive-volume { display:flow-root }
+.pocket-reader #archive .archive-volume>p { max-width:56em; margin:0 auto 1rem 0; color:inherit; font-size:1rem; line-height:1.8 }
+.pocket-reader #archive .atlas-heading { padding:0; margin:0; border:0 }
+.pocket-reader #archive .atlas-heading :is(span,h3) { display:none }
+.pocket-reader #archive .atlas-heading small,.pocket-reader #archive .controls label { color:#354b3c }
+.pocket-reader #archive .atlas-lab .controls { gap:.65rem 1rem; align-items:flex-end; justify-content:flex-start }
+.pocket-reader #archive .atlas-lab select,.pocket-reader #archive .atlas-lab input[type=date] { max-width:100%; min-height:36px; padding:4px 7px; background:#fff9e9; border:1px solid #9b8e6e; color:#243d2e; color-scheme:light }
+.pocket-reader #labChart:not(:empty) { background:#243c30; color:#f5ead0; padding:8px; border-radius:3px }
+.pocket-reader #archive #labMessage { margin:12px 0 3px; font-size:.9rem }
+.pocket-reader #archive .figures { display:grid;grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.pocket-reader #archive .figures button { background:#fdf9ef; color:#354b3c; border:1px solid #beaf8c; cursor:zoom-in; display:block; padding:4px; text-align:left }
+.pocket-reader #archive .figures button:focus-visible { outline:2px solid #72592b; outline-offset:-2px }
+.pocket-reader #archive .figures button[aria-expanded=true] { grid-column:1/-1; cursor:zoom-out }
+.pocket-reader #archive .figures img { display:block; width:100%; max-height:140px; object-fit:contain }
+.pocket-reader #archive .figures button[aria-expanded=true] img { max-height:none }
+.pocket-reader #archive .figures span { display:block; padding:2px 4px; font-size:.88rem }

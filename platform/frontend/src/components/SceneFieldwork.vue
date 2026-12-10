@@ -4,7 +4,7 @@ import BeltSlope from './BeltSlope.vue'
 import FieldInstrument from './FieldInstrument.vue'
 import { topicDrafts } from '../curriculum'
 import FieldJournal from './FieldJournal.vue'
-import { type StoryScene } from '../course/chapters'
+import { localProducts, type StoryScene } from '../course/chapters'
 import fieldbook from '../../../backend/app/fieldbook.json'
 
 const props = defineProps<{ scene: StoryScene; notes: Record<string, string> }>()
@@ -12,7 +12,7 @@ const emit = defineEmits<{ record: [code: string, text: string] }>()
 const observation=ref('')
 const cards: Record<string, [string, string][]> = {
   '01': [['浙江省','西天目山位于浙江西北部。'],['杭州临安','在临安辨认东西天目的位置关系。'],['仙人顶','对照仙人顶照片，沿山脊线辨认两侧沟谷。']],
-  '02': [['天目青顶','茶树的嫩芽、嫩叶用于制茶。'],['石笋干','采收竹的幼嫩竹笋，加工成笋干。'],['山核桃','食用部分主要是种仁。'],['白果','银杏的种子，外层肉质部分去除后可见硬壳。'],['药枣','山茱萸的成熟果肉可作药材。'],['猕猴桃','采收猕猴桃藤本植物的果实。']],
+  '02': localProducts.map(item => [item.name, item.description]),
   '03': [['看树干','沿石阶观察两侧树干，再用下方识别练习比对树形和叶片。'],['读栽杉故事','相传古道旁部分柳杉由寺中僧人栽植。栽树和持续护林都可能改变今天的林相。']],
   '04': [['山下 · 禅源寺','从寺院沿古道上山，留意石阶与山势的关系。'],['山上 · 开山老殿','对照古道与老殿的位置，思考人们怎样沿山路往来。匾额与游记原文待核。']],
   '06': [['低洼积水地','排水困难，根部长时间积水，不适宜。'],['湿润缓坡','土层疏松、排水良好，有一定光照，是三个教学示例中较合适的坡地。'],['干燥迎风坡','风大、土层薄，保水条件较差。']],

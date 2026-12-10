@@ -199,14 +199,14 @@ export const storyChapters: StoryChapter[] = [
   },
 ]
 
-/** 02 场景的六样物产；只列设计稿给出的名称与跨章去向。 */
-export const localProducts: { name: string; group: '老三宝' | '新三宝'; scene?: string }[] = [
-  { name: '天目青顶', group: '老三宝', scene: '06' },
-  { name: '石笋干', group: '老三宝' },
-  { name: '山核桃', group: '老三宝' },
-  { name: '白果', group: '新三宝', scene: '10' },
-  { name: '药枣', group: '新三宝' },
-  { name: '猕猴桃', group: '新三宝' },
+/** 竹匾和背包按此顺序读取已收藏的物产编号。 */
+export const localProducts: { name: string; group: '老三宝' | '新三宝'; description: string; scene?: string }[] = [
+  { name: '天目青顶', group: '老三宝', description: '茶树的嫩芽、嫩叶用于制茶。', scene: '06' },
+  { name: '石笋干', group: '老三宝', description: '采收竹的幼嫩竹笋，加工成笋干。' },
+  { name: '山核桃', group: '老三宝', description: '食用部分主要是种仁。' },
+  { name: '白果', group: '新三宝', description: '银杏的种子，外层肉质部分去除后可见硬壳。', scene: '10' },
+  { name: '药枣', group: '新三宝', description: '山茱萸的成熟果肉可作药材。' },
+  { name: '猕猴桃', group: '新三宝', description: '采收猕猴桃藤本植物的果实。' },
 ]
 
 export const storyScenes = storyChapters.flatMap(chapter => chapter.scenes.map(scene => ({ ...scene, chapter })))

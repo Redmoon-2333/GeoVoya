@@ -10,9 +10,9 @@ import {
 import { useFieldworkStore } from './stores/fieldwork'
 import { notice } from './notice'
 import CourseAccount from './components/CourseAccount.vue'
-import PlantBag from './components/PlantBag.vue'
+import PlantReward from './components/PlantReward.vue'
 import FieldBackpack from './components/FieldBackpack.vue'
-import { backpackOpen } from './course/plantBook'
+import { backpackOpen, checkPlantScroll } from './course/plantBook'
 import { accountDialog, courseUser } from './account'
 import { UserRound } from 'lucide-vue-next'
 import GuidePanel from './components/GuidePanel.vue'
@@ -48,7 +48,11 @@ watch(() => route.fullPath, async () => {
   rememberStudyLocation(route.fullPath)
   if (sidebarOpen.value) sidebarOpen.value = false
 }, { immediate: true })
-onMounted(() => { store.initialize(); document.addEventListener('keydown', trapNavigation) })
+onMounted(() => {
+  store.initialize()
+  void checkPlantScroll().catch(()=>{})
+  document.addEventListener('keydown', trapNavigation)
+})
 onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
 </script>
 
@@ -115,7 +119,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
   <OnboardingTour />
   <CourseAccount />
   <FieldBackpack />
-  <PlantBag />
+  <PlantReward />
   <Transition name="toast">
     <div v-if="notice" class="toast-notice" :class="{ error: notice.error }" role="status" aria-live="polite">
       <X v-if="notice.error" :size="18" /><CheckCircle2 v-else :size="18" /><span>{{ notice.text }}</span>

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Check, Download, Maximize2, X } from '
 import { methodProgress as progress, useStudyModules } from '../modules'
 import { downloadText } from '../curriculum'
 import { methods, matchesAnswer, assetLabel, safeSource, type MethodAsset } from '../course/methods'
-import { plantBagOpen, plantGiftOpen, plantScrollClaimed } from '../course/plantBook'
+import { backpackOpen, checkPlantScroll, plantBagOpen, plantGiftOpen, plantScrollClaimed } from '../course/plantBook'
 import CourseImage from '../components/CourseImage.vue'
 import TaskBrief from '../components/TaskBrief.vue'
 import { answerHistory, reactToStudy, recordAnswer, useGuideDraft } from '../companion'
@@ -29,6 +29,16 @@ const answer = ref<string[]>([]), pairings = ref<Record<string, string>>({}), fe
 const attempts = computed(() => progress.value.attempt_count[selectedId.value] || 0)
 const { methodCount: completed } = useStudyModules()
 const unlocked = computed(() => completed.value === methods.default_route.length)
+async function openPlantAtlas() {
+  try {
+    if (!await checkPlantScroll()) {
+      plantGiftOpen.value = true
+      return
+    }
+  } catch { /* The reader displays a retry message if storage is unavailable. */ }
+  backpackOpen.value = true
+  plantBagOpen.value = true
+}
 const panorama = computed(() => ({path:'/',query:route.query.demo ? {demo:route.query.demo} : {}, hash:'#experience-03'}))
 const index = computed(() => routeQuestions.value.indexOf(selectedId.value))
 const zoom = ref<HTMLDialogElement>(), enlarged = ref<MethodAsset>()
@@ -91,7 +101,7 @@ function exportProgress() { downloadText('望闻问切-学习记录.md', '# 望�
     </div></div>
   </section></div>
   <section v-if="unlocked" class="learning-entry plant-gift">
-    <button class="herb-roll" :aria-label="plantScrollClaimed ? '展开植物图鉴' : '领取植物图鉴'" @click="plantBagOpen=true">
+    <button class="herb-roll" :aria-label="plantScrollClaimed ? '展开植物图鉴' : '领取植物图鉴'" @click="openPlantAtlas">
       <span class="herb-silk">植物图鉴<span>启</span></span>
     </button>
     <div><small>天目山来礼 · {{plantScrollClaimed ? '已收入研学背包' : '待领取'}}</small><h2>{{plantScrollClaimed ? '展开你的植物图鉴' : '领取你的植物图鉴'}}</h2><p>卷中收录六种植物的辨识图页。走进阳坡后，随时从顶部背包添上自己的照片和观察。</p>
