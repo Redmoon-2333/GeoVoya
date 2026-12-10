@@ -1,0 +1,212 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+// The local -Z axis is the hiker's forward direction. All dimensions are metres.
+export function createValleyAvatar() {
+  const root = new T.Group()
+  root.name = '山野调查员'
+  const geometry = new Set<T.BufferGeometry>()
+  const fabric = (color: string, roughness = .88, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
+  const colors = {
+    ochre: fabric('#d49b48'), cuff: fabric('#965d30'), yoke: fabric('#315251'), teal: fabric('#456b63'),
+    seam: fabric('#e4b570'), slate: fabric('#34454a'), knee: fabric('#455a5b'), sole: fabric('#262c2b'),
+    leather: fabric('#6e4632'), lace: fabric('#caa779'), skin: fabric('#c89171'), hair: fabric('#39322d'),
+    vermilion: fabric('#b04b36'), canvas: fabric('#a38d63'), ivory: fabric('#e8dec4'), gold: fabric('#ab8956', .45, .3),
+  }
+  const ball = new T.SphereGeometry(1, 14, 10)
+  const unitBox = new T.BoxGeometry(1, 1, 1)
+  function part(parent: T.Group, shape: T.BufferGeometry, material: T.Material, x: number, y: number, z: number) {
+    geometry.add(shape)
+    const mesh = new T.Mesh(shape, material)
+    mesh.position.set(x, y, z)
+    mesh.castShadow = true
+    parent.add(mesh)
+    return mesh
+  }
+  function joint(parent: T.Group, x: number, y: number, z: number) {
+    const group = new T.Group()
+    group.position.set(x, y, z)
+    parent.add(group)
+    return group
+  }
+  function oval(parent: T.Group, m: T.Material, x: number, y: number, z: number, width: number, height: number, depth: number) {
+    const mesh = part(parent, ball, m, x, y, z)
+    mesh.scale.set(width, height, depth)
+    return mesh
+  }
+  function box(parent: T.Group, m: T.Material, x: number, y: number, z: number, width: number, height: number, depth: number) {
+    const mesh = part(parent, unitBox, m, x, y, z)
+    mesh.scale.set(width, height, depth)
+    return mesh
+  }
+  // Stacked elliptical sections give the shell, boots and bag their individual silhouettes.
+  function tailored(parent: T.Group, m: T.Material, x: number, y: number, z: number,
+      radii: [number, number][], width: number, depth: number) {
+    const profile = radii.map(([r, h]) => new T.Vector2(r, h))
+    const shape = new T.LatheGeometry(profile, 16)
+    const mesh = part(parent, shape, m, x, y, z)
+    mesh.scale.set(width, 1, depth)
+    return mesh
+  }
+  const body = joint(root, 0, 0, 0)
+  tailored(body, colors.slate, 0, .78, .012, [[.02, 0], [.87, .008], [1, .074], [.95, .16], [.02, .17]], .164, .117)
+  const coat = joint(body, 0, .85, 0)
+  tailored(coat, colors.ochre, 0, 0, 0, [[.02, 0], [1.02, .012], [1.04, .04], [.91, .16], [.98, .34], [1, .45], [.72, .5], [.36, .51]], .201, .135)
+  tailored(coat, colors.yoke, 0, .39, -.002, [[1, .007], [1.03, .055], [.84, .098], [.44, .123]], .201, .137)
+  tailored(coat, colors.cuff, 0, .012, 0, [[1, 0], [1, .014]], .209, .142)
+  box(coat, colors.cuff, 0, .261, -.131, .012, .438, .013)
+  box(coat, colors.gold, .005, .397, -.151, .019, .029, .009)
+  for (const side of [-1, 1]) {
+    box(coat, colors.cuff, side * .119, .13, -.11, .012, .117, .014).rotation.z = -side * .36
+    box(coat, colors.seam, side * .123, .13, -.117, .004, .115, .007).rotation.z = -side * .36
+  }
+  // Scarf and asymmetric tail remain legible above the pack when seen from behind.
+  oval(coat, colors.vermilion, 0, .501, -.003, .112, .067, .113)
+  const scarf = joint(coat, .099, .497, .05)
+  const fold = box(scarf, colors.vermilion, .028, -.085, .036, .065, .185, .019)
+  fold.rotation.z = .36
+  const head = joint(coat, 0, .521, -.005)
+  tailored(head, colors.skin, 0, 0, -.009, [[.47, 0], [.79, .047], [.97, .104], [1, .169], [.86, .236], [.32, .256]], .111, .100)
+  oval(head, colors.skin, 0, .109, -.108, .021, .021, .026)
+  for (const side of [-1, 1]) {
+    oval(head, colors.skin, side * .106, .113, .002, .021, .032, .022)
+    oval(head, colors.hair, side * .046, .135, -.100, .010, .008, .005)
+    box(head, colors.hair, side * .044, .151, -.100, .030, .004, .006).rotation.z = side * .11
+  }
+  oval(head, colors.hair, 0, .136, .043, .112, .110, .084)
+  tailored(head, colors.teal, 0, .174, 0, [[.97, 0], [1.02, .025], [.98, .062], [.78, .104], [.42, .133], [0, .141]], .127, .13)
+  tailored(head, colors.yoke, 0, .177, 0, [[1, 0], [1, .024]], .13, .133)
+  oval(head, colors.yoke, 0, .176, .012, .135, .009, .146)
+  oval(head, colors.yoke, 0, .185, -.1, .136, .014, .099).rotation.x = -.12
+  box(head, colors.ivory, 0, .216, -.127, .036, .022, .005)
+
+  const pack = joint(coat, 0, .026, .163)
+  // The folded hood sits on the shoulders and hangs over the pack flap.
+  oval(coat, colors.ochre, 0, .418, .105, .127, .062, .067)
+  oval(coat, colors.cuff, 0, .415, .153, .076, .015, .020)
+  tailored(pack, colors.yoke, 0, -.015, .026, [[.04, 0], [.84, .013], [1, .055], [1, .261], [.91, .33], [.67, .363], [.03, .37]], .153, .111)
+  tailored(pack, colors.teal, 0, .219, .044, [[.94, 0], [1.02, .041], [.96, .091], [.72, .132], [.02, .145]], .154, .103)
+  oval(pack, colors.canvas, 0, .080, .111, .112, .076, .046)
+  for (const side of [-1, 1]) {
+    const strap = box(pack, colors.leather, side * .083, .194, .138, .026, .177, .012)
+    strap.rotation.z = side * .055
+    box(pack, colors.gold, side * .083, .159, .148, .038, .027, .013)
+    box(coat, colors.leather, side * .133, .353, -.101, .034, .254, .023).rotation.z = -side * .17
+    const webbing = box(coat, colors.leather, side * .130, .402, .094, .036, .161, .019)
+    webbing.rotation.set(-.34, side * .22, -side * .18)
+    oval(coat, colors.leather, side * .127, .461, 0, .024, .023, .105)
+  }
+  const bottle = tailored(pack, colors.ivory, .147, .035, .039, [[.65, 0], [1, .008], [1, .106], [.88, .124], [.55, .132]], .031, .031)
+  bottle.rotation.z = -.055
+  part(pack, new T.CylinderGeometry(.020, .020, .018, 10), colors.gold, .153, .174, .039)
+  box(pack, colors.leather, .153, .099, .060, .050, .019, .018)
+  // Rolled survey map, lashed horizontally across the base of the pack.
+  const mapRoll = new T.CylinderGeometry(.036, .036, .275, 12)
+  part(pack, mapRoll, colors.ivory, 0, -.001, .089).rotation.z = Math.PI / 2
+  const mapTie = new T.CylinderGeometry(.037, .037, .017, 12)
+  for (const side of [-1, 1]) part(pack, mapTie, colors.leather, side * .082, -.001, .089).rotation.z = Math.PI / 2
+  box(pack, colors.ivory, 0, .27, .153, .054, .044, .007)
+  box(pack, colors.vermilion, 0, .273, .158, .027, .009, .004).rotation.z = -.68
+
+  const thighLength = .376, shinLength = .361, hipHeight = .826
+  function leg(side: number) {
+    const hip = joint(body, side * .090, hipHeight, 0)
+    tailored(hip, colors.slate, 0, -thighLength, 0, [[.85, 0], [1, .10], [1.12, .26], [.98, .366], [.70, .395]], .084, .093)
+    const knee = joint(hip, 0, -thighLength, 0)
+    oval(knee, colors.knee, 0, -.016, -.019, .071, .094, .071)
+    tailored(knee, colors.slate, 0, -shinLength, 0, [[.74, 0], [.78, .043], [1.02, .192], [1.03, .278], [.87, .36]], .072, .077)
+    const ankle = joint(knee, 0, -shinLength, 0)
+    tailored(ankle, colors.leather, 0, -.071, -.026, [[.85, 0], [1, .025], [.98, .061], [.72, .092], [.64, .142], [.4, .146]], .084, .149)
+    oval(ankle, colors.sole, 0, -.075, -.035, .089, .025, .157)
+    box(ankle, colors.sole, 0, -.065, .030, .132, .034, .095)
+    box(ankle, colors.cuff, 0, -.013, .075, .026, .067, .010)
+    oval(ankle, colors.knee, 0, .054, .002, .060, .015, .089)
+    for (let i = 0; i < 3; i++) box(ankle, colors.lace, 0, .017 + i * .012, -.113 + i * .017, .066, .005, .014)
+    return { hip, knee, ankle }
+  }
+  function arm(side: number) {
+    const shoulder = joint(coat, side * .196, .426, -.003)
+    shoulder.rotation.z = side * .095
+    oval(shoulder, colors.yoke, 0, -.029, 0, .083, .096, .089)
+    tailored(shoulder, colors.ochre, 0, -.246, 0, [[.77, 0], [.85, .04], [1, .16], [.89, .219]], .073, .075)
+    const elbow = joint(shoulder, 0, -.234, 0)
+    oval(elbow, colors.ochre, 0, -.014, .008, .057, .062, .059)
+    tailored(elbow, colors.ochre, 0, -.220, 0, [[.74, 0], [.86, .038], [.98, .151], [.84, .220]], .062, .065)
+    tailored(elbow, colors.cuff, 0, -.223, 0, [[1, 0], [1.02, .026]], .05, .053)
+    oval(elbow, colors.skin, 0, -.244, -.01, .040, .064, .038)
+    oval(elbow, colors.skin, -side * .024, -.243, -.035, .017, .031, .016)
+    return { shoulder, elbow }
+  }
+  const legs = [leg(-1), leg(1)], arms = [arm(-1), arm(1)]
+
+  // Batch rigid details by material inside each joint. Limbs remain independently articulated.
+  root.traverse(node => {
+    if (!(node instanceof T.Group)) return
+    const batches = new Map<T.Material, T.Mesh[]>()
+    for (const child of node.children) {
+      if (!(child instanceof T.Mesh) || Array.isArray(child.material)) continue
+      const same = batches.get(child.material) ?? []
+      same.push(child)
+      batches.set(child.material, same)
+    }
+    for (const [material, pieces] of batches) {
+      if (pieces.length < 2) continue
+      const transformed = pieces.map(piece => {
+        piece.updateMatrix()
+        return piece.geometry.clone().applyMatrix4(piece.matrix)
+      })
+      const merged = mergeGeometries(transformed)
+      for (const g of transformed) g.dispose()
+      if (!merged) continue
+      for (const piece of pieces) node.remove(piece)
+      part(node, merged, material, 0, 0, 0)
+    }
+  })
+
+  let phase = 0, time = 0, stride = 0
+  function update(dt: number, speed: number, footGround?: (side: number, forward: number) => number) {
+    time += dt
+    const running = T.MathUtils.smoothstep(speed, 2.7, 5.1)
+    stride = T.MathUtils.damp(stride, Math.min(speed / 1.5, 1), 12, dt)
+    if (speed > .02) phase = (phase + dt * speed / (1.54 + .63 * running)) % 1
+    const pulse = Math.cos(phase * 4 * Math.PI)
+    const bob = stride * (-.046 + .018 * pulse + running * .016 * pulse)
+    body.position.y = bob
+    coat.rotation.x = -.035 - stride * (.035 + .13 * running)
+    coat.rotation.y = Math.sin(phase * 2 * Math.PI) * stride * .075
+    head.rotation.x = -coat.rotation.x * .74
+    head.rotation.y = -coat.rotation.y * .42
+    pack.rotation.x = .07 + stride * .026 * pulse
+    scarf.rotation.x = .16 + stride * (.16 + .09 * pulse)
+    coat.position.y = .85 + Math.sin(time * 1.8) * .003
+    for (let i = 0; i < 2; i++) {
+      const cycle = (phase + i * .5) % 1
+      const onGround = cycle < .55
+      const t = onGround ? cycle / .55 : (cycle - .55) / .45
+      const reach = (.29 + .085 * running) * stride
+      const forward = onGround ? reach * (1 - 2 * t) : reach * (2 * T.MathUtils.smootherstep(t, 0, 1) - 1)
+      const lift = onGround ? 0 : Math.sin(t * Math.PI) * (.084 + .113 * running) * stride
+      const groundOffset = footGround ? T.MathUtils.clamp(footGround(i ? .09 : -.09, forward), -.12, .18) : 0
+      const down = hipHeight + bob - .102 - lift - groundOffset
+      const length = T.MathUtils.clamp(Math.hypot(forward, down), .2, thighLength + shinLength - .001)
+      const hipAngle = Math.atan2(forward, down) + Math.acos(T.MathUtils.clamp((thighLength ** 2 + length ** 2 - shinLength ** 2) / (2 * thighLength * length), -1, 1))
+      const kneeAngle = Math.acos(T.MathUtils.clamp((thighLength ** 2 + shinLength ** 2 - length ** 2) / (2 * thighLength * shinLength), -1, 1)) - Math.PI
+      const { hip, knee, ankle } = legs[i]!
+      hip.rotation.x = hipAngle
+      knee.rotation.x = kneeAngle
+      ankle.rotation.x = -(hipAngle + kneeAngle) - (onGround ? 0 : .23 * Math.sin(2 * Math.PI * t) * stride)
+      const { shoulder, elbow } = arms[i]!
+      shoulder.rotation.x = -.034 - Math.cos(2 * Math.PI * cycle) * stride * (.32 + .30 * running)
+      elbow.rotation.x = .18 + stride * (.29 + .53 * running)
+    }
+  }
+  update(0, 0)
+  return {
+    root, update,
+    dispose() {
+      root.removeFromParent()
+      for (const g of geometry) g.dispose()
+      for (const m of Object.values(colors)) m.dispose()
+    },
+  }
+}

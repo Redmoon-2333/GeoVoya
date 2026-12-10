@@ -184,6 +184,7 @@ onBeforeUnmount(()=>{alive=false;window.clearTimeout(timer);loseScene();expediti
       <h1>消失的树荫<span>天目</span></h1>
       <p>“你能回到老照片里的位置，<br/>替我看看那棵树吗？”</p>
       <button class="trail-primary" @click="start">{{firstOpen===trail.length?'查看已寄回信':firstOpen?'接着上回走':'进入山谷'}}<ArrowRight/></button>
+      <RouterLink class="trail-walk-link" :to="{path:'/',query:{...base(),walk:'1'}}">自由行走样章 · 溪桥旧影</RouterLink>
     </section>
     <template v-else-if="ending">
       <section class="trail-ending"><div class="trail-eyebrow"><Feather/> 山口 · 回程</div><h1>回信已寄出</h1>

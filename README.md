@@ -12,6 +12,12 @@
 
 默认入口为 `/?demo=1`，`/?demo=1#/?mode=reader` 可选择实景图文调查，`/?demo=1#/?view=course` 打开课程总览。三维地形与相机在 `platform/frontend/src/course/atlasWorld.ts`，实际拾取和拖放在 `trailPlayfield.ts`，剧情与标本动作分别在 `trailChapters.ts` 和 `trailSpecimens.ts`。地形为教学示意，旧照与实拍的来源在游戏行囊中可查。独立演示入口的更新方法见 [站点发布说明](platform/hosting/README.md)。
 
+### 自由探索样章《溪桥旧影》
+
+在原山行封面选择“自由行走样章”，或打开本地 `/?demo=1&walk=1`。学生从山口信匣出发，可以走木桥，也可以去茶棚问路、踏汀步过溪。绕到老树背面能追踪绿枝的归属。回到石栏外，以老树分叉与右端栏柱为参照复拍，最后将亲手拍下的照片投进信匣。地形和取景点为教学重建。十三站课程另有独立入口和存档。
+
+用 WASD 移动，按住 Shift 快走，拖动鼠标环顾。E 调查或收起对话，F 举起或收起相机，空格拍照，M 看地图。当前位置、线索和底片保存在当前浏览器。右上角可选“机房省电”画质，以 1280×720 和约 30 帧为渲染上限。[线上样章](https://geovoya-field-trial.bouncymole37.chatgpt.site/woodland/#/?demo=1&walk=1)
+
 ## 当前能力
 
 | 页面 | 已实现 |

@@ -51,6 +51,7 @@ body:has(.trail-game) .guide-panel{z-index:90}
 .trail-film-pair,.trail-film-proof{display:flex;gap:17px;align-items:flex-start;flex-wrap:wrap}
 .trail-film-proof{margin:12px 0}.trail-film-proof figure{margin:0;flex:1}.trail-film-proof img{width:100%;height:92px;object-fit:contain;background:#273d32}.trail-film-proof figcaption{font-size:12px;color:#606957}
 .trail-replay{display:inline-flex;align-items:center;gap:7px;margin-left:16px;color:var(--paper);border:0;border-bottom:1px solid #eadcc582;background:transparent;padding:5px 0}
+.trail-walk-link{display:table;margin-top:15px;padding:3px 0;color:#f6e7c7;text-decoration:none;border-bottom:1px solid #f0dfa979;font:15px/1.5 var(--serif)}.trail-walk-link:hover{color:#ffe29f}
 .trail-log{border:1px solid #b6ad94;padding:0;background:#f1ead7;color:#2c4031;width:min(560px,80vw);max-height:80vh;box-shadow:0 16px 80px #001c14a6}
 .trail-log::backdrop{background:#071d18a6}.trail-log>section{padding:25px 30px}.trail-log header{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}
 .trail-log h2{font:32px/1.3 var(--serif);margin:5px 0 0}.trail-log .trail-eyebrow{color:#786338}
