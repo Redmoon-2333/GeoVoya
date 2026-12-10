@@ -9,6 +9,7 @@ export type ForestMode='draw'|'count'|'inspect'|'area'
 export interface ForestState {
   mode:ForestMode; corners:SurveyPoint[]; closed:boolean; counted:number[]; active:number|null
   side:number; layer:'tree'|'shrub'|'herb'; canopyPoint?:number|null
+  editingCorner?:number|null; cursor?:SurveyPoint|null
 }
 
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
@@ -152,6 +153,7 @@ export function createQuadratScene(canvas:HTMLCanvasElement,onGround:(p:SurveyPo
   function aim(viewMode:ForestView){
     view=viewMode;controls.enabled=view!=='walk'&&canopy===null
     const plan=view==='plan',centre=onSoil(studyCentre,plan?0:1.55)
+    controls.enableRotate = !plan
     if(view==='walk'){cam.position.copy(onSoil({x:11,z:22.8},1.72));walkYaw=-Math.PI+.045;walkPitch=.065;look()}
     else {
       const aspect=Math.min(1.5,Math.max(.37,cam.aspect)),distance=plan?Math.max(36,33/aspect):Math.max(44,41/aspect)
@@ -164,8 +166,9 @@ export function createQuadratScene(canvas:HTMLCanvasElement,onGround:(p:SurveyPo
   }
   function move(dx:number,dz:number){
     if(view!=='walk'||canopy!==null)return
-    cam.position.x=clamp(cam.position.x+Math.cos(walkYaw)*dx+Math.sin(walkYaw)*dz,-5,25)
-    cam.position.z=clamp(cam.position.z-Math.sin(walkYaw)*dx+Math.cos(walkYaw)*dz,-4,25)
+    // Camera right is forward × world up, with forward = (sin(yaw), 0, cos(yaw)).
+    cam.position.x=clamp(cam.position.x-Math.cos(walkYaw)*dx+Math.sin(walkYaw)*dz,-5,25)
+    cam.position.z=clamp(cam.position.z+Math.sin(walkYaw)*dx+Math.cos(walkYaw)*dz,-4,25)
     cam.position.y=soilHeight(cam.position.x,cam.position.z)+1.72;look();draw()
   }
   function cord(a:SurveyPoint,b:SurveyPoint,color:string,width:number,offset:number,overlayOpacity?:number){
@@ -226,8 +229,13 @@ export function createQuadratScene(canvas:HTMLCanvasElement,onGround:(p:SurveyPo
         }
       }
     }
+    if (state.cursor && state.mode==='draw' && view==='plan') {
+      const {x,z}=state.cursor
+      cord({x:x-.45,z},{x:x+.45,z},'#ffffff',.065,.16,1)
+      cord({x,z:z-.45},{x,z:z+.45},'#ffffff',.065,.16,1)
+    }
     state.corners.forEach((p,i)=>{
-      pin(p,String.fromCharCode(65+i))
+      pin(p,(state.editingCorner===i?'◎ ':'')+String.fromCharCode(65+i))
       const next=state.corners[i+1]||(state.closed?state.corners[0]:null)
       if(next)cord(p,next,'#ffbd39',.075,.78,view==='walk'?undefined:.96)
     })

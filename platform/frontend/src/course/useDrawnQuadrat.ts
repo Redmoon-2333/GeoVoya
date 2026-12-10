@@ -17,6 +17,12 @@ export function useDrawnQuadrat() {
   const plot = localState<DrawnPlot>('quadrat-drawn-v1', empty())
   const feedback = ref('')
   const lastTree = ref<number | null>(null)
+  const editingCorner = ref<number | null>(null)
+  function selectCorner(i: number) {
+    if (plot.value.closed || !plot.value.corners[i]) return
+    editingCorner.value = editingCorner.value === i ? null : i
+    feedback.value = editingCorner.value === null ? '' : '请点地面替换此角的位置，也可以用「坐标落桩」输入新坐标。'
+  }
   const confirmRedraw = ref(false)
   const countedRows = computed(() => plot.value.counted.map(id => surveyTrees.find(tree => tree.id === id)!).filter(Boolean))
   const area = computed(() => horizontalArea(plot.value.corners))
@@ -33,13 +39,20 @@ export function useDrawnQuadrat() {
   })
   function addCorner(point: SurveyPoint) {
     if (plot.value.closed) return
-    if (plot.value.corners.length === 4) {
-      feedback.value = '四个角点已就位。请闭合边界，或撤回角点后调整。'
+    const i = editingCorner.value
+    if (plot.value.corners.length === 4 && i === null) {
+      feedback.value = '四个角点已就位。请闭合样方，或选择角点移桩。'
       return
     }
     if (!Number.isFinite(point.x) || !Number.isFinite(point.z)) return
-    if (plot.value.corners.some(p => distance(p, point) < 0.05)) {
+    if (plot.value.corners.some((p, index) => index !== i && distance(p, point) < 0.05)) {
       feedback.value = '当前落点和已有角点重叠，请换一个位置。'
+      return
+    }
+    if (i !== null) {
+      plot.value.corners[i] = {...point}
+      editingCorner.value = null
+      feedback.value = String.fromCharCode(65+i) + ' 角已移到新位置。'
       return
     }
     plot.value.corners.push({ x: point.x, z: point.z })
@@ -48,6 +61,7 @@ export function useDrawnQuadrat() {
   function undoCorner() {
     if (plot.value.closed) return
     plot.value.corners.pop()
+    editingCorner.value = null
     feedback.value = ''
   }
   function closePlot() {
@@ -107,5 +121,5 @@ export function useDrawnQuadrat() {
       (composition ? '，' + composition : '') + '。密度每 100 m² ' +
       (area.value ? 100 * plot.value.counted.length / area.value : 0).toFixed(1) + ' 株。' + plot.value.remarks.trim()
   })
-  return { plot, feedback, lastTree, confirmRedraw, area, tally, sides, drawnJournal, addCorner, undoCorner, closePlot, countTree, undoTree, verify, redraw }
+  return { plot, feedback, lastTree, editingCorner, selectCorner, confirmRedraw, area, tally, sides, drawnJournal, addCorner, undoCorner, closePlot, countTree, undoTree, verify, redraw }
 }

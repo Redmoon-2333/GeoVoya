@@ -5,7 +5,7 @@ const TOTAL = 3
 const steps = [
   { selector: '#field-invitation' },
   { selector: '.journey-nav', mobileSelector: '[aria-label="打开研学导航"]' },
-  { selector: '.sidebar-tools', mobileSelector: '#module-tools' },
+  { selector: '[aria-label^="研学行囊"]' },
 ]
 
 async function visit(page: Page, url = '/') {
@@ -124,7 +124,7 @@ test('reload resumes the tour at the same step', async ({ page }) => {
   await page.reload()
   await expect(page.locator('.tour-box')).toBeVisible()
   await expect(page.locator('.tour-progress')).toContainText(`3 / ${TOTAL}`)
-  await expect(page.locator('.tour-box h2')).toHaveText('需要回看时，打开工具')
+  await expect(page.locator('.tour-box h2')).toHaveText('在研学行囊里续写图鉴')
 })
 
 test('the tour stays read-only and adds only its own storage key', async ({ page }) => {

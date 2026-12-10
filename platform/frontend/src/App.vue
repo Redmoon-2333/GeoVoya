@@ -10,8 +10,10 @@ import {
 import { useFieldworkStore } from './stores/fieldwork'
 import { notice } from './notice'
 import CourseAccount from './components/CourseAccount.vue'
+import PlantBag from './components/PlantBag.vue'
+import { plantBagOpen } from './course/plantBook'
 import { accountDialog, courseUser } from './account'
-import { UserRound } from 'lucide-vue-next'
+import { Backpack, UserRound } from 'lucide-vue-next'
 import GuidePanel from './components/GuidePanel.vue'
 import OnboardingTour from './components/OnboardingTour.vue'
 import { focusIfActive } from './focus'
@@ -69,7 +71,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
       <div class="sidebar-heading"><span>研学路线</span><button class="icon-button mobile-menu" aria-label="收起研学导航" @click="sidebarOpen = false"><PanelLeftClose :size="18" /></button></div>
       <StudyLink to="/" class="sidebar-home" aria-label="首页" title="首页" :aria-current="route.path === '/' ? 'page' : undefined" @click="sidebarOpen = false"><House :size="18" /><span>首页</span></StudyLink>
       <nav v-if="route.path==='/'" class="journey-nav chapter-navigation" aria-label="山行章节" :style="{'--chapter-progress':chapterIndex/(storyChapters.length-1)}">
-        <a v-for="(chapter, index) in storyChapters" :aria-current="index === chapterIndex ? 'step' : undefined" :class="{ traversed:index < chapterIndex }" :key="chapter.id" :href="chapter.id==='prologue' ? '#scene-00' : '#story-'+chapter.id" :title="chapter.name" @click="sidebarOpen=false">
+        <a v-for="(chapter, index) in storyChapters" :aria-current="index === chapterIndex ? 'step' : undefined" :class="{ traversed:index < chapterIndex }" :key="chapter.id" :href="'#story-'+chapter.id" :title="chapter.name" @click="sidebarOpen=false">
           {{ chapter.name.split(' · ')[0] }}
         </a>
       </nav>
@@ -91,6 +93,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
       </StudyLink>
     </div>
       <div v-if="!store.loading && !store.error" class="sidebar-tools" :inert="sidebarOpen">
+        <button type="button" aria-label="研学行囊：植物图鉴与观察记录" title="研学行囊 · 植物图鉴" @click="plantBagOpen=true"><Backpack :size="19"/></button>
         <StudyLink v-for="tool in studyTools" :key="tool.path" :to="tool.path" :aria-label="tool.title" :title="tool.title" :aria-current="activePath === tool.path ? 'page' : undefined" @click="sidebarOpen = false"><component :is="tool.icon" :size="19" /></StudyLink>
         <button type="button" class="sidebar-tour" aria-label="我的研学账号" :title="courseUser?.username" @click="accountDialog = true"><UserRound :size="19"/></button>
         <button type="button" class="sidebar-tour" aria-label="新手引导" title="新手引导" @click="sidebarOpen = false; start()"><BookOpenCheck :size="19" /></button>
@@ -110,6 +113,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', trapNavigation))
   <div :inert="sidebarOpen"><GuidePanel /></div>
   <OnboardingTour />
   <CourseAccount />
+  <PlantBag />
   <Transition name="toast">
     <div v-if="notice" class="toast-notice" :class="{ error: notice.error }" role="status" aria-live="polite">
       <X v-if="notice.error" :size="18" /><CheckCircle2 v-else :size="18" /><span>{{ notice.text }}</span>

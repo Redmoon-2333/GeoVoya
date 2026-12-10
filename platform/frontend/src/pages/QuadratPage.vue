@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import ModuleSubnav from '../components/ModuleSubnav.vue'
 import QuadratForest from '../components/QuadratForest.vue'
+import QuadratBriefing from '../components/QuadratBriefing.vue'
 import QuadratMeasure from '../components/QuadratMeasure.vue'
 import QuadratAnalysis from '../components/QuadratAnalysis.vue'
 import trees from '../course/quadrat-trees.json' with { type: 'json' }
@@ -16,7 +17,14 @@ const state=localState('sanliting-quadrat-v1',{
   phase:'boundary' as Phase, site:'', stakes:0, canopy:[false,false,false], estimate:null as number|null,
   active:1, surveyed:[] as number[], step:0, submitted:0, answer:'', reflection:'', saved:'',
 })
-const { plot, feedback, lastTree, confirmRedraw, area, tally, sides, drawnJournal, addCorner, undoCorner, closePlot, countTree, undoTree, verify, redraw } = useDrawnQuadrat()
+const { plot, feedback, lastTree, editingCorner, selectCorner, confirmRedraw, area, tally, sides, drawnJournal, addCorner, undoCorner, closePlot, countTree, undoTree, verify, redraw } = useDrawnQuadrat()
+const started = localState('sanliting-briefing-v1', false)
+const returning = computed(() => started.value || plot.value.corners.length > 0 || plot.value.hasVerified || state.value.phase !== 'boundary' || state.value.stakes > 0)
+const briefing = ref(!returning.value)
+function enterField() {
+  started.value = true
+  briefing.value = false
+}
 const message=ref(''),guess=ref(''),observer=ref<number|null>(null),estimate=ref(state.value.estimate??50)
 const selected=ref<[number,number]>([1,1]),layer=ref<'tree'|'shrub'|'herb'>('tree'),manual=ref(false)
 const phases:Record<Phase,string>={boundary:'自主划方与清点',survey:'逐株测量',area:'标准格扩样',analysis:'全样地分析'}
@@ -94,13 +102,15 @@ function saveDrawnJournal(){
 </script>
 <template>
 <section class="quadrat-lab">
-  <header class="quad-heading"><h2>三里亭一号样地</h2><ModuleSubnav/><button :aria-expanded="manual" @click="manual=!manual">{{manual?'收起调查步骤':'查阅调查步骤'}}</button></header>
+  <header class="quad-heading"><h2>三里亭一号样地</h2><ModuleSubnav/><button v-if="!briefing" @click="briefing=true">调查前讲解</button><button v-if="!briefing" :aria-expanded="manual" @click="manual=!manual">{{manual?'收起调查步骤':'查阅调查步骤'}}</button></header>
+  <QuadratBriefing v-if="briefing" :returning="returning" @start="enterField"/>
+  <template v-else>
   <div v-if="manual" class="quad-manual"><ol><li v-for="[title,body] in steps" :key="title"><b>{{title}}</b><p>{{body}}</p></li></ol><button @click="manual=false">回到调查</button></div>
   <nav class="quad-tabs" aria-label="样方调查环节"><button v-for="(name,phase) in phases" :key="phase" :aria-current="state.phase===phase?'step':undefined" :disabled="(phase==='survey'||phase==='area')&&!fieldReady || phase==='analysis'&&!finished" @click="go(phase)">{{name}}</button></nav>
   <template v-if="state.phase!=='analysis'">
     <div class="quad-spread">
       <QuadratForest :mode="forestMode" :corners="state.phase==='boundary' ? plot.corners : []" :closed="state.phase==='boundary' && plot.closed" :counted="state.phase==='boundary' ? plot.counted : state.surveyed"
-        :active="state.phase==='survey' ? state.active : lastTree" :side="side" :layer="layer" :canopy-point="observer"
+        :active="state.phase==='survey' ? state.active : lastTree" :side="side" :layer="layer" :canopy-point="observer" :editing-corner="editingCorner"
         @ground="p=>{if(state.phase==='boundary') addCorner(p)}" @tree="inspect" @cell="(x,y)=>selected=[x,y]"/>
       <article class="quad-leaf">
         <template v-if="state.phase==='boundary'">
@@ -108,18 +118,18 @@ function saveDrawnJournal(){
             <h3>{{ !plot.closed ? '画出你的样方' : plot.verified ? '整理样方记录' : '逐株清点' }}</h3>
           </header>
           <template v-if="!plot.closed">
-            <p>避开林道和溪沟，在均一林段沿边界点下四角。切到俯视可以看清落点。</p>
+            <p>切到俯视，在均一林段沿边界依次点下四角。需要移桩时，先选下表的角点，再点地面新位置。</p>
             <div class="field-register draw-register">
               <div><small>已设角点</small><b>{{plot.corners.length}} / 4</b></div>
               <div><small>水平面积</small><b>{{plot.corners.length===4?area.toFixed(1)+' m²':'—'}}</b></div>
             </div>
             <div class="plot-actions">
-              <button class="primary-field" :disabled="plot.corners.length!==4" @click="closePlot">闭合样方</button>
+              <button class="primary-field" :disabled="plot.corners.length!==4 || editingCorner!==null" @click="closePlot">闭合样方</button>
               <button :disabled="!plot.corners.length" @click="undoCorner">撤回上一角</button>
             </div>
             <table class="vertex-register" aria-label="四角水平坐标">
               <thead><tr><th scope="col">角点</th><th scope="col">X / m</th><th scope="col">Z / m</th></tr></thead>
-              <tbody><tr v-for="(label,i) in ['A','B','C','D']" :key="label"><th scope="row">{{label}}</th><td>{{plot.corners[i]?.x.toFixed(1)??'—'}}</td><td>{{plot.corners[i]?.z.toFixed(1)??'—'}}</td></tr></tbody>
+              <tbody><tr v-for="(label,i) in ['A','B','C','D']" :key="label"><th scope="row"><button v-if="plot.corners[i]" :aria-label="'调整 '+label+' 角'" :aria-pressed="editingCorner===i" @click="selectCorner(i)">{{label}} · {{editingCorner===i?'取消移动':'移桩'}}</button><span v-else>{{label}}</span></th><td>{{plot.corners[i]?.x.toFixed(1)??'—'}}</td><td>{{plot.corners[i]?.z.toFixed(1)??'—'}}</td></tr></tbody>
             </table>
             <p v-if="sides.length" class="quadrat-dimensions">水平边长　{{sides.map(n=>n.toFixed(1)+' m').join(' · ')}}</p>
           </template>
@@ -200,6 +210,7 @@ function saveDrawnJournal(){
   <QuadratAnalysis v-else-if="finished"/>
   <section v-if="plot.saved" class="quad-saved"><h3>自主样方手记</h3><p>{{plot.saved}}</p><button @click="downloadText('三里亭自主样方手记.txt',plot.saved)">导出自主样方手记</button></section>
   <section v-if="state.saved" class="quad-saved"><h3>调查手记</h3><p>{{state.saved}}</p><button @click="downloadText('三里亭样方调查手记.txt',state.saved)">导出手记</button></section>
+  </template>
 </section>
 </template>
 <style src="./quadrat.css"></style>

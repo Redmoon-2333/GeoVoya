@@ -6,7 +6,7 @@ import { ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIc
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
 import { introVideos } from '../course/introVideos'
-import { folios, isChapterOpening, isTitleFolio, resolveFolio } from '../course/folios'
+import { adjacentFolio, folios, isChapterOpening, isTitleFolio, resolveFolio } from '../course/folios'
 import { storyChapters, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
@@ -95,6 +95,7 @@ const visited = ref(new Set<string>())
 watch(() => folio.value.id, id => visited.value.add(id), { immediate:true })
 const isPage = (id:string) => folio.value.id === id
 const invitation = ref<HTMLDetailsElement>()
+const letterOpen = ref(false)
 const routeStops = [[10,78],[33,69],[56,78],[80,63],[65,46],[39,43],[46,22],[80,14]]
 function unfoldRoute() {
   if (invitation.value) invitation.value.open = true
@@ -128,9 +129,9 @@ async function arrive() {
 }
 const weatherLesson = ref<InstanceType<typeof MountainWeatherLesson>>()
 const isTitle = computed(() => isTitleFolio(folio.value))
-const contentPage = computed(() => isTitle.value ? folios[pageIndex.value + 1]! : folio.value)
+const contentPage = computed(() => isTitle.value ? adjacentFolio(pageIndex.value, 1)! : folio.value)
 const chapterPages = computed(() => folios.filter(page => !isTitleFolio(page) && page.chapter.id === folio.value.chapter.id))
-const activeTask = computed(() => sceneTasks(folio.value.scene).find(task => contentPage.value.id === 'activity-'+task.id))
+const activeTask = computed(() => folio.value.id.startsWith('chapter-') ? sceneTasks(folio.value.scene).find(task => contentPage.value.id === 'activity-'+task.id) : undefined)
 const subnavigation = ref<HTMLElement>()
 const atChapterOpening = computed(() => isChapterOpening(folio.value))
 function revealRailNode() {
@@ -234,11 +235,11 @@ onBeforeUnmount(() => {
       </div>
     </nav>
     <VolumeTransition ref="transition" />
-    <FolioSteps :index="pageIndex" :lesson="isPage('experience-05') ? weatherLesson : undefined" />
+    <FolioSteps v-if="!isPage('story-departure') || letterOpen" :index="pageIndex" :lesson="isPage('experience-05') ? weatherLesson : undefined" />
     <section v-if="isTitle" class="folio-title-page" :id="folio.id" :data-folio="folio.id" aria-labelledby="chapter-heading scene-heading">
       <div class="title-chapter">
-        <p>{{ folio.chapter.label }}<template v-if="folio.scene.code === '00'"> · {{ folio.chapter.name }}</template></p>
-        <h1 id="chapter-heading">{{ folio.scene.code === '00' ? '天目·寻境' : folio.chapter.name }}</h1>
+        <p>{{ folio.chapter.label }}</p>
+        <h1 id="chapter-heading">{{ folio.chapter.name }}</h1>
         <p class="title-lead">{{ folio.chapter.summary }}</p>
       </div>
       <div class="title-scene">
@@ -247,15 +248,16 @@ onBeforeUnmount(() => {
         <p class="title-lead">{{ activeTask ? taskCopy[activeTask.id].text : folio.scene.text }}</p>
         <p v-if="activeTask" class="title-question">{{ taskCopy[activeTask.id].question }}</p>
         <a class="title-enter" :href="'#'+contentPage.id">
-          {{ folio.scene.code === '00' ? '开启山林之旅' : activeTask ? '开始学习活动' : folio.scene.code === '05' ? '展开山间寒暖录' : '进入研学' }}<ArrowRight :size="18"/>
+          {{ folio.scene.code === '03' ? '开始望闻问切' : activeTask ? '开始学习活动' : folio.scene.code === '05' ? '展开山间寒暖录' : '进入研学' }}<ArrowRight :size="18"/>
         </a>
       </div>
     </section>
   <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
-      <details id="field-invitation" ref="invitation" class="mountain-envelope">
-        <summary><span class="mail-stamp" aria-hidden="true"><img src="/brand/geovoya-mark.png" alt="" /></span><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal" aria-hidden="true">启</span><span class="seal-action">启封读信</span></summary>
-        <div class="invitation-sheet"><p>青年地理考察者：</p><p>邀你循山而行。从地图上找到天目山，在山麓辨物产，沿古道观察森林如何随海拔改变。请带上你的问题，把沿途发现记进手记。</p><p class="mail-sign">西天目山研学小组</p>
+      <details id="field-invitation" ref="invitation" class="mountain-envelope" @toggle="letterOpen = !!invitation?.open">
+        <summary><span class="mail-stamp" aria-hidden="true"><img src="/brand/geovoya-mark.png" alt="" /></span><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal" aria-hidden="true">启</span><span class="seal-action">点击启封 · 阅读邀请</span></summary>
+        <div class="invitation-sheet"><h2 class="letter-heading">西天目山研学邀请函</h2><p>青年地理考察者：</p><p>邀你循山而行。从地图上找到天目山，在山麓辨物产，沿古道观察森林如何随海拔改变。请带上你的问题，把沿途发现记进手记。</p><p class="mail-sign">西天目山研学小组</p>
+          <a href="#scene-01" class="letter-start">启程 · 访山珍 <ArrowRight :size="18" /></a>
           <div class="letter-atlas">
             <section id="route-paper" class="letter-map">
               <h2><MapIcon :size="20" />研学路线图</h2>
@@ -263,7 +265,7 @@ onBeforeUnmount(() => {
         <nav aria-label="研学地图">
           <div class="route-drawing" aria-label="章节行进路线示意">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 78 Q21 64 33 69 T56 78 Q73 80 80 63 Q85 52 65 46 T39 43 Q26 31 46 22 T80 14" /></svg>
-            <a v-for="(chapter,i) in storyChapters" :key="chapter.id" :href="chapter.id === 'prologue' ? '#scene-00' : '#story-'+chapter.id" :style="{left:routeStops[i]![0]+'%',top:routeStops[i]![1]+'%'}" :aria-label="chapter.label+' '+chapter.name"><i></i>{{ chapter.name.split(' · ')[0] }}</a>
+            <a v-for="(chapter,i) in storyChapters" :key="chapter.id" :href="'#story-'+chapter.id" :style="{left:routeStops[i]![0]+'%',top:routeStops[i]![1]+'%'}" :aria-label="chapter.label+' '+chapter.name"><i></i>{{ chapter.name.split(' · ')[0] }}</a>
           </div>
 
         </nav>
@@ -272,19 +274,22 @@ onBeforeUnmount(() => {
       <h2>研学卷目</h2>
           <ol>
             <li v-for="chapter in storyChapters" :key="chapter.id">
-              <a :href="chapter.id === 'prologue' ? '#scene-00' : `#story-${chapter.id}`" class="story-map-chapter"><span>{{ chapter.label }}</span><strong>{{ chapter.name }}</strong></a>
+              <a :href="`#story-${chapter.id}`" class="story-map-chapter"><span>{{ chapter.label }}</span><strong>{{ chapter.name }}</strong></a>
               <p>{{ chapter.focus }}</p>
               <div class="story-map-scenes">
-                <a v-for="scene in chapter.scenes" :key="scene.code" :href="scene.code === '00' ? '#story-departure' : '#experience-'+scene.code">{{ scene.code }} {{ scene.title }}</a>
+                <template v-for="scene in chapter.scenes" :key="scene.code">
+                  <a v-if="scene.code === '03'" href="#activity-methods">望闻问切</a>
+                  <a :href="scene.code === '00' ? '#story-departure' : '#experience-'+scene.code">{{ scene.code }} {{ scene.code === '03' ? '720 云 · 阳坡实景' : scene.title }}</a>
+                </template>
               </div>
-              <p v-for="task in chapterTasks(chapter)" :key="task.id" class="story-map-task" :data-state="task.state"><a :href="'#activity-'+task.id">{{ task.title }} · {{ task.stateLabel }}</a></p>
+              <p v-for="task in chapterTasks(chapter).filter(item => item.id !== 'methods')" :key="task.id" class="story-map-task" :data-state="task.state"><a :href="'#activity-'+task.id">{{ task.title }} · {{ task.stateLabel }}</a></p>
             </li>
           </ol>
     </nav>
           </div>
         </div>
       </details>
-      <div class="invitation-actions">
+      <div v-if="letterOpen" class="invitation-actions">
         <StudyLink :to="allComplete ? '/feedback' : currentTask.target" class="story-resume">继续我的研学<ArrowRight :size="16" /></StudyLink>
         <button type="button" class="story-resume" @click="openGuide"><Sparkles :size="15" />认识 AI 向导小目</button>
       </div>
@@ -292,10 +297,10 @@ onBeforeUnmount(() => {
         <Compass :size="15" />场景动画：{{ motion ? '开' : '关' }}
       </button>
       <section v-if="onboarding.status === 'new'" class="welcome-strip" aria-labelledby="welcome-title">
-        <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具，也可跳过导览</h3>
+        <h3 id="welcome-title">第一次来？三步熟悉研学路线和工具</h3>
         <div class="welcome-actions">
           <button class="story-text-button" @click="start()"><BookOpenCheck :size="16" />查看引导</button>
-          <button class="story-text-button" @click="skip()">直接开始<ArrowRight :size="15" /></button>
+          <button class="story-text-button" @click="skip(); unfoldRoute()">直接开始<ArrowRight :size="15" /></button>
         </div>
       </section>
     </div>

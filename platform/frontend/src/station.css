@@ -170,6 +170,10 @@ body:has(.learning-workspace)::before { content: ""; position: fixed; inset: 0; 
   .app-header .brand-mark + span {display:none}
   .app-header {gap:6px;padding-inline:10px}
 }
+@media(max-width:380px){
+  .app-header>.sidebar-tools :is(a,button){width:36px;height:40px}
+  .app-header>.sidebar-tools{gap:2px}
+}
 @media(prefers-reduced-motion:reduce){.chapter-navigation::after{transition:none}}
 
 @media(min-width:761px) and (max-width:1230px){:root{--header-height:76px}}

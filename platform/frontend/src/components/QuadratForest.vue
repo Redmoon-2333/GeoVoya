@@ -13,8 +13,13 @@ let scene:ReturnType<typeof createQuadratScene>|undefined,alive=true
 const views=[{id:'ridge',text:'全景',icon:Mountain},{id:'walk',text:'入林',icon:Footprints},{id:'plan',text:'俯视',icon:Map}] as const
 const subplots=Array.from({length:16},(_,i)=>({x:i%4+1,z:Math.floor(i/4)+1}))
 const points=computed(()=>props.corners.map(p=>p.x+','+p.z).join(' '))
-const state=():ForestState=>({...props})
-watch(()=>[props.corners,props.closed,props.counted,props.active,props.mode,props.layer,props.side,props.canopyPoint],()=>scene?.sync(state()),{deep:true,flush:'post'})
+const state=():ForestState=>({...props,cursor:keys.value&&Number.isFinite(cursor.value.x)&&Number.isFinite(cursor.value.z)?cursor.value:null})
+watch(()=>[props.corners,props.closed,props.counted,props.active,props.mode,props.layer,props.side,props.canopyPoint,props.editingCorner,cursor.value,keys.value],()=>scene?.sync(state()),{deep:true,flush:'post'})
+watch(()=>props.editingCorner,i=>{
+  if(i==null || !props.corners[i])return
+  cursor.value={...props.corners[i]!}
+  if(!fallback.value)setView('plan')
+})
 onMounted(async()=>{
   document.addEventListener('fullscreenchange',fullscreenChanged)
   try{
@@ -27,7 +32,7 @@ onMounted(async()=>{
 onBeforeUnmount(()=>{
   alive=false;document.removeEventListener('fullscreenchange',fullscreenChanged);scene?.dispose()
 })
-function setView(mode:ForestView){view.value=mode;scene?.aim(mode)}
+function setView(mode:ForestView){view.value=mode;scene?.aim(mode);canvas.value?.focus({preventScroll:true})}
 function changeSun(){late.value=!late.value;scene?.setSun(late.value)}
 function lost(e:Event){if(alive){e.preventDefault();fallback.value=true}}
 function fullscreenChanged(){full.value=document.fullscreenElement===shell.value}
@@ -50,6 +55,10 @@ function keyDown(e:KeyboardEvent){
   if(props.mode!=='draw')return
   if(moves[e.key]){e.preventDefault();moveCursor(...moves[e.key]!)}
   if(e.key==='Enter'||e.key===' '){e.preventDefault();emit('ground',{...cursor.value})}
+}
+function toggleKeys(open:boolean){
+  keys.value=open
+  if(open && props.mode==='draw' && !fallback.value)setView('plan')
 }
 </script>
 <template>
@@ -79,12 +88,18 @@ function keyDown(e:KeyboardEvent){
         </g>
       </svg>
     </template>
-    <span v-if="ready&&!fallback&&view==='walk'&&canopyPoint==null" class="forest-move"><button aria-label="向左走" @click="scene?.move(-1,0)">←</button><button aria-label="前进" @click="scene?.move(0,1)">↑</button><button aria-label="后退" @click="scene?.move(0,-1)">↓</button><button aria-label="向右走" @click="scene?.move(1,0)">→</button></span>
+    <div v-if="ready&&!fallback&&view==='walk'&&canopyPoint==null" class="forest-move" role="group" aria-label="按当前视线行走">
+      <button class="forward" aria-label="前进" @click="scene?.move(0,1)">↑ 前进</button><button aria-label="向左走" @click="scene?.move(-1,0)">← 左移</button><button aria-label="后退" @click="scene?.move(0,-1)">↓ 后退</button><button aria-label="向右走" @click="scene?.move(1,0)">右移 →</button>
+    </div>
   </div>
-  <figcaption><span v-if="fallback">当前设备使用可操作的平面图。</span><span v-else-if="canopyPoint!=null">已仰望林冠。拖动观察树冠间隙。</span><span v-else-if="view==='walk'">拖动环顾，方向键或画面箭头行走。</span><span v-else>拖动转动视角，滚轮或双指缩放。</span> 树高、胸径和格号来自调查表，格内树位与光影为教学模拟。</figcaption>
-  <details v-if="mode==='draw'||mode==='count'||mode==='inspect'" class="forest-keyboard" @toggle="keys=($event.currentTarget as HTMLDetailsElement).open">
-    <summary>键盘调查</summary>
-    <div v-if="keys&&mode==='draw'" @keydown.self="keyDown" tabindex="0"><span>东 {{cursor.x}} m · 纵向 {{cursor.z}} m</span><button aria-label="西移一米" @click="moveCursor(-1,0)">←</button><button aria-label="东移一米" @click="moveCursor(1,0)">→</button><button aria-label="纵向减一米" @click="moveCursor(0,-1)">↑</button><button aria-label="纵向加一米" @click="moveCursor(0,1)">↓</button><button @click="emit('ground',{...cursor})">在此落桩</button></div>
+  <figcaption><span v-if="fallback">当前设备使用可操作的平面图。</span><span v-else-if="canopyPoint!=null">已仰望林冠。拖动观察树冠间隙。</span><span v-else-if="view==='walk'">拖动环顾，W / ↑ 向前，S / ↓ 后退，A / ← 左移，D / → 右移。</span><span v-else-if="view==='plan'">俯视中向右为 X 增大，向下为 Z 增大。滚轮或双指缩放。</span><span v-else>拖动转动视角，滚轮或双指缩放。</span> 树高、胸径和格号来自调查表，格内树位与光影为教学模拟。</figcaption>
+  <details v-if="mode==='draw'||mode==='count'||mode==='inspect'" class="forest-keyboard" @toggle="toggleKeys(($event.currentTarget as HTMLDetailsElement).open)">
+    <summary>{{mode==='draw'?'坐标落桩 · 精确定位角点':'按树号选取'}}</summary>
+    <form v-if="keys&&mode==='draw'" class="forest-coordinates" @submit.prevent="emit('ground',{...cursor})">
+      <label>X / m<input v-model.number="cursor.x" type="number" min="-4" max="25" step="0.1" required></label>
+      <label>Z / m<input v-model.number="cursor.z" type="number" min="-4" max="25" step="0.1" required></label>
+      <button type="submit">{{editingCorner==null?'在此落桩':'移动 '+String.fromCharCode(65+editingCorner)+' 角'}}</button>
+    </form>
     <div v-else-if="keys"><button v-for="t in surveyTrees" :key="t.id" @click="emit('tree',t.id)">{{t.id}} 号</button></div>
   </details>
 </figure>
@@ -95,7 +110,12 @@ function keyDown(e:KeyboardEvent){
 .quadrat-forest .forest-tools button,.quadrat-forest .forest-move button,.quadrat-forest .forest-keyboard button{display:inline-flex;align-items:center;gap:5px;color:#eee7d2;background:transparent;border:1px solid #acb0975c;border-radius:3px;font:inherit;font-size:14px;line-height:1.3;min-height:34px;padding:5px 9px;cursor:pointer}
 .quadrat-forest .forest-tools button[aria-pressed=true],.quadrat-forest button:focus-visible{background:#e6d1a6;color:#193629;outline:1px solid #dbc997}
 .forest-viewport{position:relative;height:clamp(370px,59vh,720px);background:#49634f}.forest-viewport canvas,.forest-viewport svg{display:block;width:100%;height:100%;touch-action:none}.forest-viewport canvas{cursor:crosshair}
-.forest-loading{position:absolute;inset:40% 0 auto;text-align:center;color:#faf1d8}.forest-move{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:#152d23dd;padding:4px}.forest-move button{min-width:36px}
+.forest-loading{position:absolute;inset:40% 0 auto;text-align:center;color:#faf1d8}
+.forest-move{position:absolute;bottom:12px;left:12px;display:grid;grid-template-columns:repeat(3,auto);gap:3px;padding:4px}
+.forest-move .forward{grid-column:2;grid-row:1}.forest-move button:not(.forward){grid-row:2}
+.quadrat-forest .forest-move button{min-height:40px;justify-content:center;background:#183428ed;}
+.forest-coordinates{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding-top:8px}
+.forest-coordinates input{display:block;width:5.5em;padding:6px;font:inherit;color:#244030;background:#f4ead2;border:1px solid #aba28d;}
 .quadrat-forest figcaption,.forest-keyboard{padding:8px 12px;font:13px/1.55 var(--kai,serif);color:#d1d4c2}.forest-keyboard{border-top:1px solid #98a68850}.forest-keyboard summary{cursor:pointer}.forest-keyboard div{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding-top:8px}
 .quadrat-forest:fullscreen{display:flex;flex-direction:column;width:100vw;height:100vh}.quadrat-forest:fullscreen .forest-viewport{flex:1;min-height:0}
 @media(max-width:620px){.forest-viewport{height:clamp(330px,56vh,540px)}.forest-tools{gap:4px;padding:6px}.quadrat-forest .forest-tools button{min-height:40px;padding:5px 7px}}

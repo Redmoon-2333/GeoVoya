@@ -13,8 +13,8 @@ test('the story follows the prologue, six chapters and finale with the five task
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/?demo=1')
-  const opening = page.locator('.folio-title-page[data-folio="scene-00"]')
-  await expect(opening).toBeVisible()
+  await expect(page.locator('.folio-title-page')).toHaveCount(0)
+  await expect(page.locator('.mountain-envelope > summary')).toBeVisible()
   await expect(page.locator('.chapter-rail a[href^="#scene-"],.chapter-rail a[href^="#chapter-"]')).toHaveCount(0)
   await expect(page.locator('.volume-turn')).toHaveCount(0)
   await expect(page.locator('.chapter-rail').getByText('场景导读')).toHaveCount(0)
@@ -29,14 +29,13 @@ test('the story follows the prologue, six chapters and finale with the five task
   }
   await expect(page.locator('.chapter-navigation a')).toHaveCount(8)
 
-  await opening.locator('a.title-enter').click()
   const map = page.locator('.letter-map')
   await expect(page.locator('.mountain-envelope > summary')).toBeVisible()
   await expect(map).toBeHidden()
   await page.locator('.mountain-envelope > summary').press('Enter')
   await expect(map).toBeVisible()
   await expect(page.locator('.expedition-index li')).toHaveCount(8)
-  await expect(page.locator('.expedition-index .story-map-scenes a')).toHaveCount(13)
+  await expect(page.locator('.expedition-index .story-map-scenes a')).toHaveCount(14)
   await expect(page.locator('.expedition-index .story-map-chapter strong').last()).toHaveText('山水约 · 天目长青')
 
   await expect(page.locator('article[data-scene]')).toHaveCount(sceneCodes.length)
@@ -53,7 +52,7 @@ test('the story follows the prologue, six chapters and finale with the five task
     await page.goto(`/?demo=1#scene-${code}`)
     const title = page.locator(`.folio-title-page[data-folio="scene-${code}"]`)
     await expect(title).toBeVisible()
-    await expect(title.locator('a.title-enter')).toHaveAttribute('href','#experience-'+code)
+    await expect(title.locator('a.title-enter')).toHaveAttribute('href',code === '03' ? '#activity-methods' : '#experience-'+code)
     await expect(page.locator('#experience-'+code)).toBeHidden()
     await expect(page.locator('.volume-turn')).toHaveCount(0)
     await expect(page.locator('.folio-title-page:visible')).toHaveCount(1)
@@ -63,6 +62,27 @@ test('the story follows the prologue, six chapters and finale with the five task
   await page.goto('/?demo=1#scene-07')
   await expect(page.locator('.mountain-book')).toHaveCSS('--folio-art', /dashuwang-2010.webp/)
   expect(errors).toEqual([])
+})
+
+test('open the arriving letter and follow identification before the sunny-slope panorama', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/?demo=1#scene-00')
+  await expect(page.locator('.folio-title-page')).toHaveCount(0)
+  await expect(page.locator('.folio-steps')).toHaveCount(0)
+  await page.locator('.mountain-envelope summary').click()
+  await expect(page.getByRole('heading',{name:'西天目山研学邀请函'})).toBeVisible()
+  await page.locator('.expedition-index a[href="#story-ch2"]').click()
+  await page.getByRole('link',{name:'开始望闻问切'}).click()
+  await expect(page.locator('#activity-methods')).toBeVisible()
+  const nodes = page.locator('.rail-path li a')
+  await expect(nodes.nth(1)).toHaveAttribute('href','#activity-methods')
+  await expect(nodes.nth(2)).toHaveAttribute('href','#experience-03')
+  const next = page.locator('.folio-steps .next')
+  await expect(next).toHaveText(/720 云/)
+  await next.click()
+  await expect(page.getByRole('button',{name:'进入全景'})).toBeVisible()
+  await expect(page.locator('.folio-steps .previous')).toHaveAttribute('href','#activity-methods')
+  await expect(next).toHaveAttribute('href','#experience-04')
 })
 
 test('reduced motion, a deep chapter link and returning from a learning task preserve access', async ({ page }) => {

@@ -43,9 +43,13 @@ test('draw a plot, count stems manually, correct missed records and keep the fie
     })
   })
   await page.goto('/geography/quadrat?demo=1')
+  await expect(page.getByRole('heading', {name:'先认识这一方林地'})).toBeVisible({timeout:30000})
+  await page.getByRole('button', {name:'草本层', exact:true}).click()
+  await expect(page.locator('.briefing-scale')).toContainText('1 × 1 m')
+  await page.getByRole('button', {name:/进入林地，开始划方/}).click()
   const plan = page.locator('.forest-viewport svg')
   await plan.scrollIntoViewIfNeeded()
-  for (const [x, z] of [[0.5, 0.5], [4.8, 0.5], [4.8, 4.8], [0.5, 4.8]] as const) {
+  for (const [x, z] of [[0.5, 0.5], [3.1, 0.5], [4.8, 4.8], [0.5, 4.8]] as const) {
     const screen = await plan.evaluate((el, point) => {
       const matrix = (el as SVGSVGElement).getScreenCTM()!
       const target = new DOMPoint(point.x, point.z).matrixTransform(matrix)
@@ -53,7 +57,18 @@ test('draw a plot, count stems manually, correct missed records and keep the fie
     }, { x, z })
     await page.mouse.click(screen.x, screen.y)
   }
-  await expect(page.locator('.draw-register')).toContainText('18.5 m²')
+  const coords = await page.locator('.vertex-register tbody tr').evaluateAll(rows => rows.map(row => {
+    const cells = row.querySelectorAll('td')
+    return {x:Number(cells[0]!.textContent), z:Number(cells[1]!.textContent)}
+  }))
+  await page.getByRole('button', { name: '调整 B 角' }).click()
+  await expect(page.getByRole('button', {name:'闭合样方'})).toBeDisabled()
+  await page.getByText('坐标落桩 · 精确定位角点', {exact:true}).click()
+  await expect(page.getByRole('spinbutton', {name:'Z / m'})).toHaveValue(String(coords[1]!.z))
+  await page.getByRole('spinbutton', {name:'X / m'}).fill('4.8')
+  await page.getByRole('button', {name:'移动 B 角'}).click()
+  coords[1]!.x = 4.8
+  await expect(page.locator('.draw-register')).toContainText(horizontalArea(coords).toFixed(1)+' m²')
   await page.getByRole('button', { name: '闭合样方', exact: true }).click()
   const feedback = page.locator('.quad-feedback')
   await page.getByRole('button', { name: '核对本方计数' }).click()

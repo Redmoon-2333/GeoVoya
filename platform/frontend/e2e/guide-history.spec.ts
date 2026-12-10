@@ -20,6 +20,19 @@ async function ask(page: Page, text: string) {
   await expect(page.locator('.guide-chat-message.guide').last()).toBeVisible()
 }
 
+test('小目 greets a learner locally and keeps a question following a greeting intact', async ({ page }) => {
+  const inputs = await mockTeacher(page, '胸径是在约 1.3 米处测得的树干直径。')
+  await page.goto('/methods?demo=1')
+  await ask(page, '小目，你好呀！')
+  await expect(page.locator('.guide-chat-message.guide').last()).toContainText('我是小目')
+  await expect(page.locator('.guide-chat-message.guide').last()).toContainText('望闻问切')
+  expect(inputs).toHaveLength(0)
+  await page.getByRole('textbox', { name: '向小目提问' }).fill('你好，怎么测量胸径？')
+  await page.getByRole('button', { name: '发送问题', exact: true }).click()
+  await expect(page.locator('.guide-chat-message.guide').last()).toContainText('1.3 米')
+  expect(inputs).toHaveLength(1)
+})
+
 test('teacher replies render Markdown safely and the fifth displayed question is H1', async ({ page }, info) => {
   const answer = '### 先分清两类信息\n\n**建议： ** 照片保留可见特征。\n\n- 观察叶形\n- 联系真实体验\n\n| 信息 | 来源 |\n| --- | --- |\n| 气味 | 现场感官 |\n\n`观察`\n\n```text\n** 保留代码空格 **\n```\n\n[课程](https://example.org/lesson)\n\n[危险](javascript:alert(1))\n\n<img src=x onerror="window.guideUnsafe=true">\n\n![远程图片](https://example.org/tracker.png)'
   const inputs = await mockTeacher(page, answer)

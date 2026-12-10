@@ -21,17 +21,17 @@ export const onboardingSteps: OnboardingStep[] = [
   {
     route: '/', target: '#field-invitation',
     title: '拆开考察邀请',
-    body: '点开封印阅读来信，再从研学地图或右侧卷目选择考察场景。',
+    body: '点击封印，读完邀请函后选择「启程 · 访山珍」。信里的地图和卷目可以随时回来查看。',
   },
   {
     route: '/', target: '.journey-nav', mobileTarget: '[aria-label="打开研学导航"]',
     title: '沿卷目进入研学',
-    body: '通过章节导航选择一卷，也可以用“上一页”和“下一页”依次研学。',
+    body: '两侧箭头按学习顺序翻页，顶部卷目可跳转。到第二章时，先在「望闻问切」练习辨树，再进 720 云阳坡全景寻找柳杉。',
   },
   {
-    route: '/', target: '.sidebar-tools', mobileTarget: '#module-tools',
-    title: '需要回看时，打开工具',
-    body: '科考档案馆保存你的观察和发现，课程资料库收录课程摘要。需要帮助时，也可以打开小目导学。',
+    route: '/', target: '[aria-label^="研学行囊"]',
+    title: '在研学行囊里续写图鉴',
+    body: '完成「望闻问切」后，植物图鉴卷会收入右上角的行囊。随时打开它，添上自己的照片和观察笔记，也可以下载留存。',
   },
 ]
 

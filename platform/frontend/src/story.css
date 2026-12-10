@@ -530,12 +530,31 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
   .letter-atlas .route-drawing svg {position:absolute;inset:0}
 }
 #story-departure .story-motion-toggle,#story-departure .welcome-strip {display:block;width:fit-content;margin:16px auto}
-@keyframes receive-letter {from {opacity:0;transform:translateY(46px) rotate(-4deg) scale(.9)} to {opacity:1;transform:none}}
+@keyframes receive-letter {
+  0% {opacity:0;transform:translate(-12%,-45px) rotate(-8deg) scale(.91)}
+  66% {opacity:1;transform:translate(1%,4px) rotate(1deg)}
+  100% {opacity:1;transform:none}
+}
 @keyframes lift-flap {from {transform:rotateX(0)} to {transform:rotateX(155deg)}}
 @keyframes draw-letter {from {opacity:0;transform:translateY(24px);clip-path:inset(0 0 95%)} to {opacity:1;transform:none;clip-path:inset(0)}}
 @media(prefers-reduced-motion:no-preference){
-  .mountain-book:not(.story-still) .mountain-envelope:not([open]) {animation:receive-letter .75s cubic-bezier(.18,.72,.26,1) both}
+  .mountain-book:not(.story-still) .mountain-envelope:not([open]) {animation:receive-letter 1.35s cubic-bezier(.18,.72,.26,1) both}
   .mountain-book:not(.story-still) .mountain-envelope[open] > summary::before {animation:lift-flap .42s ease-out both}
   .mountain-book:not(.story-still) .mountain-envelope[open] > .invitation-sheet {animation:draw-letter .55s .18s ease-out both}
 }
 @media(max-width:850px){.letter-atlas{grid-template-columns:1fr}.letter-atlas .expedition-index ol{grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}}
+@media(prefers-reduced-motion:no-preference){
+  .course-unrolling .mountain-book:not(.story-still) .mountain-envelope:not([open]) {animation-play-state:paused}
+}
+.invitation-sheet .letter-start {
+  display:inline-flex;align-items:center;gap:.75em;padding:10px 18px;margin:12px 0 4px;
+  color:#fff1d1;background:#2c4537;border:1px solid #a68e60;text-decoration:none;font:18px/1.45 var(--kai);
+}
+.invitation-sheet .letter-start:hover {background:#405b46}
+.seal-action {padding:5px 18px;border:1px solid #99734c;background:#f7e9cd;border-radius:2px}
+.invitation-sheet .letter-heading {font:400 clamp(24px,2.4vw,36px)/1.4 var(--brush);color:#4a3927;margin:0 0 14px}
+#story-departure .welcome-strip {text-align:center;padding:12px 18px;border-top:1px solid #cdb88675}
+.welcome-strip h3 {font:16px/1.5 var(--kai);color:#e6dfce;margin:0 0 8px}
+.welcome-strip .welcome-actions {display:flex;justify-content:center;gap:14px;flex-wrap:wrap}
+.welcome-actions button {min-height:42px;padding:6px 14px}
+.welcome-actions button:first-child {background:#ead5a9;color:#273b30;border:1px solid #ead5a9}

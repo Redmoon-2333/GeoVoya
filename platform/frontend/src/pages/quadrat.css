@@ -114,7 +114,27 @@
 .quad-sheet :is(td,th) { padding: 5px; text-align: left; border-bottom: 1px solid #b2a27a80; }
 .quad-manual ol { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; padding-left: 20px; }
 .quad-manual p { margin: 4px 0; }
+.quad-briefing {display:grid; grid-template-columns:1fr 1.05fr; background:#f1e9d5; color:#273e30; border-block:3px double #a99871;}
+.quad-briefing > div {min-width:0; padding:clamp(16px,3vw,44px);}
+.quad-briefing > div + div {border-inline-start:1px solid #b4a181;}
+.quad-briefing h3 {font-size:clamp(24px,2.3vw,36px); margin:0 0 12px;}
+.quad-briefing p,.measure-primer dd {margin:0; line-height:1.7;}
+.briefing-layers {display:flex; gap:5px; flex-wrap:wrap; margin-top:22px;}
+.briefing-layers button {color:#304738; border-color:#8d967e; background:transparent;}
+.briefing-layers button[aria-pressed=true],.quad-briefing .briefing-start {color:#fff1cf; background:#294b39; border-color:#364d37;}
+.briefing-scale {display:grid; grid-template-columns: minmax(72px,112px) 1fr; gap:18px; align-items:center; margin:12px 0; border-block:1px solid #bcad8c; padding:16px 0;}
+.briefing-grid {margin:0;}
+.briefing-grid > div {position:relative; aspect-ratio:1; border:1px solid #526d4c; background-color:#dce2ce; background-image:linear-gradient(to right,#96a78e 1px,transparent 1px),linear-gradient(to bottom,#96a78e 1px,transparent 1px); background-size:25% 25%;}
+.briefing-grid i {position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%); aspect-ratio:1; border:1px solid #885823; background:#bd904b66; box-sizing:border-box;}
+.briefing-grid figcaption,.briefing-source {font-size:13px; color:#596451;}
+.briefing-scale strong {font: 25px/1.4 Georgia,serif; color:#3a573e;}
+.measure-primer {display:grid;grid-template-columns:3.5em 1fr;gap:12px;margin:0 0 20px;}
+.measure-primer dt {color:#55694c; font-weight:bold; padding-top:2px;}
+.vertex-register th button {min-height:32px;padding:2px 8px;}
+.vertex-register th button[aria-pressed=true] {background:#355640; color:#fff4d2;}
 @media(max-width: 850px) {
+  .quad-briefing {grid-template-columns:1fr;}
+  .quad-briefing > div + div {border-inline:0;border-top:1px solid #b4a181;}
   .quadrat-lab { padding: clamp(10px, 2vw, 16px); }
   .quad-spread, .curve-spread, .quad-manual ol { grid-template-columns: 1fr; }
   .quad-tabs { gap: 0 12px; }

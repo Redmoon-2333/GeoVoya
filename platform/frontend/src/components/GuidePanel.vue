@@ -63,7 +63,7 @@ watch(contextPath, dismissReaction)
 watch(() => route.fullPath, dismissReaction)
 const hint = computed(() => {
   switch (contextPath.value) {
-    case '/': return '先看课程介绍和西天目山考察导览，再按五个板块依次推进。'
+    case '/': return '从入山序的来信开始。展开信里的研学地图，就能找到每一站的任务。'
     case '/methods': return '望闻问切的入门题可以帮助你练习区分事实与解释。'
     case '/library': return '按植被、土壤、气候或方法筛选，找到与当前问题直接相关的摘要。'
     case '/explore': return '先记录你在画面中能直接看到的内容，再把推测放进“疑问”。'
@@ -98,9 +98,16 @@ async function ask(value = question.value) {
   asking.value = true
   error.value = ''
   try {
-    const reply = await store.askGuide(text, contextPath.value, context, history)
-    if (reply.fallback_reason === 'not_configured' && guideAIActive.value) void refreshGuideConnection().catch(() => {})
-    completeGuideTurn(turnId, reply, reply.mode === 'generative' ? 'AI 导学' : reply.fallback_reason === 'unavailable' ? 'AI 暂不可用 · 已切换规则与课程资料' : reply.mode === 'learning_context' ? '学习记录' : '课程资料')
+    const salutation = text.normalize('NFKC').replace(/[\s，,。.!！?？、~～]/gu, '')
+    if (/^(?:小目)?(?:你好|您好|哈[啰喽罗]|嗨|在吗|在不在|早上好|早安|上午好|中午好|下午好|晚上好|hello|hi|hey)[呀啊哦哇]*(?:小目)?$/iu.test(salutation)) {
+      const answer = '你好呀，我是小目，你的天目山考察伙伴。' + hint.value
+      completeGuideTurn(turnId, { answer, sources: [] }, '小目问候')
+      speak(answer)
+    } else {
+      const reply = await store.askGuide(text, contextPath.value, context, history)
+      if (reply.fallback_reason === 'not_configured' && guideAIActive.value) void refreshGuideConnection().catch(() => {})
+      completeGuideTurn(turnId, reply, reply.mode === 'generative' ? 'AI 导学' : reply.fallback_reason === 'unavailable' ? 'AI 暂不可用 · 已切换规则与课程资料' : reply.mode === 'learning_context' ? '学习记录' : '课程资料')
+    }
     await nextTick()
     const chat = document.querySelector('.guide-chat')
     chat?.scrollTo({ top: chat.scrollHeight })
@@ -148,7 +155,7 @@ async function ask(value = question.value) {
       <button class="icon-button" type="submit" title="发送问题" aria-label="发送问题" :disabled="asking || !question.trim()"><Send :size="16" /></button>
     </form>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p class="xiaomu-data-note">{{ guideAIActive ? 'AI 将结合当前学习记录和草稿回答；判题由程序完成。' : demoMode ? '本地导学：依据本机记录与课程资料。可在 AI 设置中连接 chatECNU。' : '依据学习记录与课程资料回答；可在 AI 设置中连接 chatECNU。' }}</p>
+    <p class="xiaomu-data-note">{{ guideAIActive ? 'AI 会结合当前学习记录和草稿回答。' : sharedGuideAI ? '小目可以依据课程资料和本机学习记录提供提示。' : '小目可以依据课程资料和学习记录提供提示，也可在 AI 设置中连接 chatECNU。' }}</p>
     </template>
   </section>
 </template>

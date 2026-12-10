@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './student'
+import { test, expect, studentStorageKey, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import type { MethodQuestion } from '../src/course/methods'
@@ -16,6 +16,51 @@ async function correctAnswer(page: Page, q: MethodQuestion) {
   await page.getByRole('button', { name: '检查答案', exact: true }).click()
   await expect(page.locator('.method-result')).toContainText('回答正确')
 }
+
+test('the tenth observation awards a plant scroll with durable illustrated notes and an offline export', async ({page})=>{
+  await page.goto('/methods?demo=1')
+  await page.getByRole('button',{name:/研学行囊：/}).click()
+  await expect(page.locator('dialog[open]')).toContainText('已完成 0 道')
+  await page.getByRole('button',{name:'合上行囊'}).click()
+  const key=await studentStorageKey(page,'geovoya:methods-v3')
+  await page.evaluate(({key,ids})=>{
+    localStorage.setItem(key,JSON.stringify({completed_question_ids:ids,attempt_count:{},visited_card_ids:[]}))
+  },{key,ids:methods.default_route.slice(0,-1)})
+  const last=methods.questions.find(q=>q.question_id===methods.default_route.at(-1))!
+  await page.goto('/methods?demo=1&question='+last.question_id)
+  await page.reload()
+  await correctAnswer(page,last)
+  await page.getByRole('button',{name:'展开植物图鉴',exact:true}).click()
+  const book=page.locator('.plant-bag[open]')
+  await book.getByLabel('我的野外记录').fill('在古道观察枝叶的排列。')
+  await book.locator('input[type=file]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEOAF/oe+D+gAAAABJRU5ErkJggg==','base64')})
+  await book.getByRole('button',{name:'保存本页'}).click()
+  await expect(book.getByRole('status')).toContainText('已存入')
+  await book.getByRole('button',{name:'合上行囊'}).click()
+  await page.goto('/?demo=1#activity-methods')
+  await page.getByRole('button',{name:/研学行囊：/}).click()
+  await expect(book.getByLabel('我的野外记录')).toHaveValue('在古道观察枝叶的排列。')
+  const download=page.waitForEvent('download')
+  await book.getByRole('button',{name:'下载整卷图文'}).click()
+  const html=await readFile((await (await download).path())!,'utf8')
+  expect(html).toContain('在古道观察枝叶的排列。')
+  expect(html).toContain('data:image/png;base64,')
+  expect(html).toContain('S. Rae')
+  await book.getByRole('button',{name:'添加植物'}).click()
+  await book.getByLabel('我的野外记录').fill('待鉴定的林下植物')
+  await page.keyboard.press('Escape')
+  await expect(book.getByRole('button',{name:'继续编辑'})).toBeFocused()
+  await book.getByRole('button',{name:'继续编辑'}).click()
+  await expect(book.getByLabel('我的野外记录')).toHaveValue('待鉴定的林下植物')
+  await book.getByRole('button',{name:'柳杉',exact:true}).click()
+  await book.getByRole('button',{name:'舍弃未保存修改并切换页面'}).click()
+  await expect(book.getByLabel('我的野外记录')).toHaveValue('在古道观察枝叶的排列。')
+  await book.getByRole('button',{name:'添加植物'}).click()
+  await book.getByLabel('我的野外记录').fill('决定舍弃的草稿')
+  await book.getByRole('button',{name:'合上行囊'}).click()
+  await book.getByRole('button',{name:'舍弃未保存修改并合上行囊'}).click()
+  await expect(book).toHaveCount(0)
+})
 
 test('all package questions grade correctly, complete the default route and persist', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
