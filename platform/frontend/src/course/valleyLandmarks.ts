@@ -1,7 +1,8 @@
 import * as T from 'three'
 import type { OutdoorStage } from '../rendering/outdoor'
 import { crossings, deckY, fenceStart, fenceEnd, places, terrainY, riverX, waterY } from './valleyLayout'
-import { joinery, lanternBounce } from '../rendering/woodland/palette'
+import { joinery, lanternBounce, type MapLibrary } from '../rendering/woodland/palette'
+import { footbridge } from '../rendering/woodland/bridge'
 import { riverRock } from '../rendering/woodland/stone'
 import type { PointXZ } from './valleyLayout'
 import type { Props } from '../rendering/woodland/batches'
@@ -10,7 +11,6 @@ import { random, Sculpture } from '../rendering/woodland/trees'
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const base = (x: number, z: number) => v(x, terrainY(x, z), z)
 const at = (p: PointXZ) => base(...p)
-type LoadTexture = (file: string, material: T.MeshStandardMaterial, normal?: boolean) => void
 
 function roof(group:T.Group,origin:T.Vector3,width:number,depth:number,eaves:number,rise:number,props:Props,wood:T.Material,slate:T.Material,color:T.Material){
   const shell=new Sculpture(),pattern=new Sculpture(),tint=new T.Color(),sideColor=new T.Color('#6f7f7d')
@@ -173,8 +173,9 @@ function lanternPaper() {
   return globe
 }
 
-export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.MeshStandardMaterial, map: LoadTexture, stage:OutdoorStage) {
-  const {wood,slate}=joinery(map)
+export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.MeshStandardMaterial, maps:MapLibrary, stage:OutdoorStage) {
+  const {map}=maps
+  const {wood,slate}=joinery(maps)
   stage.surfaces.apply(slate,'tile')
   const color=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   const metal=new T.MeshStandardMaterial({color:'#ffffff',roughness:.48,metalness:.33})
@@ -331,64 +332,28 @@ export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.Mesh
   map('cedar-study/slate-n.jpg',stone,true)
   stage.surfaces.apply(stone,'rock')
   for(const cross of crossings){
-    const cx=riverX(cross.z),wooden=cross.z>0,count=wooden?26:11
+    const cx=riverX(cross.z)
+    if(cross.z>0){
+      footbridge(props,{
+        from:[cx-3.55,cross.z],to:[cx+3.55,cross.z],width:2*cross.halfWidth,
+        deck:deckY,bed:terrainY,bays:4,boards:28,style:'ravine',
+      },wood,metal,granite)
+      continue
+    }
+    const count=11
     for(let i=0;i<count;i++){
       const x=cx-3.55+(i+.5)*7.10/count,y=deckY(x,cross.z)
       const pitch=Math.atan2(deckY(x+.08,cross.z)-deckY(x-.08,cross.z),.16)
-      if (wooden) {
-        const plank = ['#ac8056', '#95683f', '#a97749', '#a87449', '#936f4a'][i % 5]
-        add(props.box, wood, v(x, y - .095, cross.z), [7.10/count*.967, .17, 2*cross.halfWidth], plank,
-          new T.Euler(0, 0, pitch))
-      } else {
-        // Two staggered rows of basalt piers run down into the stream bed.
-        for (const side of [-1, 1]) {
-          const z = cross.z + side * (.44 + Math.sin(i * 3.11) * .05)
-          const bed = terrainY(x, z)
-          const yaw = (i % 3 - 1) * .21
-          const tilt = new T.Euler(0, yaw, pitch)
-          const depth = Math.max(.2, y - bed)
-          const rock = rocks[(i + side + 3) % rocks.length]
-          add(rock, stone, v(x, y - .25, z), [.822, .52, 1.27], '#c3cbd2', tilt)
-          add(rock, stone, v(x + .036, y - .5 * depth - .19, z), [.887, depth + .19, 1.17], '#969f9d', tilt)
-        }
-      }
-    }
-    if (!wooden) continue
-    for (let i = 0; i < count; i++) {
-      const x = cx - 3.55 + (i + .5) * 7.10 / count
+      // Two staggered rows of basalt piers run down into the stream bed.
       for (const side of [-1, 1]) {
-        add(props.tube, metal, v(x, deckY(x, cross.z) - .007, cross.z + side * 1.17), [.036, .01, .036], bronze)
-      }
-    }
-    for(const side of [-1,1]){
-      let prev:T.Vector3|undefined
-      for(let i=0;i<=4;i++){
-        const x=cx-3.45+i*1.725,z=cross.z+side*1.39,y=deckY(x,cross.z)
-        const foot=v(x,y-.33,z),cap=v(x,y+.82,z)
-        props.beam(foot,cap,.15,.14,wood,'#8c7758')
-        add(props.box, wood, cap, [.205, .088, .205], umber)
-        add(props.cone, metal, cap.clone().add(v(0, .098, 0)), [.26, .119, .26], '#6b7764', new T.Euler(0, Math.PI / 4, 0))
-        for (const h of [.1, .61, .74]) {
-          add(props.box, metal, v(x, y + h, z), [.172, .031, .157], h === .74 ? brass : bronze)
-        }
-        if (i % 2 === 1) {
-          const bed = terrainY(x, z)
-          add(props.box, granite, v(x, (bed + y - .095) / 2, z), [.37, y - bed + .125, .4], '#757d72')
-        }
-        if(prev){
-          const from = (dy: number) => prev!.clone().add(v(0, dy, 0))
-          const to = (dy: number) => cap.clone().add(v(0, dy, 0))
-          props.beam(from(-1.04), to(-1.04), .23, .206, wood, '#805637')
-          props.beam(from(-.74), to(-.74), .116, .105, wood, '#8e5c38')
-          props.beam(from(-.109), to(-.109), .093, .095, wood, '#c38f59')
-          for (let k = 1; k <= 5; k++) {
-            const center = from(0).lerp(to(0), k / 6)
-            const h = k % 3 === 0 ? .056 : .035
-            add(props.box, wood, center.add(v(0, -.415, 0)), [h, .625, .044], '#b78251')
-          }
-          props.beam(prev.clone().add(v(0,-.39,0)),cap.clone().add(v(0,-.39,0)),.068,.060,wood,'#9b8964')
-        }
-        prev=cap
+        const z = cross.z + side * (.44 + Math.sin(i * 3.11) * .05)
+        const bed = terrainY(x, z)
+        const yaw = (i % 3 - 1) * .21
+        const tilt = new T.Euler(0, yaw, pitch)
+        const depth = Math.max(.2, y - bed)
+        const rock = rocks[(i + side + 3) % rocks.length]
+        add(rock, stone, v(x, y - .25, z), [.822, .52, 1.27], '#c3cbd2', tilt)
+        add(rock, stone, v(x + .036, y - .5 * depth - .19, z), [.887, depth + .19, 1.17], '#969f9d', tilt)
       }
     }
   }

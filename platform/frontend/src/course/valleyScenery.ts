@@ -1,45 +1,18 @@
 import * as T from 'three'
 
 import { bough, random, Sculpture } from '../rendering/woodland/trees'
-const tau=Math.PI*2
+import { agedCedar, buttresses, carveBole } from '../rendering/woodland/trunks'
 const up=new T.Vector3(0,1,0)
 
 /** The green branch belongs to the neighbouring tree. Its polyline is
  * continuous all the way to the independent trunk, including on the rear side. */
 export function kingAndNeighbour(king:T.Vector3,other:T.Vector3,ground:(x:number,z:number)=>number){
-  const wood=new Sculpture(),crown=new Sculpture(),old=new T.Color('#a9a699')
-  const t=(x:number,y:number,z:number)=>king.clone().add(new T.Vector3(x,y,z))
-  const rings=76,layers=52,row=rings+1,dark=new T.Color('#8c8170'),silver=new T.Color('#f2e9d8'),shade=new T.Color()
-  const lichen = new T.Color('#99a45a')
-  for(let j=0;j<=layers;j++)for(let i=0;i<=rings;i++){
-    const u=j/layers,a=i/rings*tau
-    const flute=.5+.5*Math.sin(a*13+u*2.2+Math.sin(a*4.0-u*.7))
-    const butt=Math.max(0,Math.cos(a*6.0+Math.sin(a*3)*.67))**2.3*Math.exp(-u*15)
-    const r=(.83-.39*u+.31*Math.exp(-6*u)+.53*butt+.058*flute+.041*Math.sin(a*4+u*1.6))
-    const y=-.39+u*9.37+u**12*(.49*Math.sin(a*3)+.24*Math.sin(a*9))
-    const p=t(r*Math.cos(a)+.20*Math.sin(u*2.7),y,r*Math.sin(a)-.20*u)
-    shade.copy(dark).lerp(silver,.14+.55*flute+.18*u).multiplyScalar(.87+.14*Math.sin(a-.4))
-    const patch = Math.sin(a * 6 + u * 25) * .26 + Math.sin(a * 16 - u * 52) * .16
-    shade.lerp(lichen, T.MathUtils.clamp(1.04 - 4.5 * u + patch, 0, .77))
-    const n=wood.vertex(p,shade,i/rings*4,(y+.5)*.62)
-    if(j&&i)wood.quad(n-row-1,n-1,n,n-row)
-  }
-  // The broken crown exposes heartwood through its irregular ring of bark.
-  const end=wood.vertex(t(.09,8.63,-.21),new T.Color('#7c715b'),.5,.5)
-  for(let j=0;j<rings;j++)wood.face(end,layers*row+j+1,layers*row+j)
-  for(const [y,a,len] of [[3.30,2.2,1.75],[5.80,-.75,1.38],[6.73,1.1,1.04],[7.66,-2.15,.73]] as const){
-    const d=new T.Vector3(Math.cos(a),0,Math.sin(a)),start=t(d.x*.45,y,d.z*.45),mid=start.clone().addScaledVector(d,len*.59)
-    mid.y+=.21;const end=mid.clone().addScaledVector(d,len*.41);end.y+=.40
-    wood.tube([start,mid,end],[.23,.155,.07],old,12,.6)
-  }
-  for(let i=0;i<8;i++){
-    const a=i*tau/8+.21*Math.sin(i),d=new T.Vector3(Math.cos(a),0,Math.sin(a))
-    const tip=king.clone().addScaledVector(d,1.62+(i%3)*.36);tip.y=ground(tip.x,tip.z)-.06
-    const mid=king.clone().lerp(tip,.62);mid.y=ground(mid.x,mid.z)+.13
-    wood.tube([t(d.x*.58,.61,d.z*.58),mid,tip],[.275,.18,.025],'#a6a38b',10,.67)
-  }
-  const living='#9c9378',v=(x:number,y:number,z:number)=>other.clone().add(new T.Vector3(x,y,z))
-  wood.tube([v(0,-.15,0),v(.10,1.4,.05),v(.02,3.5,-.09),v(-.26,5.6,-.25),v(-.38,7,-.40),v(-.54,8.3,-.53)],[.51,.39,.33,.26,.13,.035],living,16,.56)
+  const wood=new Sculpture(),crown=new Sculpture()
+  agedCedar(wood,king,ground)
+  const living='#d5c097',v=(x:number,y:number,z:number)=>other.clone().add(new T.Vector3(x,y,z))
+  const leader=(u:number)=>v(-.54*u+.14*Math.sin(4.1*u),8.32*u,-.53*u+.13*Math.sin(3.5*u))
+  carveBole(wood,{centre:leader,radius:.398,height:8.32,seed:423,bark:living})
+  buttresses(wood,other,.398,423,ground,living)
   const rnd=random(924)
   function sprays(base: T.Vector3, axis: T.Vector3, size: number) {
     const dir = axis.clone().normalize(), side = new T.Vector3(-dir.z, 0, dir.x).normalize()
@@ -76,7 +49,7 @@ export function kingAndNeighbour(king:T.Vector3,other:T.Vector3,ground:(x:number
     const a = i * 2.39996, t = i / 22
     const y = 4.44 + t * 3.86, r = 1.68 * (1 - t) ** .62 + .16
     const d = new T.Vector3(Math.cos(a), 0, Math.sin(a))
-    const base = v(-.12 - .42 * t, y, -.17 - .36 * t)
+    const base = leader(y/8.32)
     const mid = base.clone().addScaledVector(d, r * .52)
     const end = base.clone().addScaledVector(d, r)
     mid.y += -.19 + t * .28

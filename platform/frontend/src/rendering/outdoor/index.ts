@@ -28,6 +28,7 @@ export function createOutdoorStage(renderer:T.WebGLRenderer, scene:T.Scene, came
   const skylight=skylightCache(renderer,scene,options.bounds,options.actor?.root)
   const surfaces=surfaceLibrary(light.uniforms,skylight)
   const optics=createOptics(renderer,scene,camera,light,options.actor)
+  const details=new Set<(camera:T.PerspectiveCamera, economy:boolean)=>void>()
   let water:WaterSurface | undefined
   let closed=false
   function invalidate() {
@@ -57,6 +58,12 @@ export function createOutdoorStage(renderer:T.WebGLRenderer, scene:T.Scene, came
   }
   return {
     surfaces, addWater, getLook:light.getLook, setLook, invalidate, resize,
+    // Resolve geometry once from the viewer, before any auxiliary camera
+    // renders. Reflections must see the same silhouette as the main view.
+    onDetailUpdate(update:(camera:T.PerspectiveCamera, economy:boolean)=>void) {
+      details.add(update)
+      return ()=>{ details.delete(update) }
+    },
     get waterMesh(){return water?.mesh},
     ripple(point:T.Vector3,strength=1){water?.ripple(point,strength)},
     get transitioning(){return !!fade},
@@ -73,6 +80,7 @@ export function createOutdoorStage(renderer:T.WebGLRenderer, scene:T.Scene, came
         }
       }
       light.update(deltaSeconds)
+      for(const update of details)update(camera,!optics.enhanced)
       skylight.draw(water?.mesh)
       water?.update(deltaSeconds)
       water?.reflection.render(deltaSeconds)
@@ -81,6 +89,7 @@ export function createOutdoorStage(renderer:T.WebGLRenderer, scene:T.Scene, came
     dispose() {
       if(closed)return
       closed=true
+      details.clear()
       skylight.dispose()
       surfaces.dispose()
       optics.dispose()

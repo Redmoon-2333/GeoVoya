@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { footbridge } from '../rendering/woodland/bridge'
 import { Sculpture } from '../rendering/woodland/trees'
 import { joinery, lanternBounce, type MapLibrary } from '../rendering/woodland/palette'
 import type { Props } from '../rendering/woodland/batches'
@@ -53,7 +54,7 @@ function tiledRoof() {
 }
 
 export function pavilion(stage:OutdoorStage, group:T.Group, props:Props, maps:MapLibrary) {
-  const {wood,slate}=joinery(maps.map)
+  const {wood,slate}=joinery(maps)
   stage.surfaces.apply(slate,'tile')
   const timber='#875637',chestnut='#683e2d',trim='#ad7245'
   const brass=new T.MeshStandardMaterial({color:'#d7a259',metalness:.58,roughness:.39})
@@ -139,23 +140,11 @@ export function pavilion(stage:OutdoorStage, group:T.Group, props:Props, maps:Ma
   group.add(cap)
   for(const [y,s,h] of [[5.16,.62,.196],[5.34,.389,.16],[5.55,.253,.34],[5.74,.115,.23]])
     props.add(props.ball,brass,edge(0,0,y!),[s!,h!,s!],'#ffe2a5')
-  // Short, stepped timber approach on the open side.
-  for(let j=0;j<31;j++) {
-    const r=2.31+j*.234, dir=new T.Euler(0,Math.PI/3,0)
-    const p=edge(1.5,r,.752-.022*j)
-    props.add(props.box,wood,p,[1.49,.128,.226],j%3?timber:trim,dir)
-    if(j%5!==0)continue
-    for(const s of [-1,1]){
-      const a=p.clone().add(v(s*.625,0,0).applyEuler(dir))
-      props.beam(a.clone().add(v(0,-1.52,0)),a.clone().add(v(0,.58,0)),.115,.115,wood,chestnut,true)
-      props.add(props.ball,brass,a.clone().add(v(0,.60,0)),[.135,.095,.135],'#ffffff')
-      if(j!==30){
-        const b=a.clone().add(v(0,-.11,1.17).applyEuler(dir))
-        for(const h of [-.13,.458])
-          props.beam(a.clone().add(v(0,h,0)),b.clone().add(v(0,h,0)),.084,.091,wood,timber)
-      }
-    }
-  }
+  const a=edge(1.5,2.19,0),b=edge(1.5,9.447,0)
+  footbridge(props,{
+    from:[a.x,a.z],to:[b.x,b.z],width:1.49,style:'pavilion',boards:31,bays:6,
+    deck:(x,z)=>.824-.094*Math.hypot(x-a.x,z-a.z),bed:()=>-1.3,
+  },wood,brass,granite)
   lanternBounce(wood,stage,centres)
   stage.surfaces.apply(wood,'timber')
 }

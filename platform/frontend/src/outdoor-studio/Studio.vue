@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
-import { Camera, Check, ChevronLeft, ChevronRight, CloudRain, Download, EyeOff, Footprints, Mouse, RotateCcw, SlidersHorizontal, Sun, Sunset, Upload } from 'lucide-vue-next'
+import { Camera, Check, ChevronLeft, ChevronRight, CloudRain, Download, EyeOff, Footprints, Mouse, Mountain, RotateCcw, ScanSearch, SlidersHorizontal, Sun, Sunset, Upload } from 'lucide-vue-next'
 import { decodeLook } from '../rendering/outdoor/looks'
-import { createStudio, maps, type MapName } from './controller'
+import { createStudio, maps, studies, type MapName } from './controller'
 import { copyLook, isLookName, looks, readLook, type LookName, type OutdoorLook } from '../rendering/outdoor'
 import brand from '../assets/valley/brand.webp?inline'
 
@@ -10,7 +10,13 @@ const args=new URLSearchParams(location.search)
 const scene=ref<MapName>(args.get('scene')==='valley'?'valley':'pond')
 const initial=args.get('look')
 const preset=ref<LookName>(isLookName(initial)?initial:'dawn')
-const index=ref(Math.min(2,Math.max(0,parseInt(args.get('shot')||'0',10)||0)))
+const panoramaCount=computed(()=>maps[scene.value].shots.length)
+const last=panoramaCount.value+studies[scene.value].length-1
+const index=ref(Math.min(last,Math.max(0,parseInt(args.get('shot')||'0',10)||0)))
+const detail=computed(()=>index.value>=panoramaCount.value)
+const poses=computed(()=>detail.value?studies[scene.value]:maps[scene.value].shots)
+const slot=computed(()=>detail.value?index.value-panoramaCount.value:index.value)
+let landscape=detail.value?0:index.value, study=detail.value?slot.value:0
 const canvas=ref<HTMLCanvasElement>(),file=ref<HTMLInputElement>()
 const ready=ref(false),failed=ref(false),eco=ref(args.get('quality')==='school'),enhanced=ref(false)
 const recipe=decodeLook(args.get('recipe'))
@@ -86,7 +92,15 @@ function link() {
   history.replaceState(null,'',url)
 }
 function selectShot(i:number){
-  index.value=(i+maps[scene.value].shots.length)%maps[scene.value].shots.length
+  const local=(i+poses.value.length)%poses.value.length
+  if(detail.value)study=local
+  else landscape=local
+  index.value=(detail.value?panoramaCount.value:0)+local
+  control?.shot(index.value)
+  link()
+}
+function toggleStudies(){
+  index.value=detail.value?landscape:panoramaCount.value+study
   control?.shot(index.value)
   link()
 }
@@ -98,7 +112,10 @@ function quality(enable:boolean){
 async function changeMap(name:MapName) {
   if(!control)return
   ready.value=false
-  if(scene.value!==name)index.value=0
+  if(scene.value!==name){
+    landscape=study=0
+    index.value=detail.value?maps[name].shots.length:0
+  }
   scene.value=name
   link()
   try{
@@ -135,8 +152,8 @@ function key(e:KeyboardEvent){
   if(e.key.toLowerCase()==='h')hidden.value=!hidden.value
   if(e.key==='Escape')hidden.value=false
   if(e.target instanceof HTMLInputElement)return
-  if(e.key==='ArrowLeft')selectShot(index.value-1)
-  if(e.key==='ArrowRight')selectShot(index.value+1)
+  if(e.key==='ArrowLeft')selectShot(slot.value-1)
+  if(e.key==='ArrowRight')selectShot(slot.value+1)
 }
 function lost(e:Event){e.preventDefault();failed.value=true;control?.dispose();control=undefined}
 onMounted(()=>{
@@ -168,16 +185,20 @@ function retry(){location.reload()}
           <h1>山林光影室</h1>
         </header>
         <div class="actions">
+          <button class="study" :disabled="!ready" @click="toggleStudies">
+            <Mountain v-if="detail" /><ScanSearch v-else />
+            {{ detail?'返回全景':'模型近看' }}
+          </button>
           <button title="保存无界面画面" aria-label="保存画面" :disabled="!ready" @click="saveImage"><Camera /></button>
           <button title="隐藏面板 (H)" aria-label="隐藏面板" @click="hidden=true"><EyeOff /></button>
         </div>
         <footer>
-          <div class="camera-bar">
-            <button aria-label="上一个机位" @click="selectShot(index-1)"><ChevronLeft /></button>
-            <button v-for="(pose,i) in maps[scene].shots" :key="pose.title" :aria-pressed="i===index" @click="selectShot(i)">
+          <div class="camera-bar" role="group" :aria-label="detail?'模型近景机位':'全景机位'">
+            <button aria-label="上一个机位" @click="selectShot(slot-1)"><ChevronLeft /></button>
+            <button v-for="(pose,i) in poses" :key="pose.title" :aria-pressed="i===slot" @click="selectShot(i)">
               {{ pose.title }}
             </button>
-            <button aria-label="下一个机位" @click="selectShot(index+1)"><ChevronRight /></button>
+            <button aria-label="下一个机位" @click="selectShot(slot+1)"><ChevronRight /></button>
           </div>
           <span class="help"><Mouse />拖动旋转　滚轮缩放　点击水面</span>
         </footer>

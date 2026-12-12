@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Lighting } from './lighting'
-import { fullscreen, atmosphere, bloom, composite } from './post'
+import { fullscreen, atmosphere, bloom, composite, economyOutput } from './post'
 
 export interface MovingShadow {
   /** Origin at the character's feet, dimensions in world units. */
@@ -76,6 +76,9 @@ export function createOptics(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.P
   const frame = new T.WebGLRenderTarget(1,1,{
     type:T.HalfFloatType,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType),samples,
   })
+  // Only allocate the single-sample buffer when running the lighter profile
+  // on a float-capable device. No floating point extension -> direct output.
+  const lite = new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType})
   const target = () => new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false})
   const air = target(), narrow = target(), broad = target()
   const clipToWorld = new T.Matrix4()
@@ -88,6 +91,7 @@ export function createOptics(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.P
   }
   const pass = (fragmentShader:string, uniforms:Record<string,T.IUniform>, toneMapped=false) =>
     new T.ShaderMaterial({uniforms,vertexShader:fullscreen,fragmentShader,depthTest:false,depthWrite:false,toneMapped})
+  const resolveLite=pass(economyOutput,{picture:{value:lite.texture},pixel:{value:pixel}},true)
   const scatter = pass(atmosphere,common)
   const extract = pass(bloom,{source:{value:frame.texture},stepUV:{value:new T.Vector2()},extract:{value:true}})
   const expand = pass(bloom,{source:{value:narrow.texture},stepUV:{value:new T.Vector2()},extract:{value:false}})
@@ -110,12 +114,14 @@ export function createOptics(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.P
     resize(economy:boolean) {
       enabled=hdr && !economy
       light.setEconomy(!enabled)
+      renderer.getDrawingBufferSize(size)
+      pixel.set(1/Math.max(1,size.x),1/Math.max(1,size.y))
       if(!enabled) {
         for(const t of [frame,air,narrow,broad])t.setSize(1,1)
+        if(hdr)lite.setSize(size.x,size.y)
         return
       }
-      renderer.getDrawingBufferSize(size)
-      pixel.set(1/size.x,1/size.y)
+      lite.setSize(1,1)
       frame.setSize(size.x,size.y)
       air.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2))
       narrow.setSize(Math.ceil(size.x/4),Math.ceil(size.y/4))
@@ -124,11 +130,17 @@ export function createOptics(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.P
       expand.uniforms.stepUV!.value.copy(pixel).multiplyScalar(7.50)
     },
     render() {
-      if (!enabled) {
+      if(!hdr){
         renderer.render(scene,camera)
         return
       }
       const saved=renderer.getRenderTarget()
+      if(!enabled){
+        renderer.setRenderTarget(lite)
+        renderer.render(scene,camera)
+        execute(resolveLite,saved)
+        return
+      }
       renderer.setRenderTarget(frame)
       renderer.render(scene,camera)
       const map=light.sun.shadow.map?.depthTexture
@@ -154,7 +166,7 @@ export function createOptics(renderer:T.WebGLRenderer, scene:T.Scene, camera:T.P
     },
     dispose() {
       actor?.dispose()
-      for (const r of [frame,air,narrow,broad,plane,scatter,extract,expand,grade])r.dispose()
+      for (const r of [frame,lite,air,narrow,broad,plane,scatter,extract,expand,grade,resolveLite])r.dispose()
     },
   }
 }

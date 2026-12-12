@@ -3,7 +3,9 @@ import type { OutdoorStage } from '../outdoor'
 import type { Props } from './batches'
 import { woodlandTree, type Pt } from './trees'
 import { treeBark, type MapLibrary } from './palette'
-import { canopyMaterial } from './foliage'
+import { buttresses } from './trunks'
+import { Sculpture } from './sculpture'
+import { botanicalLeaves, canopyMaterial } from './foliage'
 
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 
@@ -11,7 +13,7 @@ const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
  * Distribution is the map designer's decision. The same palette, wind and
  * sunlight drive the forest at each level of detail. */
 export function forestKit(stage:OutdoorStage, props:Props, maps:MapLibrary, soil:(x:number,z:number)=>number) {
-  const bark=treeBark(stage,maps)
+  const bark=treeBark(stage,maps), flecked=treeBark(stage,maps,false)
   const canopyTime = stage.uniforms.windClock
   const broadLeaves = canopyMaterial(true, canopyTime)
   const needleLeaves = canopyMaterial(false, canopyTime)
@@ -85,22 +87,42 @@ export function forestKit(stage:OutdoorStage, props:Props, maps:MapLibrary, soil
       props.add(treeCard, material, anchor, [width*.89, h * 1.01, width*.89], tint, new T.Euler(0, angle + d, 0))
     }
   }
-  const species = [woodlandTree(false, 23), woodlandTree(true, 37), woodlandTree(false, 48), woodlandTree(true, 117)]
-  for (const t of species) {
-    t.wood.userData.sector = 21
-    t.leaves.userData.sector = 21
+  const twigs=botanicalLeaves(stage,true)
+  const species=[23,37,48,117,79,134].map((seed,index)=>{
+    const tree=woodlandTree(index%2===1,seed)
+    const reduced=woodlandTree(index%2===1,seed,true)
+    props.detail(tree.wood,{distant:reduced.wood,radius:13})
+    props.detail(tree.leaves,{distant:reduced.leaves,radius:12})
+    tree.sprigs!.userData.noShadow=true
+    tree.sprigs!.userData.omitFromMirror=true
+    props.detail(tree.sprigs!,{radius:0,limit:12})
+    return tree
+  })
+  // Model the roots against the actual height field, including the steep
+  // downhill side. Each group shares one draw and a single tree material.
+  const collars=[new Sculpture(),new Sculpture()]
+  function finishRoots(){
+    for(const [i,form] of collars.entries()){
+      const g=form.bake()
+      if(!g.getAttribute('position').count){g.dispose();continue}
+      g.name='林下 · 板根'
+      props.add(g,i?flecked:bark,v(0,0,0),[1,1,1],'#ffffff')
+    }
   }
-  function realTree(x: number, z: number, height:number, index:number, tint?:T.Color|string) {
+  function realTree(x: number, z: number, height:number, index:number, tint?:T.Color|string, edge=false) {
     const tree = species[index % species.length]!
-    const scale = height / (index % 2 ? 5.7 : 7.9)
+    const scale = height / tree.height
     const rotation = new T.Euler(0, index * 2.39, 0)
     const base = v(x, soil(x, z) - .075, z)
     const size: Pt = [scale, scale, scale]
-    props.add(tree.wood, bark, base, size, '#ffffff', rotation)
+    const offset=tree.radius*scale
+    buttresses(collars[index%2]!,base,offset,tree.seed,soil,tree.bark,edge,rotation.y)
+    props.add(tree.wood, index%2?flecked:bark, base, size, '#ffffff', rotation)
     const sunTint = tint ?? (index % 7 === 0 ? '#ffe4a2' : '#ffffff')
+    props.add(tree.sprigs!,twigs,base,size,sunTint,rotation)
     props.add(tree.leaves, index % 2 ? broadLeaves : needleLeaves, base, size, sunTint, rotation)
   }
-  return {bark, broadLeaves, needleLeaves, realTree, backdrop}
+  return {bark, broadLeaves, needleLeaves, realTree, backdrop, finishRoots}
 }
 
 /** Release instanced buffers once, even when a geometry spans several sectors.

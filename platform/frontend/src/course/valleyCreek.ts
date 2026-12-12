@@ -1,12 +1,16 @@
 import * as T from 'three'
 import { createCascade } from '../rendering/outdoor/cascade'
 import type { OutdoorStage } from '../rendering/outdoor'
+import { herbBeds } from '../rendering/woodland/habitat'
 import { floweringShoot } from '../rendering/woodland/blossoms'
+import { botanicalLeaves } from '../rendering/woodland/foliage'
 import { meadowGeometry, groundLeaves, borderPlants } from '../rendering/woodland/floor'
 import { bounds, crossings, paths, riverX, terrainY, waterY } from './valleyLayout'
 import { random, Sculpture } from '../rendering/woodland/trees'
 import type { Pt } from '../rendering/woodland/trees'
-import { riverRock } from '../rendering/woodland/stone'
+import { bedRotation, riverRock, washGravel } from '../rendering/woodland/stone'
+import type { Specimens } from '../rendering/woodland/specimens'
+import type { Props } from '../rendering/woodland/batches'
 
 type Field = (x: number, z: number) => number
 type Maps = (file: string, material: T.MeshStandardMaterial, normal?: boolean) => void
@@ -189,17 +193,20 @@ function trailPaving(props:Batches, stone:T.Material, soil:Field, rng:()=>number
   }
 }
 
-function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, stage:OutdoorStage) {
+function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, stage:OutdoorStage,models:Specimens,batches:Props) {
   const rng=random(30473)
-  const grass=meadowGeometry('grass',410), fern=meadowGeometry('fern',63)
+  const grass=meadowGeometry('grass',410)
+  const {ferns,frond}=models
+  batches.detail(grass,{distant:meadowGeometry('grass',410,true),radius:6,limit:24})
   const flowers=meadowGeometry('flower',5)
+  batches.detail(flowers,{radius:0,limit:24})
   const leaves=groundLeaves(stage)
-  borderPlants(props,leaves,soil,(x,z)=>{
+  borderPlants({add:props.add,detail:batches.detail.bind(batches)},leaves,soil,(x,z)=>{
     const edge=trail(x,z), water=Math.abs(x-riverX(z))
-    if(edge<.82||water<1.94||(water<4&&nearCrossing(z)))return 0
+    if(edge<.83||water<1.84||(water<4&&nearCrossing(z)))return 0
     const bank=1-smoothstep(water,2.5,3.3)
     const path=1-smoothstep(edge,1.9,3.4)
-    return (.34*path+.73*bank+.11)*smoothstep(noise(x*.88,z*.88),.17,.65)
+    return (.45*path+.92*bank+.14)*smoothstep(noise(x*.88,z*.88),.17,.65)
   },bounds,1907)
   for(let i=0;i<5350;i++) {
     const z=-26+rng()*59
@@ -209,20 +216,31 @@ function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, sta
     if(dist<1.08+rng()*.28 || bank<2.07 || (bank<3.85 && nearCrossing(z)))continue
     const patch=noise(x*.65,z*.65)
     if(patch<.32 || (dist>4.5 && rng()>.58))continue
-    const kind=patch>.61&&rng()<.087?flowers:rng()<.048?fern:grass
-    const scale=(.29+.92*rng())*(kind===fern?1.24:1)
+    const kind=patch>.61&&rng()<.087?flowers:rng()<(bank<3.5?.15:.066)?ferns[i%4]!:grass
+    const fern=kind!==grass&&kind!==flowers
+    const scale=(.29+.92*rng())*(fern?1.29:1)
     const tint=new T.Color().setScalar(.64+rng()*.50)
-    props.add(kind,leaves,point(x,soil(x,z)-.035,z),
-      [scale*1.15,scale*1.03,scale*1.15],tint,new T.Euler(0,rng()*tau,0))
+    props.add(kind,fern?frond:leaves,point(x,soil(x,z)-(fern?.006:.035),z),
+      [scale*1.15,scale*(fern?1.22:1.03),scale*1.15],tint,new T.Euler(0,rng()*tau,0))
   }
   for(let i=0;i<72;i++){
     const z=-29+rng()*5.1, side=rng()<.5?-1:1
     const x=riverX(z)+side*(2.22+rng()*2.54)
     const size=.72+rng()*.92
-    props.add(fern,leaves,point(x,soil(x,z)-.076,z),[size,size,size],
+    props.add(ferns[i%4]!,frond,point(x,soil(x,z)-.04,z),[size,size,size],
       '#c3c989',new T.Euler(0,rng()*tau,0))
   }
-  const bloom = floweringShoot()
+  const petals=botanicalLeaves(stage)
+  herbBeds({add:props.add,detail:batches.detail.bind(batches)},petals,soil,(x,z)=>{
+    const offset=Math.abs(x-riverX(z)),edge=trail(x,z)
+    if(offset<1.86||edge<1.12||offset<4&&nearCrossing(z))return 0
+    const light=smoothstep(noise(.41*x+.39,.43*z-.14),.24,.69)
+    const moist=1-smoothstep(offset,2.67,4.1)
+    return .086+.82*moist+.55*light*smoothstep(edge,1.19,2.19)
+  },bounds,8501)
+  const shrubs=[5208,1771,7826].map(seed=>batches.detail(floweringShoot(seed),{
+    radius:5.1,distant:floweringShoot(seed,true),
+  }))
   const blooms = random(7871)
   for (const [x,z] of [[2.45,26.4],[-5.95,23.3],[3.22,21.8],[-6.4,14.8],[.3,6.4],[-8.4,2.2],
     [-8.5,6.15],[14.53,8.3],[9,5.6],[-10.18,-11.24],[-17.9,-10.6],[-3.07,-5.1],[-19.8,-18.95]]) {
@@ -230,7 +248,7 @@ function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, sta
       const u = x + (blooms()-.5)*1.48, w = z + (blooms()-.5)*1.64
       if (trail(u,w) < 1.28 || Math.abs(u-riverX(w)) < 1.93) continue
       const s = .48 + blooms()*.64
-      props.add(bloom, leaves, point(u,soil(u,w)-.08,w), [s,s,s],
+      props.add(shrubs[j%shrubs.length]!, petals, point(u,soil(u,w)-.033,w), [s,s,s],
         j%3 ? '#fff6e6' : '#d9e8fb', new T.Euler(0,blooms()*tau,0))
     }
   }
@@ -292,14 +310,14 @@ function springHead(batches:Batches, stones:T.BufferGeometry[], material:T.Mater
   return cascade
 }
 
-export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Maps,
-  soil: Field, distance: Field, noise: Field, stage:OutdoorStage) {
+export function creekDetails(batches: Props, textures: Set<T.Texture>, map: Maps,
+  soil: Field, distance: Field, noise: Field, stage:OutdoorStage,models:Specimens) {
   const trail:Field=(x,z)=>z>25 ? Math.abs(x-.32*Math.min(z-25,1.8)) : distance(x,z)
   const stone=new T.MeshStandardMaterial({vertexColors:true, roughness:.79})
   const shadow=contactField()
   const props:Batches={
     add(geometry,material,position,scale,tint,rotation){
-      if (material===stone) shadow.dab(position,Math.max(scale[0],scale[2])*.78,.84)
+      if (material===stone || material===models.stone) shadow.dab(position,Math.max(scale[0],scale[2])*.78,.84)
       else if (position.y!==0) shadow.dab(position,scale[0]*.31,.59)
       batches.add(geometry,material,position,scale,tint,rotation)
     }
@@ -308,7 +326,7 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
   map('cedar-study/slate-n.jpg',stone,true)
   stage.surfaces.apply(stone,'rock')
   const rocks=[riverRock(72,false),riverRock(1251,true)]
-  const shelves=[riverRock(834,true,true),riverRock(820,false,true),riverRock(557,false,true)]
+  const shelves=models.stones
   const rng=random(5491)
   const eddies:T.Vector3[]=[]
   // Broken schist outcrops occur in groups and jut out of the bank in ledges.
@@ -317,9 +335,10 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
       const z=z0+(rng()-.5)*3.55
       const x=riverX(z)+side*(1.69+rng()*.96)
       const size=.42+rng()*.91
-      const y=soil(x,z)-.10
-      props.add(shelves[i%3],stone,point(x,y,z),[size, .58+size*.36, size*1.41],
-        new T.Color('#9daba8').multiplyScalar(.78+rng()*.27),new T.Euler(rng()*.21,.62+rng()*.31,-side*.12))
+      const y=soil(x,z)-.06-.066*size
+      props.add(shelves[(i+Math.abs(z0))%6],models.stone,point(x,y,z),[size, .58+size*.36, size*1.41],
+        new T.Color('#c1d0cf').multiplyScalar(.8+rng()*.32),
+        bedRotation(soil,x,z,size,new T.Euler(rng()*.21,.44+rng()*.71,-side*.09)))
       if(y-waterY(z)<.12)eddies.push(point(x,size*.55,z))
     }
   }
@@ -332,7 +351,10 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
     const rise=size*(.41+rng()*.49)
     const moss=bed>-.08 && rng()<.44
     const tint=new T.Color('#c4d3cc').multiplyScalar(.59+rng()*.55)
-    props.add(size>.66?shelves[moss?0:1+i%2]:rocks[moss?1:0],stone,point(x,y,z),[size*1.33,rise,size],tint,new T.Euler(.06,rng()*tau,rng()*.35))
+    const eroded=size>.41
+    const pose=bedRotation(soil,x,z,size,new T.Euler(.06,rng()*tau,rng()*.18))
+    props.add(eroded?shelves[i%6]:rocks[moss?1:0],eroded?models.stone:stone,
+      point(x,y-.079*rise,z),[size*1.33,rise,size],tint,pose)
     if(bed<.03 && bed+rise*.49>-.07)eddies.push(point(x,size*.45,z))
   }
   for(let i=0;i<44;i++) {
@@ -345,13 +367,19 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
     eddies.push(point(x,size*.48,z))
   }
   for(const dx of [-.78,0,.66])eddies.push(point(riverX(-25.45)+dx,.75,-25.45))
+  const gravel={add:props.add,detail:batches.detail.bind(batches)}
+  for(const side of [-1,1]){
+    washGravel(gravel,stone,soil,(_,z)=>waterY(z),t=>{
+      const z=t*56-25,x=riverX(z)
+      if(!nearCrossing(z))return [x+side*.88,z,x+side*3.56,z]
+    },128,186+side)
+  }
   const water=valleyWater(stage,eddies)
-  const cascade=springHead(props,shelves,stone,soil,stage)
+  const cascade=springHead(props,shelves,models.stone,soil,stage)
   trailPaving(props,stone,soil,rng)
-  growBankPlants(props,soil,trail,noise,stage)
+  growBankPlants(props,soil,trail,noise,stage,models,batches)
   shadow.texture.needsUpdate=true
   textures.add(shadow.texture)
   const ground=valleyGround(map,soil,trail,noise,shadow.texture)
-  stage.surfaces.apply(ground.material,'soil')
-  return {...water,ground,cascade,stone,shelves}
+  return {...water,ground,cascade,stone:models.stone,shelves}
 }

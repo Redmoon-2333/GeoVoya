@@ -2,7 +2,7 @@ import * as T from 'three'
 import type { LightUniforms } from './lighting'
 import { shelterUniforms, shelterSample, shelterLight, type SkyCache } from './skylight'
 
-export type Surface = 'rock' | 'timber' | 'bark' | 'soil' | 'leaves' | 'grass' | 'fabric' | 'tile'
+export type Surface = 'rock' | 'boulder' | 'timber' | 'bark' | 'soil' | 'leaves' | 'grass' | 'fabric' | 'tile'
 type Lit = T.MeshStandardMaterial | T.MeshLambertMaterial
 type Shader = Parameters<T.Material['onBeforeCompile']>[0]
 
@@ -27,9 +27,21 @@ const position = /* glsl */ `
 const timberUV = /* glsl */ `
   vec3 span = vec3(length(objectFrame[0].xyz),length(objectFrame[1].xyz),length(objectFrame[2].xyz));
   vec3 plank = transformed*span;
-  vec2 grainUV = span.y>max(span.x,span.z) ? vec2(plank.y,plank.x+plank.z) :
-    (span.z>span.x ? vec2(plank.z,plank.x+plank.y) : vec2(plank.x,plank.y+plank.z));
-  grainUV = grainUV.yx*vec2(1.78,.56) + fract(objectFrame[3].xz*.673);
+  bool vertical=span.y>max(span.x,span.z);
+  vec3 axial=vertical?plank.xzy:(span.z>span.x?plank:plank.zyx);
+  vec3 unitBoard=vertical?transformed.xzy:(span.z>span.x?transformed:transformed.zyx);
+  vec3 beamNormal=vertical?normal.xzy:(span.z>span.x?normal:normal.zyx);
+  vec2 boardOffset = fract(objectFrame[3].xy*vec2(1.871,5.117)+objectFrame[3].zy*vec2(3.617,2.471));
+  float endFace=smoothstep(.46,.86,abs(beamNormal.z));
+  vec2 grainUV = mix(vec2(axial.x+axial.y,axial.z),axial.xy,endFace)*vec2(1.08,.686)+boardOffset;
+  growthRings=vec4(axial.xy+vec2(.057,.026)+.12*boardOffset,endFace,
+    smoothstep(.415,.505,min(abs(unitBoard.x),abs(unitBoard.y))));
+  #ifdef USE_AOMAP
+    vAoMapUv=grainUV;
+  #endif
+  #ifdef USE_ROUGHNESSMAP
+    vRoughnessMapUv=grainUV;
+  #endif
   #ifdef USE_MAP
     vMapUv = grainUV;
   #endif
@@ -97,11 +109,44 @@ const moss = /* glsl */ `
   roughnessFactor=mix(roughnessFactor,.92,mossCover*.8);
 `
 const bark = /* glsl */ `
-  float forestFloor = 1.-smoothstep(.18,2.72,surfacePoint.y-groundBase);
-  float lichen = smoothstep(.54,.68,pores+.136*forestFloor+.033*upward+fine.b*.043);
-  vec3 olive = vec3(.087,.139,.040)*(.54+fine.r);
-  diffuseColor.rgb=mix(diffuseColor.rgb,olive,lichen*(.21+.59*forestFloor));
-  diffuseColor.rgb *= (.85+large.r*.32)*(1.-.12*forestFloor);
+  float forestFloor=1.-smoothstep(.22,2.44,surfacePoint.y-groundBase+.28*(large.g-.5));
+  vec2 trunk=vec2(surfacePoint.x*.69+surfacePoint.z*.91,surfacePoint.y*.42);
+  vec4 patchy=texture2D(weather,trunk*.78+large.gr*.051);
+  float speckle=texture2D(weather,trunk*5.73).r;
+  float groove=smoothstep(.09,.45,dot(diffuseColor.rgb,vec3(.45,.43,.12)));
+  float colony=patchy.r*.54+large.r*.24+fine.r*.22;
+  float colonyBreak=.62*smoothstep(.35,.58,speckle)+.38*fine.b;
+  float velvet=smoothstep(.65,.767,colony+.14*forestFloor+.085*colonyBreak+.073*upward);
+  float pearl=smoothstep(.728,.758,patchy.b*.68+speckle*.22+patchy.r*.18)*(.22+.62*fine.g);
+  vec3 green=mix(vec3(.036,.074,.016),vec3(.216,.265,.044),colonyBreak);
+  #if defined(WOODLAND_LICHEN) && defined(USE_MAP)
+    vec2 growthUV=vMapUv*vec2(.88,1.73)+fine.gb*.004;
+    vec3 mossFibre=texture2D(colonyTexture,growthUV).rgb;
+    float pad=smoothstep(.022,.173,mossFibre.g);
+    // Break the large patches along real bark fissures. A dry, sun-facing
+    // ridge retains islands of grey-green lichen instead of a solid coat.
+    float crevice=1.-groove;
+    float fringe=pad*.109+speckle*.059+crevice*.049+.041*(fine.g-.5);
+    green=mix(green,mossFibre*vec3(.72,.85,.65),.86);
+    velvet=smoothstep(.724,.852,colony+.145*forestFloor+fringe+.070*upward);
+    float velour=.68*pad+.32*speckle;
+    green*=.67+.59*velour;
+    normal=normalize(normal+mat3(viewMatrix)*vec3(fine.g-.5,large.g-.5,fine.a-.5)*velvet*.216);
+  #endif
+  diffuseColor.rgb*= (.84+.28*large.r)*(.91+.29*groove);
+  diffuseColor.rgb=mix(diffuseColor.rgb,green*(.46+.69*fine.r),velvet*.81);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.31,.19)*(.64+speckle*.74),pearl*.65);
+  roughnessFactor=mix(roughnessFactor,.97,velvet);
+  film*=.74-.28*velvet;
+`
+// Preserve the model's unique UVs, steps in relief, and scanned lichen.
+const outcrop = /* glsl */ `
+  float olive = smoothstep(-.017,.042,diffuseColor.g-.95*diffuseColor.r);
+  float velvet = smoothstep(.44,.66,large.b*.46+fine.r*.54+.16*upward);
+  vec3 mineralTint=mix(vec3(.82,.95,1.),vec3(.93,1.02,.78),olive*.62+velvet*.37);
+  diffuseColor.rgb*=mineralTint*(.99+.28*large.r);
+  roughnessFactor=mix(roughnessFactor,.96,olive*.7);
+  film*=1.-olive*.31;
 `
 const ground = /* glsl */ `
   // Erosion exposes broken seams on steep terrain and at cut banks.
@@ -122,6 +167,18 @@ const ground = /* glsl */ `
   film = max(film,wetness*basin);
   diffuseColor.rgb*=mix(vec3(.68,.76,.65),vec3(1.30,1.18,1.06),large.r);
   roughnessFactor=mix(roughnessFactor,.23,basin*wetness);
+`
+
+const cutWood = /* glsl */ `
+  float rings=length(growthRings.xy*vec2(.85,1.));
+  float cut=sin(546.*rings+3.*fine.r+sin(76.*rings));
+  diffuseColor.rgb*=1.+growthRings.z*(.13*cut-.24);
+  float worn=growthRings.w*.48+smoothstep(.48,.78,large.r*.47+fine.r*.53)*(.33+.48*upward);
+  vec3 silver=vec3(dot(diffuseColor.rgb,vec3(.34,.54,.12)))*vec3(1.17,1.11,.95);
+  diffuseColor.rgb=mix(diffuseColor.rgb,silver+.029,min(.84,worn));
+  float mossy=bankZone*smoothstep(.51,.66,large.b*.33+fine.r*.67)*(1.-smoothstep(.22,1.1,aboveWater));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.073,.021),.72*mossy);
+  roughnessFactor=clamp(roughnessFactor+.16*(fine.g-.5)+.11*worn-.07*upward,.46,.91);
 `
 
 const firedClay = /* glsl */ `
@@ -187,6 +244,11 @@ function bind(shader:Shader,kind:Surface,shared:LightUniforms,skylight:SkyCache)
     '#include <project_vertex>', position+(kind==='timber'?timberUV:'')+'\n#include <project_vertex>')
   let frag = lightData+shader.fragmentShader.replace('#include <lights_fragment_end>',
     '#include <lights_fragment_end>\n'+cloudShadow)
+  if(kind==='timber'){
+    const ringData='varying vec4 growthRings;\n'
+    shader.vertexShader=ringData+shader.vertexShader
+    frag=ringData+frag
+  }
   const leaf=kind==='leaves'||kind==='grass'
   if (leaf || kind==='fabric') {
     if(leaf) {
@@ -207,7 +269,7 @@ function bind(shader:Shader,kind:Surface,shared:LightUniforms,skylight:SkyCache)
   } else {
     if(kind==='rock')frag=frag.replace('#include <map_fragment>','')
     const normalMap=kind==='rock'?rockNormal:'#include <normal_fragment_maps>\n'
-    const patina=kind==='bark'?bark:kind==='rock'?moss:kind==='soil'?ground:kind==='tile'?firedClay:''
+    const patina=kind==='timber'?cutWood:kind==='bark'?bark:kind==='rock'?moss:kind==='boulder'?outcrop:kind==='soil'?ground:kind==='tile'?firedClay:''
     Object.assign(shader.uniforms,skylight.uniforms)
     frag=shelterUniforms+frag
     const damp='film *= 1.-.81*sheltered*(1.-tide);\n'

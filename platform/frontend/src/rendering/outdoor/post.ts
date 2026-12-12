@@ -8,6 +8,30 @@ export const fullscreen = /* glsl */ `
   }
 `
 
+// A single-sample linear surface keeps the scene programs identical when
+// an HDR-capable computer changes quality mid-walk. Resolve only the harsh
+// pixel transitions from cutout leaves and thin railings, not the whole view.
+export const economyOutput = /* glsl */ `
+  varying vec2 coord;
+  uniform sampler2D picture;
+  uniform vec2 pixel;
+  float brightness(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+  void main(){
+    vec3 c=texture2D(picture,coord).rgb;
+    vec3 l=texture2D(picture,coord-vec2(pixel.x,0.)).rgb;
+    vec3 r=texture2D(picture,coord+vec2(pixel.x,0.)).rgb;
+    vec3 t=texture2D(picture,coord+vec2(0.,pixel.y)).rgb;
+    vec3 b=texture2D(picture,coord-vec2(0.,pixel.y)).rgb;
+    float h=abs(brightness(l-r)),v=abs(brightness(t-b));
+    float level=brightness(c);
+    float edge=smoothstep(.067,.38,(h+v)/(.42+level));
+    vec3 blend=mix((l+r)*.5,(t+b)*.5,h/(.0001+h+v));
+    gl_FragColor=vec4(mix(c,blend,edge*.31),1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }
+`
+
 const depthRead = /* glsl */ `
   uniform sampler2D depth;
   uniform vec2 pixel;

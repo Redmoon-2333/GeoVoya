@@ -24,11 +24,13 @@ h1{border-left:1px solid #ffffff69;padding-left:16px;font:500 18px/1.2 'STZhongs
 .actions,.restore{top:23px;right:27px;gap:10px}
 .actions button,.camera-bar,.restore,.tip{border:1px solid #ffffff47;background:#0a1817a6;border-radius:24px;backdrop-filter:blur(14px)}
 .actions button,.restore{width:39px;height:39px;padding:0}
+.actions button.study{width:auto;padding:0 15px;letter-spacing:.04em}
+.actions .study svg{width:17px;height:17px;color:var(--gold)}
 .actions svg{width:19px;height:19px}
 .restore{width:61px;opacity:.42}
 .actions button:hover:not(:disabled),.restore:hover:not(:disabled){background:#0e231ed6;opacity:1}
 footer{bottom:28px;left:28px;right:28px;justify-content:space-between;gap:12px}
-.camera-bar{gap:3px;padding:4px 2px}
+.camera-bar{gap:3px;padding:4px 2px;white-space:nowrap}
 .camera-bar button{height:35px;font-size:.875rem;border-radius:22px}
 .camera-bar button[aria-pressed=true]{color:var(--gold);background:#fff2}
 .camera-bar button:first-child,.camera-bar button:last-child{width:36px;padding:0}
@@ -76,4 +78,4 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border:0;border-radiu
   aside{padding:18px 22px}.panel-head{margin-bottom:10px}.adjustments{gap:clamp(9px,1.95vh,15px);margin:17px 0}
   .scenes{margin-bottom:14px;padding-bottom:14px}
 }
-@media (max-width:1020px){.help{display:none}footer{justify-content:center}}
+@media (max-width:1170px){.help{display:none}footer{justify-content:center}}

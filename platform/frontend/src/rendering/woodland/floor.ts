@@ -8,17 +8,18 @@ const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 
 /** Narrow sedges grow in arcs; a few pinnae or flower heads catch backlight.
  * All species share the same wind field, anchored to their roots. */
-export function meadowGeometry(kind:'grass'|'fern'|'flower'|'sedge',seed:number) {
+export function meadowGeometry(kind:'grass'|'fern'|'flower'|'sedge',seed:number,coarse=false) {
   const plant=new Sculpture(),rng=random(seed)
-  const base=new T.Color('#254129')
-  const tip=new T.Color(kind==='fern'?'#a4cc66':kind==='sedge'?'#adc46a':'#b6c379')
-  const count=kind==='grass'?8:kind==='fern'?6:kind==='sedge'?14:7
+  const base=new T.Color('#193324')
+  const tip=new T.Color(kind==='fern'?'#a4cc66':kind==='sedge'?'#8fb253':'#a8c068')
+  const count=kind==='grass'?11:kind==='fern'?6:kind==='sedge'?13:7
   for(let i=0;i<count;i++){
     const a=i*2.39996+rng()*.35
     const d=v(Math.cos(a),0,Math.sin(a)),side=v(-d.z,0,d.x)
-    const h=.15+.28*rng(), length=.08+.24*rng()
-    const start=d.clone().multiplyScalar(rng()*.085)
-    const drape=.08+.30*rng()
+    const h=.124+.262*rng(), length=.054+.235*rng()
+    const start=d.clone().multiplyScalar(rng()*(kind==='grass'?.154:.098))
+    const drape=.08+.39*rng()
+    const twist=.62+rng()*.69, arc=(rng()-.5)*.059
     const shape=(t:number)=>{
       const p=start.clone()
       if(kind==='fern'){
@@ -26,21 +27,22 @@ export function meadowGeometry(kind:'grass'|'fern'|'flower'|'sedge',seed:number)
         p.y=(h+.12)*Math.sin(2.21*t)
       }else{
         p.addScaledVector(d,length*Math.pow(t,1.48))
-        p.y=h*(t+drape*Math.sin(t*Math.PI))
-        p.addScaledVector(side,.028*Math.sin(a+3.4*t)*t)
+        p.y=h*(t+drape*Math.sin(t*Math.PI))-.019
+        p.addScaledVector(side,arc*Math.sin(a+3.4*t)*t)
       }
       return p
     }
     const tint=tip.clone().multiplyScalar(.65+rng()*.45)
-    const width=kind==='fern'?.006:kind==='sedge'?.009:.011
-    const rows=kind==='fern'?10:kind==='sedge'?5:3
+    const width=kind==='fern'?.005:kind==='sedge'?.005+.008*rng():.0037+.004*rng()
+    const rows=kind==='fern'?10:coarse?2:kind==='sedge'?7:5
     let prev=-1
     for(let j=0;j<=rows;j++){
       const f=j/rows, p=shape(f)
-      const breadth=width*(.95-f*f*.928)
+      const breadth=width*(.8+.19*Math.sin(f*Math.PI))*(1-.98*f*f)
       const across=side.clone().multiplyScalar(breadth)
-      across.y=breadth*.36*Math.sin(f*4+a)
-      const c=base.clone().lerp(tint,f*.8+.15)
+      across.y=breadth*.56*Math.sin(f*4+a)
+      across.applyAxisAngle(d,f*twist-.32)
+      const c=base.clone().lerp(tint,.10+.84*f)
       const k=plant.vertex(p.clone().sub(across),c,.0,f)
       plant.vertex(p.clone().add(across),c.clone().multiplyScalar(.69),1.,f)
       if(prev>=0)plant.quad(prev,prev+1,k+1,k)
@@ -63,7 +65,7 @@ export function meadowGeometry(kind:'grass'|'fern'|'flower'|'sedge',seed:number)
   const geo=plant.bake()
   geo.userData.noShadow=true
   geo.userData.omitFromMirror=kind!=='fern'
-  geo.userData.sector=kind==='grass'?22:0
+  geo.userData.sector=0
   return geo
 }
 
@@ -80,13 +82,13 @@ export function groundLeaves(stage:OutdoorStage) {
     `)
     shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
-      normal=normalize(mix(normal,viewMatrix[1].xyz,.66));
+      normal=normalize(normal+.69*viewMatrix[1].xyz);
     `)
   }
   return stage.surfaces.apply(leaves,'grass')
 }
 
-function rosette() {
+export function rosette() {
   const plant=new Sculpture(),rnd=random(8979)
   for(let i=0;i<13;i++) {
     const a=i*2.39996, len=.082+rnd()*.15
@@ -113,24 +115,26 @@ function rosette() {
 }
 
 type Field=(x:number,z:number)=>number
-export function borderPlants(props:Pick<Props,'add'>,leaves:T.Material, ground:Field, mask:Field,
+export function borderPlants(props:Pick<Props,'add'|'detail'>,leaves:T.Material, ground:Field, mask:Field,
   region:{west:number;east:number;north:number;south:number},seed:number) {
   const rng=random(seed), sedge=meadowGeometry('sedge',seed+1), sprout=rosette()
   const small=meadowGeometry('grass',seed+2)
-  small.userData.sector=19
+  props.detail(sedge,{distant:meadowGeometry('sedge',seed+1,true),radius:7,limit:22})
+  props.detail(small,{distant:meadowGeometry('grass',seed+2,true),radius:6,limit:18})
+  props.detail(sprout,{radius:0,limit:13})
   const width=region.east-region.west, depth=region.south-region.north
-  const trials=Math.ceil(width*depth*1.36)
+  const trials=Math.ceil(width*depth*2.07)
   const tint=new T.Color(),rot=new T.Euler()
   for(let i=0;i<trials;i++){
     const cx=region.west+rng()*width,cz=region.north+rng()*depth
     if(rng()>mask(cx,cz))continue
     const choice=rng()
     const large=choice>.70
-    const count=large?2:3
+    const count=large?3:4
     for(let j=0;j<count;j++){
       const x=cx+(rng()-.5)*.75,z=cz+(rng()-.5)*.75
       if(mask(x,z)<.035)continue
-      const size=.33+.56*rng()
+      const size=.32+.63*rng()
       const geom=large?(choice>.87?sprout:sedge):small
       tint.setHSL(.185+.123*rng(),.12+rng()*.16,.66+rng()*.26)
       rot.set(0,rng()*tau,0)

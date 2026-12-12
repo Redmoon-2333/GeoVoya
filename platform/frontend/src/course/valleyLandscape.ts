@@ -8,7 +8,8 @@ import { kingAndNeighbour } from './valleyScenery'
 import { random, understorey } from '../rendering/woodland/trees'
 import { Props } from '../rendering/woodland/batches'
 import { disposeWoodland, forestKit } from '../rendering/woodland/forest'
-import { forestMaps } from '../rendering/woodland/palette'
+import { forestMaps, leafLitter } from '../rendering/woodland/palette'
+import { specimens } from '../rendering/woodland/specimens'
 
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const at=(p:PointXZ)=>v(p[0],terrainY(...p),p[1])
@@ -48,11 +49,13 @@ export function valleyLightingArea() {
 export function buildValleyLandscape(scene:T.Scene,stage:OutdoorStage){
   const group=new T.Group();group.name='天目山 · 山口至老树';scene.add(group)
   const maps=forestMaps()
-  const {ready,map}=maps
+  const {map}=maps
   const textures=new Set<T.Texture>()
   const solid=new T.MeshStandardMaterial({color:'#ffffff',roughness:.83})
   const props = new Props(group)
-  const {bark, broadLeaves, needleLeaves, realTree, backdrop} = forestKit(stage,props,maps,soil)
+  const models=specimens(group,props,maps,stage)
+  const ready=Promise.all([maps.ready,models.ready]).then(()=>{})
+  const {bark, broadLeaves, needleLeaves, realTree, backdrop, finishRoots} = forestKit(stage,props,maps,soil)
   const forestRandom = random(8242)
   for (let i = 0; i < 4200; i++) {
     const x = (forestRandom() - .5) * 182, z = (forestRandom() - .5) * 152 - 8
@@ -69,7 +72,7 @@ export function buildValleyLandscape(scene:T.Scene,stage:OutdoorStage){
   for (let i = 0; i < 96; i++) {
     const x = -44 + forestRandom() * 82, z = -43 + forestRandom() * 89
     const out = Math.max(bounds.west - x, x - bounds.east, bounds.north - z, z - bounds.south)
-    if (out > .6 && out < 9 && Math.abs(x - riverX(z)) > 2.6) realTree(x, z, 5.8 + forestRandom() * 4.5, i)
+    if (out > .6 && out < 9 && Math.abs(x - riverX(z)) > 2.6) realTree(x, z, 5.8 + forestRandom() * 4.5, i, undefined, true)
   }
   // Keep the sight line between the viewfinder, the stone uprights and
   // the two trunks clear. The darker understory grows mainly along the rim.
@@ -100,7 +103,9 @@ export function buildValleyLandscape(scene:T.Scene,stage:OutdoorStage){
     mesh.castShadow = mesh.receiveShadow = true
     group.add(mesh)
   }
-  const water=creekDetails(props,textures,map,soil,trailDistance,noise,stage)
+  const water=creekDetails(props,textures,map,soil,trailDistance,noise,stage,models)
+  leafLitter(water.ground.material,maps,true)
+  stage.surfaces.apply(water.ground.material,'soil')
   group.add(water.mesh,water.ground,water.cascade)
   const base=(x:number,z:number,dy=0)=>v(x,terrainY(x,z)+dy,z)
   // One mapped trunk stands on an outcrop beside the channel. Expose its
@@ -112,8 +117,9 @@ export function buildValleyLandscape(scene:T.Scene,stage:OutdoorStage){
         j%2?'#adb4a2':'#b5b293',new T.Euler(-.06,a,.09))
     }
   })
-  buildValleyLandmarks(group, props, solid, map, stage)
-  props.finish()
+  buildValleyLandmarks(group, props, solid, maps, stage)
+  finishRoots()
+  props.finish(stage)
   // A soft contact shadow survives the low-cost renderer profile on school computers.
   const shadows=[...groveTrunks.map(o=>({x:o.x,z:o.z,r:o.r*2.4})),{x:places.king[0],z:places.king[1],r:1.82},
     {x:neighbour[0],z:neighbour[1],r:1.05},{x:places.tea[0],z:places.tea[1],r:.63},{x:1.2,z:24.7,r:.47}]
@@ -126,5 +132,5 @@ export function buildValleyLandscape(scene:T.Scene,stage:OutdoorStage){
     const norm=v(soil(s.x-.18,s.z)-soil(s.x+.18,s.z),.36,soil(s.x,s.z-.18)-soil(s.x,s.z+.18)).normalize()
     stamp.quaternion.setFromUnitVectors(v(0,0,1),norm);stamp.scale.setScalar(s.r);stamp.updateMatrix();footprint.setMatrixAt(i,stamp.matrix)
   });group.add(footprint)
-  return {ready,dispose(){disposeWoodland(group,maps,water.mesh,textures)}}
+  return {ready,dispose(){models.dispose();disposeWoodland(group,maps,water.mesh,textures)}}
 }

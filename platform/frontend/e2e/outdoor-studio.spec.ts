@@ -164,6 +164,69 @@ test('game look survives reloading without editing the expedition',async ({page}
   expect(issues).toEqual([])
 })
 
+test('close-ups keep the light recipe and remember each camera group',async({page})=>{
+  test.setTimeout(150_000)
+  const issues=track(page)
+  const button=(name:string)=>page.getByRole('button',{name,exact:true})
+  await page.goto(studio+'?scene=valley&look=rain&shot=3')
+  await loaded(page,'valley')
+  await expect(button('桥面')).toHaveAttribute('aria-pressed','true')
+  await page.keyboard.press('ArrowLeft')
+  await expect(button('桥墩')).toHaveAttribute('aria-pressed','true')
+  await page.keyboard.press('ArrowRight')
+  await expect(button('桥面')).toHaveAttribute('aria-pressed','true')
+  for(const label of ['木栏','树根','枝梢','溪石','桥墩','杜鹃']){
+    await button(label).click()
+    await picture(page)
+  }
+  await button('返回全景').click()
+  await button('溪石水线').click()
+  await button('模型近看').click()
+  await expect(button('杜鹃')).toHaveAttribute('aria-pressed','true')
+  expect(new URL(page.url()).searchParams.get('shot')).toBe('5')
+  await button('松影潭').click()
+  await loaded(page,'pond')
+  await expect(button('雨后')).toHaveAttribute('aria-pressed','true')
+  for(const label of ['栈桥木作','苔石','秋叶','睡莲']){
+    await button(label).click()
+    await picture(page)
+  }
+  await button('返回全景').click()
+  await expect(button('湖心亭')).toHaveAttribute('aria-pressed','true')
+  expect(issues).toEqual([])
+})
+
+for(const fallback of [false,true])test(fallback?'woodland remains usable with invalid model files':
+  'woodland swaps both glTF detail levels without losing rocks, breaking the path or corrupting buffers',async({page})=>{
+  test.setTimeout(120_000)
+  const issues=track(page)
+  await page.route('**/outdoor-test-page',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Woodland</title>'}))
+  if(fallback)await page.route('**/woodland/*.glb',route=>route.fulfill({contentType:'model/gltf-binary',body:'broken'}))
+  await page.goto('/outdoor-test-page')
+  const result=await page.evaluate(async(file)=>{
+    const fixture=await import(file) as typeof import('./woodland.fixture')
+    return fixture.exerciseWoodland()
+  },'/e2e/woodland.fixture.ts')
+  expect(result.invalid).toEqual([])
+  expect(result.error).toBe(0)
+  // Switching down must not compile a second version of every material.
+  expect(result.extraPrograms).toBeLessThan(5)
+  expect(result.timbers).toBe(28)
+  expect(result.sources).toEqual(fallback?[]:['fern','moss-bank'])
+  expect(result.variants).toBe(fallback?0:20)
+  expect(result.close.fern).toBeGreaterThan(0)
+  expect(result.close.stone).toBeGreaterThan(40)
+  expect(result.far.fern).toBe(0)
+  expect(result.far.stone).toBe(result.close.stone)
+  expect(result.far.fine).toBe(0)
+  expect(result.back).toEqual(result.close)
+  if(!fallback)expect(result.close.fine).toBeGreaterThan(result.lite.fine)
+  expect(result.seam).toBeLessThan(.001)
+  expect(result.crest).toBeLessThan(.001)
+  expect(result.contact).toBeGreaterThan(.999)
+  expect(issues).toEqual([])
+})
+
 test('an untextured plateau stays dry outside the water mesh and disposes cleanly',async({page})=>{
   const issues=track(page)
   await page.route('**/outdoor-test-page',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Outdoor scene check</title>'}))

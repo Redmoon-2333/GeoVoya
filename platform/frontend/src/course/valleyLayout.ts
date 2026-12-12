@@ -24,7 +24,11 @@ export function terrainY(x:number,z:number){
 }
 export function deckY(x:number,z:number){
   const reach=Math.min(1,Math.abs(x-riverX(z))/3.55)
-  const bank=terrainY(riverX(z)+(x<riverX(z)?-3.55:3.55),z)
+  // Interpolate the two abutments so the crest and the walkable surface
+  // stay continuous even when the banks differ in elevation.
+  const west=riverX(z)-3.55, east=riverX(z)+3.55
+  const u=Math.min(1,Math.max(0,(x-west)/(east-west)))
+  const bank=terrainY(west,z)*(1-u)+terrainY(east,z)*u
   return bank + (1-reach*reach)*(z>0?.22:-.08)
 }
 export function walkHeight(x:number,z:number){

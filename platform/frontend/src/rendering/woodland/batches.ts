@@ -1,9 +1,16 @@
 import * as T from 'three'
 import type { Pt } from './trees'
+import type { OutdoorStage } from '../outdoor'
+import { instances, levels, watchLevels, type Detail, type Instance } from './detail'
 
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 export class Props{
-  private batches=new Map<T.BufferGeometry,Map<T.Material,Map<string,Array<{matrix:T.Matrix4;tint:T.Color}>>>>()
+  private batches=new Map<T.BufferGeometry,Map<T.Material,Map<string,Instance[]>>>()
+  private ranges=new Map<T.BufferGeometry,Detail>()
+  detail(g:T.BufferGeometry, options:Detail) {
+    this.ranges.set(g,options)
+    return g
+  }
   private obj=new T.Object3D()
   readonly box=new T.BoxGeometry(1,1,1)
   readonly tube=new T.CylinderGeometry(.50,.50,1,12)
@@ -27,12 +34,19 @@ export class Props{
     const direction=b.clone().sub(a),len=direction.length()
     this.add(round?this.tube:this.box,mat,a.clone().lerp(b,.5),[width,len,thick],color,new T.Quaternion().setFromUnitVectors(v(0,1,0),direction.normalize()))
   }
-  finish(){
+  finish(stage:OutdoorStage){
+    const updates:ReturnType<typeof levels>[]=[]
     for(const [g,materials] of this.batches)for(const [m,regions] of materials)for(const items of regions.values()){
-      const mesh=new T.InstancedMesh(g,m,items.length)
+      const range=this.ranges.get(g)
+      if(range){
+        updates.push(levels(this.group,items,g,m,range))
+        continue
+      }
+      const mesh=instances(this.group,g,m,items.length)
       items.forEach(({matrix,tint},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,tint)})
-      mesh.castShadow=!g.userData.noShadow&&items.length<280;mesh.receiveShadow=true;this.group.add(mesh)
     }
+    watchLevels(this.group,stage,updates)
     this.batches.clear()
+    this.ranges.clear()
   }
 }

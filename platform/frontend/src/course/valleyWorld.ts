@@ -57,8 +57,9 @@ export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|unde
     const maxW = eco ? 1280 : cinema ? 2560 : 1728
     const maxH = eco ? 720 : cinema ? 1440 : 1080
     const ratio = Math.min(window.devicePixelRatio || 1, eco ? 1 : cinema ? 1.7 : 1.25, maxW/w, maxH/h)
-    renderer.setPixelRatio(ratio)
-    renderer.setSize(w, h, false)
+    // Change resolution once. setPixelRatio followed by setSize reallocates
+    // and clears the drawing buffer twice when auto quality drops.
+    renderer.setDrawingBufferSize(w,h,ratio)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     stage.resize(eco)

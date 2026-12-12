@@ -19,6 +19,26 @@ export const maps={
 }
 export type MapName=keyof typeof maps
 
+// Keep the original landscape indices stable. Model studies orbit the part
+// being inspected, in the map's local frame, with the same live materials.
+export const studies={
+  valley:[
+    {title:'桥面',eye:v(.38,2.54,4.18),focus:v(-3.66,2.18,3.98),lens:61},
+    {title:'木栏',eye:v(-2.1,2.15,4.26),focus:v(-3.8,1.93,5.4),lens:52},
+    {title:'杜鹃',eye:v(2.38,1.23,20.32),focus:v(3.21,1.09,21.82),lens:41},
+    {title:'树根',eye:v(3.86,1.67,21.84),focus:v(5,1.35,23.4),lens:53},
+    {title:'枝梢',eye:v(2.4,2.08,14.7),focus:v(5.24,3.87,16.3),lens:51},
+    {title:'溪石',eye:v(-3.85,.35,10.89),focus:v(-5.82,.42,12.17),lens:49},
+    {title:'桥墩',eye:v(-2.31,1.44,7.82),focus:v(-4.72,1.17,5.23),lens:51},
+  ],
+  pond:[
+    {title:'栈桥木作',eye:v(4.31,1.31,1.1),focus:v(2.44,1.08,-.9),lens:42},
+    {title:'苔石',eye:v(4.86,.83,-2.76),focus:v(7.21,.65,-5.06),lens:55},
+    {title:'秋叶',eye:v(3.53,2.12,-3.52),focus:v(6.97,3.33,-5.93),lens:52},
+    {title:'睡莲',eye:v(-4.01,.45,4.84),focus:v(-3.56,.127,3.87),lens:43},
+  ],
+}
+
 export function createStudio(canvas:HTMLCanvasElement, label:(enhanced:boolean)=>void) {
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
   const supported=renderer.extensions.has('EXT_color_buffer_float')
@@ -42,8 +62,8 @@ export function createStudio(canvas:HTMLCanvasElement, label:(enhanced:boolean)=
   }
   function size() {
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight)
-    renderer.setPixelRatio(Math.min(devicePixelRatio,school?1:1.5,(school?1280:2560)/w,(school?720:1440)/h))
-    renderer.setSize(w,h,false)
+    const ratio=Math.min(devicePixelRatio,school?1:1.5,(school?1280:2560)/w,(school?720:1440)/h)
+    renderer.setDrawingBufferSize(w,h,ratio)
     camera.aspect=w/h
     camera.updateProjectionMatrix()
     current?.stage.resize(school)
@@ -51,14 +71,17 @@ export function createStudio(canvas:HTMLCanvasElement, label:(enhanced:boolean)=
   }
   function shot(index:number) {
     if(!current)return
-    const map=maps[current.name], pose=map.shots[index]!
+    const map=maps[current.name],near=index>=map.shots.length
+    const pose=map.shots[index]??studies[current.name][index-map.shots.length]
+    if(!pose)return
     orbit.enableDamping=false
     orbit.update()
     orbit.enableDamping=true
     const distance=pose.eye.distanceTo(pose.focus)
-    orbit.minDistance=Math.min(distance*.62,3.4)
-    orbit.maxDistance=Math.max(7,distance*1.45)
-    orbit.maxPolarAngle=Math.PI/2+Math.max(0,Math.atan((pose.focus.y-.21)/orbit.maxDistance))
+    orbit.minDistance=near?distance*.45:Math.min(distance*.62,3.4)
+    orbit.maxDistance=near?distance*1.63:Math.max(7,distance*1.45)
+    const drop=near?Math.min(.095*distance,pose.focus.y-.16):pose.focus.y-.21
+    orbit.maxPolarAngle=Math.PI/2+Math.max(0,Math.atan(drop/orbit.maxDistance))
     if(pose.eye.y<pose.focus.y)
       orbit.maxPolarAngle=Math.max(orbit.maxPolarAngle,Math.PI/2+Math.asin((pose.focus.y-pose.eye.y)/distance))
     orbit.target.copy(map.origin).add(pose.focus)
