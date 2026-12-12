@@ -1,7 +1,7 @@
 import * as T from 'three'
 
 // A field messenger with long blue tail feathers and a small brass message tube.
-export function createFieldBird() {
+export function createFieldBird({ directionalFlight = false } = {}) {
   const group = new T.Group()
   group.name = '小目 · 山行信使'
   const body = new T.Group()
@@ -29,12 +29,15 @@ export function createFieldBird() {
   nib.position.set(0,.918,.555)
   nib.rotation.x=Math.PI/2
   body.add(nib)
+  const feet = new T.Group()
+  feet.position.set(0,.44,0)
+  body.add(feet)
   for(const side of [-1,1]) {
     oval(body,brass,side*.197,.96,.30,.023,.054,.055)
     oval(body,ink,side*.211,.96,.30,.019,.038,.041)
     oval(body,cream,side*.226,.972,.319,.008,.010,.009)
-    oval(body,lacquer,side*.081,.32,.04,.022,.13,.019)
-    oval(body,lacquer,side*.082,.213,.088,.047,.018,.088)
+    oval(feet,lacquer,side*.081,-.12,.04,.022,.13,.019)
+    oval(feet,lacquer,side*.082,-.227,.088,.047,.018,.088)
   }
   const tail = new T.Group()
   tail.position.set(0,.67,-.30)
@@ -59,6 +62,10 @@ export function createFieldBird() {
     return joint
   }
   const left=wing(-1),right=wing(1)
+  if (directionalFlight) {
+    left.rotation.order = right.rotation.order = 'ZYX'
+    group.rotation.y = -.55
+  }
   const tube=new T.Mesh(new T.CylinderGeometry(.048,.048,.23,10),brass)
   tube.position.set(.225,.49,.09);tube.rotation.z=.7
   body.add(tube)
@@ -82,10 +89,26 @@ export function createFieldBird() {
       group.position.lerpVectors(from,to,t)
       group.position.y+=airborne*2.4
     } else group.position.copy(to)
-    group.rotation.y=-.55+Math.sin(time*.55)*.075
+    const restingYaw=-.55+Math.sin(time*.55)*.075
     body.position.y=Math.sin(time*1.7)*.011
     const beat=airborne*(.65+.55*Math.sin(time*19))
-    left.rotation.z=-beat;right.rotation.z=beat
+    if (directionalFlight) {
+      const spread = T.MathUtils.smoothstep(airborne,0,.32)
+      const yaw = flight < .92 ? Math.atan2(to.x-from.x,to.z-from.z) : restingYaw
+      const turn = yaw - group.rotation.y
+      group.rotation.y += Math.atan2(Math.sin(turn),Math.cos(turn)) * (1-Math.exp(-delta*10))
+      body.rotation.x = spread * (.19 - .35*Math.cos(flight*Math.PI))
+      feet.rotation.x = .95*spread
+      // Open the folded feathers laterally at take-off before beating the wings.
+      const sweep = spread*(1.23+.09*Math.sin(time*21))
+      const flap = spread*(.17+.86*Math.sin(time*21))
+      left.rotation.y=sweep;right.rotation.y=-sweep
+      left.rotation.z=-flap;right.rotation.z=flap
+      left.scale.z=right.scale.z=1+.45*spread
+    } else {
+      group.rotation.y=restingYaw
+      left.rotation.z=-beat;right.rotation.z=beat
+    }
     tail.rotation.x=-.27+airborne*.2+Math.sin(time*1.2)*.023
   }
   return {group,moveTo,tick}

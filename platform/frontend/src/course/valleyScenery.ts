@@ -68,44 +68,130 @@ export class Sculpture{
   }
 }
 
-export function woodlandTree(broad:boolean,seed:number){
-  const rnd=random(seed),wood=new Sculpture(),crown=new Sculpture(),h=broad?5.7:7.9
-  const spine=Array.from({length:9},(_,i)=>new T.Vector3(.16*Math.sin(i*.48),h*i/8,.07*Math.sin(i*.88)))
-  wood.tube(spine,[.26,.19,.165,.13,.105,.079,.055,.029,.009],'#a59a7f',9,.46)
-  const shade=new T.Color(),base=new T.Color(broad?'#395e3c':'#355641'),tip=new T.Color(broad?'#91a85b':'#799659')
-  if(broad){
-    for(let j=0;j<12;j++){
-      const p=j/12,a=j*2.39996+rnd()*.29,r=(2.05-p*.70)*(.83+rnd()*.27)
-      const fork=new T.Vector3(Math.cos(a)*r*.46,1.5+p*3.2,Math.sin(a)*r*.46)
-      const crownBase=new T.Vector3(Math.cos(a)*r,3.08+p*2.38,Math.sin(a)*r)
-      wood.tube([new T.Vector3(.07,1+p*3.2,0),fork,crownBase],[.105*(1-p*.6),.068,.022],'#aa9f86',6,.23)
-      for(let n=0;n<21;n++){
-        const angle=n*2.39996+j,t=Math.sqrt((n+.5)/21)
-        const start=crownBase.clone().add(new T.Vector3(Math.cos(angle)*t*.90,.59*(1-t)-.18*rnd(),Math.sin(angle)*t*.91))
-        const end=start.clone().add(new T.Vector3(Math.cos(angle)*(.28+rnd()*.37),-.09+rnd()*.32,Math.sin(angle)*(.29+rnd()*.32)))
-        shade.copy(base).lerp(tip,.15+.35*(1-t)+.26*rnd()+.09*p)
-        crown.blade(start,end,.19+rnd()*.14,shade,(rnd()-.5)*1.1)
+/** Bend the entire shoot along its midrib and curl down the two outer edges.
+ * Unlike a single leaf mesh this maps the complete, perforated fan to the UVs. */
+function bough(crown: Sculpture, root: T.Vector3, end: T.Vector3, width: number, tint: T.Color, turn: number) {
+  const axis = end.clone().sub(root)
+  const side = new T.Vector3(-axis.z, 0, axis.x).normalize()
+  side.applyAxisAngle(axis.clone().normalize(), turn)
+  const rows: number[][] = []
+  for (let i = 0; i < 3; i++) {
+    const f = i / 2
+    const hub = root.clone().lerp(end, f)
+    hub.y += i === 1 ? width * .16 : 0
+    const row = []
+    for (let j = -1; j <= 1; j++) {
+      const point = hub.clone().addScaledVector(side, j * width * (.82 + .18 * f))
+      point.y -= Math.abs(j) * width * (.15 + .20 * f)
+      const shade = tint.clone().multiplyScalar(.68 + f * .65 - .10 * Math.abs(j))
+      row.push(crown.vertex(point, shade, (j + 1) / 2, f))
+    }
+    rows.push(row)
+  }
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    const a = rows[i]!, b = rows[i + 1]!
+    crown.quad(a[j]!, a[j + 1]!, b[j + 1]!, b[j]!)
+  }
+}
+
+export function understorey() {
+  const leaves = new Sculpture(), rnd = random(813)
+  for (let i = 0; i < 15; i++) {
+    const angle = i * 2.39996
+    const radius = .96 - i * .037
+    const dir = new T.Vector3(Math.cos(angle), 0, Math.sin(angle))
+    const base = dir.clone().multiplyScalar(.08)
+    base.y = -.09
+    const end = dir.clone().multiplyScalar(radius)
+    end.y = .23 + i * .036 + rnd() * .27
+    const shade = new T.Color('#80aa7b').lerp(new T.Color('#cdd490'), i / 17)
+    bough(leaves, base, end, .45 + rnd() * .11, shade, (rnd() - .5) * 1.27)
+  }
+  return leaves.bake()
+}
+
+export function woodlandTree(broad: boolean, seed: number) {
+  const rnd = random(seed), wood = new Sculpture(), crown = new Sculpture()
+  const height = broad ? 5.7 : 7.9
+  const lateral = (a: number) => new T.Vector3(Math.cos(a), 0, Math.sin(a))
+  const bend = rnd() * tau
+  const stem = (t: number) => new T.Vector3(
+    t * .28 * Math.sin(t * 4 + bend), height * t, t * .20 * Math.cos(t * 5 + bend)
+  )
+  const bark = broad ? '#c7bda1' : '#ada185'
+  const levels = [-.058, .015, .084, .21, .39, .54, .69, .82, .96]
+  wood.tube(levels.map(stem), [.40, .35, .26, .22, .18, .135, .088, .05, .009], bark, 12, .73)
+  // Flared roots are buried at both ends, including where the bank slopes.
+  for (let i = 0; i < 6; i++) {
+    const dir = lateral(i * tau / 6 + rnd() * .33)
+    const toe = dir.clone().multiplyScalar(.71 + .41 * rnd())
+    toe.y = -.28
+    const shoulder = dir.clone().multiplyScalar(.4)
+    shoulder.y = .155 + rnd() * .07
+    wood.tube([stem(.080), shoulder, toe], [.174, .12, .021], bark, 6, .57)
+  }
+
+  if (broad) {
+    // A cloud of leafy shoots grows from each branch fork. Each terminal
+    // shoot starts directly on the twig supporting it, including the underside.
+    for (let j = 0; j < 15; j++) {
+      const t = j / 15
+      const dir = lateral(j * 2.39996 + rnd() * .32)
+      const side = new T.Vector3(-dir.z, 0, dir.x)
+      const reach = (2.01 - .86 * t) * (.84 + .36 * rnd())
+      const start = stem(.21 + t * .61)
+      const fork = start.clone().addScaledVector(dir, reach * .48)
+      fork.y += .54 + .47 * rnd()
+      const top = fork.clone().addScaledVector(dir, reach * .45).addScaledVector(side, (rnd() - .5) * .48)
+      top.y += .38 + .42 * rnd() - t * .14
+      wood.tube([start, fork, top], [.106 - .05 * t, .063 - t * .027, .015], bark, 7, .44)
+      for (let k = 0; k < 5; k++) {
+        const a = k * 2.39996 + j
+        const sprig = lateral(a)
+        const base = fork.clone().lerp(top, .24 + .18 * k)
+        const tip = base.clone().addScaledVector(sprig, .45 + .47 * rnd())
+        tip.y += .24 + .31 * rnd()
+        wood.tube([base, tip], [.028, .008], bark, 4)
+        for (let n = 0; n < 3; n++) {
+          const frond = base.clone().lerp(tip, .28 + .23 * n)
+          const end = frond.clone().addScaledVector(lateral(a + (n - 1) * 1.56), .77 + rnd() * .48)
+          end.y += (n === 2 ? -.49 : .10) + rnd() * .45
+          const tone = new T.Color('#95bd97').lerp(new T.Color('#f8d681'), .10 + rnd() * .32 + t * .32)
+          const light = .58 + .45 * t + .31 * rnd()
+          bough(crown, frond, end, .48 + rnd() * .20, tone.multiplyScalar(light), (rnd() - .5) * 2.38)
+        }
       }
     }
-  }else{
-    for(let j=0;j<7;j++){
-      const t=j/7,y=1.9+5.5*t,r=1.80*(1-t)**.62+.16
-      for(let n=0;n<5;n++){
-        const a=n*tau/5+j*2.21+rnd()*.28,d=new T.Vector3(Math.cos(a),0,Math.sin(a)),perp=new T.Vector3(-d.z,0,d.x)
-        const start=new T.Vector3(.1,y,0),mid=start.clone().addScaledVector(d,r*.48);mid.y-=.25*(1-t)
-        const end=start.clone().addScaledVector(d,r*(.85+rnd()*.23));end.y+=.12+.19*t
-        wood.tube([start,mid,end],[.043*(1-.6*t),.023,.008],'#968f75',5)
-        for(let k=0;k<4;k++)for(const s of [-1,1]){
-          const v=k/4,b=start.clone().lerp(end,.19+.8*v);b.y+=.055*Math.sin(v*Math.PI)
-          const spray=b.clone().addScaledVector(d,.44+.45*(1-t)).addScaledVector(perp,s*(1-v*.77)*(.69-.20*t))
-          spray.y+=.13+.21*t+.10*rnd()
-          shade.copy(base).lerp(tip,.04+t*.32+v*.22+rnd()*.19)
-          crown.blade(b,spray,.24+.14*(1-v),shade,s*(.30+.50*rnd()))
+  } else {
+    const baseColor = new T.Color(seed === 23 ? '#719e87' : '#92aa80')
+    const highlight = new T.Color('#ffe69e')
+    for (let j = 0; j < 38; j++) {
+      const t = j / 38
+      const dir = lateral(j * 2.39996 + rnd() * .27)
+      const perp = new T.Vector3(-dir.z, 0, dir.x)
+      const radius = (2.12 * (1 - t) ** .69 + .12) * (.84 + rnd() * .30)
+      const start = stem(.33 + t * .62)
+      const mid = start.clone().addScaledVector(dir, radius * .49).addScaledVector(perp, .12 * rnd())
+      mid.y -= .28 * (1 - t) - .11 * t
+      const end = start.clone().addScaledVector(dir, radius)
+      end.y += .20 * t + .14 * rnd()
+      wood.tube([start, mid, end], [.063 * (1 - .56 * t), .031, .009], bark, 5, .19)
+      for (let k = 0; k < 5; k++) {
+        const f = .14 + .18 * k
+        const base = f < .5 ? start.clone().lerp(mid, f * 2) : mid.clone().lerp(end, f * 2 - 1)
+        for (const side of [-1, 1]) {
+          const len = (.62 + .62 * (1 - t)) * (.74 + .36 * rnd())
+          const tip = base.clone().addScaledVector(dir, len * (.51 + .38 * f))
+            .addScaledVector(perp, len * (.82 - .49 * f) * side)
+          tip.y += len * (.64 * t - .57 + .43 * rnd())
+          const tint = baseColor.clone().lerp(highlight, .03 + .12 * rnd() + .15 * f + .16 * t)
+          const light = .54 + .30 * rnd() + .34 * f + .38 * t
+          bough(crown, base, tip, .44 * len, tint.multiplyScalar(light), side * (.23 + rnd() * .85))
         }
       }
     }
   }
-  return {wood:wood.bake(),leaves:crown.bake()}
+  return {wood: wood.bake(), leaves: crown.bake()}
 }
 
 /** The green branch belongs to the neighbouring tree. Its polyline is
@@ -113,7 +199,8 @@ export function woodlandTree(broad:boolean,seed:number){
 export function kingAndNeighbour(king:T.Vector3,other:T.Vector3,ground:(x:number,z:number)=>number){
   const wood=new Sculpture(),crown=new Sculpture(),old=new T.Color('#a9a699')
   const t=(x:number,y:number,z:number)=>king.clone().add(new T.Vector3(x,y,z))
-  const rings=52,layers=37,row=rings+1,dark=new T.Color('#726759'),silver=new T.Color('#c6bea8'),shade=new T.Color()
+  const rings=76,layers=52,row=rings+1,dark=new T.Color('#8c8170'),silver=new T.Color('#f2e9d8'),shade=new T.Color()
+  const lichen = new T.Color('#99a45a')
   for(let j=0;j<=layers;j++)for(let i=0;i<=rings;i++){
     const u=j/layers,a=i/rings*tau
     const flute=.5+.5*Math.sin(a*13+u*2.2+Math.sin(a*4.0-u*.7))
@@ -122,12 +209,14 @@ export function kingAndNeighbour(king:T.Vector3,other:T.Vector3,ground:(x:number
     const y=-.39+u*9.37+u**12*(.49*Math.sin(a*3)+.24*Math.sin(a*9))
     const p=t(r*Math.cos(a)+.20*Math.sin(u*2.7),y,r*Math.sin(a)-.20*u)
     shade.copy(dark).lerp(silver,.14+.55*flute+.18*u).multiplyScalar(.87+.14*Math.sin(a-.4))
+    const patch = Math.sin(a * 6 + u * 25) * .26 + Math.sin(a * 16 - u * 52) * .16
+    shade.lerp(lichen, T.MathUtils.clamp(1.04 - 4.5 * u + patch, 0, .77))
     const n=wood.vertex(p,shade,i/rings*4,(y+.5)*.62)
-    if(j&&i)wood.quad(n-row-1,n-row,n,n-1)
+    if(j&&i)wood.quad(n-row-1,n-1,n,n-row)
   }
   // The broken crown exposes heartwood through its irregular ring of bark.
   const end=wood.vertex(t(.09,8.63,-.21),new T.Color('#7c715b'),.5,.5)
-  for(let j=0;j<rings;j++)wood.face(end,layers*row+j,layers*row+j+1)
+  for(let j=0;j<rings;j++)wood.face(end,layers*row+j+1,layers*row+j)
   for(const [y,a,len] of [[3.30,2.2,1.75],[5.80,-.75,1.38],[6.73,1.1,1.04],[7.66,-2.15,.73]] as const){
     const d=new T.Vector3(Math.cos(a),0,Math.sin(a)),start=t(d.x*.45,y,d.z*.45),mid=start.clone().addScaledVector(d,len*.59)
     mid.y+=.21;const end=mid.clone().addScaledVector(d,len*.41);end.y+=.40
@@ -142,19 +231,25 @@ export function kingAndNeighbour(king:T.Vector3,other:T.Vector3,ground:(x:number
   const living='#9c9378',v=(x:number,y:number,z:number)=>other.clone().add(new T.Vector3(x,y,z))
   wood.tube([v(0,-.15,0),v(.10,1.4,.05),v(.02,3.5,-.09),v(-.26,5.6,-.25),v(-.38,7,-.40),v(-.54,8.3,-.53)],[.51,.39,.33,.26,.13,.035],living,16,.56)
   const rnd=random(924)
-  function sprays(base:T.Vector3,axis:T.Vector3,size:number){
-    const dir=axis.clone().normalize(),side=new T.Vector3(-dir.z,0,dir.x).normalize()
-    const olive=new T.Color('#a9af67'),pine=new T.Color('#3a643c'),shade=new T.Color()
-    for(let j=0;j<15;j++){
-      const s=j%2?1:-1,f=(j+.5)/15
-      const root=base.clone().addScaledVector(dir,f*size)
-      const end=root.clone().addScaledVector(dir,(.14+.20*rnd())*size).addScaledVector(side,s*(1-f*.60)*size*.31)
-      end.y+=.19*size;wood.tube([root,end],[.018*size,.004*size],living,5)
-      for(let k=0;k<3;k++){
-        const b=root.clone().lerp(end,k/3)
-        const e=b.clone().addScaledVector(dir,size*.31).addScaledVector(side,(k%2?1:-1)*size*(.12+.1*rnd()));e.y+=.17*size
-        shade.copy(pine).lerp(olive,.22+.49*rnd()+k*.035)
-        crown.blade(b,e,.118*size,shade,(rnd()-.5)*.92)
+  function sprays(base: T.Vector3, axis: T.Vector3, size: number) {
+    const dir = axis.clone().normalize(), side = new T.Vector3(-dir.z, 0, dir.x).normalize()
+    const olive = new T.Color('#efd884'), pine = new T.Color('#80a076')
+    const tip = base.clone().addScaledVector(dir, size * .92)
+    wood.tube([base, tip], [.035 * size, .009 * size], living, 6)
+    for (let j = 0; j < 6; j++) {
+      const s = j % 2 ? 1 : -1, f = (j + .5) / 6
+      const root = base.clone().lerp(tip, f)
+      const end = root.clone().addScaledVector(dir, (.15 + .22 * rnd()) * size)
+        .addScaledVector(side, s * (1 - f * .60) * size * .39)
+      end.y += (.18 - rnd() * .29) * size
+      wood.tube([root, end], [.018 * size, .004 * size], living, 5)
+      for (let k = 0; k < 3; k++) {
+        const start = root.clone().lerp(end, k / 3)
+        const shoot = start.clone().addScaledVector(dir, size * (.49 + .35 * rnd()))
+          .addScaledVector(side, (k % 2 ? 1 : -1) * size * (.21 + .27 * rnd()))
+        shoot.y += (.60 * rnd() - .43) * size
+        const tint = pine.clone().lerp(olive, .23 + .37 * rnd()).multiplyScalar(.8 + rnd() * .53)
+        bough(crown, start, shoot, .39 * size, tint, s * 1.7 * (rnd() - .34))
       }
     }
   }
@@ -165,12 +260,26 @@ export function kingAndNeighbour(king:T.Vector3,other:T.Vector3,ground:(x:number
     wood.tube([a,branch],[.083-.012*i,.021],living,7,.25)
     sprays(branch,new T.Vector3(i%2?.91:-.86,.23,.095),.94+(i%2)*.32)
   }
-  for(let i=0;i<12;i++){
-    const a=i*2.39996,y=4.5+i*.26,r=2.02-i*.062
-    const base=v(-.1,y,-.19),mid=base.clone().add(new T.Vector3(Math.cos(a)*r*.54,.26,Math.sin(a)*r*.54))
-    const end=base.clone().add(new T.Vector3(Math.cos(a)*r,.75,Math.sin(a)*r))
-    wood.tube([base,mid,end],[.12,.071,.020],living,7,.30)
-    sprays(end,new T.Vector3(Math.cos(a),.24,Math.sin(a)),1.18)
+  // The neighbour's leader bends into the light. Branches follow its lean,
+  // so every needle cluster stays attached to an actual woody fork at the top.
+  for (let i = 0; i < 22; i++) {
+    const a = i * 2.39996, t = i / 22
+    const y = 4.44 + t * 3.86, r = 1.68 * (1 - t) ** .62 + .16
+    const d = new T.Vector3(Math.cos(a), 0, Math.sin(a))
+    const base = v(-.12 - .42 * t, y, -.17 - .36 * t)
+    const mid = base.clone().addScaledVector(d, r * .52)
+    const end = base.clone().addScaledVector(d, r)
+    mid.y += -.19 + t * .28
+    end.y += .22 + t * .13
+    wood.tube([base, mid, end], [.096 - .062 * t, .046 - .021 * t, .013], living, 7, .30)
+    const axis = new T.Vector3(d.x, .38 * t - .04, d.z)
+    sprays(end, axis, .71 + .45 * (1 - t))
+    for (const s of [-1, 1]) {
+      const twig = axis.clone().applyAxisAngle(up, s * .69)
+      const bud = mid.clone().addScaledVector(twig, .34)
+      wood.tube([mid, bud], [.041, .014], living, 5)
+      sprays(bud, twig, .67 + .33 * (1 - t))
+    }
   }
   return {wood:wood.bake(),leaves:crown.bake()}
 }

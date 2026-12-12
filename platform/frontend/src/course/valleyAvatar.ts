@@ -8,10 +8,10 @@ export function createValleyAvatar() {
   const geometry = new Set<T.BufferGeometry>()
   const fabric = (color: string, roughness = .88, metalness = 0) => new T.MeshStandardMaterial({ color, roughness, metalness })
   const colors = {
-    ochre: fabric('#d49b48'), cuff: fabric('#965d30'), yoke: fabric('#315251'), teal: fabric('#456b63'),
+    ochre: fabric('#eda141'), cuff: fabric('#965d30'), yoke: fabric('#2f5252'), teal: fabric('#44796d'),
     seam: fabric('#e4b570'), slate: fabric('#34454a'), knee: fabric('#455a5b'), sole: fabric('#262c2b'),
     leather: fabric('#6e4632'), lace: fabric('#caa779'), skin: fabric('#c89171'), hair: fabric('#39322d'),
-    vermilion: fabric('#b04b36'), canvas: fabric('#a38d63'), ivory: fabric('#e8dec4'), gold: fabric('#ab8956', .45, .3),
+    vermilion: fabric('#d44c28'), canvas: fabric('#a38d63'), ivory: fabric('#e8dec4'), gold: fabric('#ab8956', .45, .3),
   }
   const ball = new T.SphereGeometry(1, 14, 10)
   const unitBox = new T.BoxGeometry(1, 1, 1)
@@ -19,7 +19,7 @@ export function createValleyAvatar() {
     geometry.add(shape)
     const mesh = new T.Mesh(shape, material)
     mesh.position.set(x, y, z)
-    mesh.castShadow = true
+    mesh.receiveShadow = true
     parent.add(mesh)
     return mesh
   }
@@ -81,6 +81,21 @@ export function createValleyAvatar() {
   box(head, colors.ivory, 0, .216, -.127, .036, .022, .005)
 
   const pack = joint(coat, 0, .026, .163)
+  // Stitched crown panels, a top button and the rear size tab on the field cap.
+  const capSeam = new T.TubeGeometry(new T.CatmullRomCurve3([
+    new T.Vector3(0, .306, 0), new T.Vector3(0, .287, .073),
+    new T.Vector3(0, .24, .124), new T.Vector3(0, .19, .13),
+  ]), 8, .0022, 4, false)
+  for (let i = 0; i < 6; i++) part(head, capSeam, colors.yoke, 0, 0, 0).rotation.y = i * Math.PI / 3
+  oval(head, colors.cuff, 0, .315, 0, .018, .009, .018)
+  box(head, colors.leather, 0, .19, .133, .109, .017, .008)
+  box(head, colors.gold, .028, .19, .137, .017, .021, .007)
+  for (const side of [-1, 1]) {
+    oval(head, colors.hair, side * .091, .141, .073, .028, .062, .026)
+    oval(head, colors.hair, side * .056, .081, .103, .042, .053, .024)
+    oval(head, colors.skin, side * .062, .109, -.096, .022, .010, .005)
+  }
+  oval(head, colors.cuff, 0, .077, -.108, .021, .003, .002)
   // The folded hood sits on the shoulders and hangs over the pack flap.
   oval(coat, colors.ochre, 0, .418, .105, .127, .062, .067)
   oval(coat, colors.cuff, 0, .415, .153, .076, .015, .020)
@@ -108,6 +123,39 @@ export function createValleyAvatar() {
   box(pack, colors.ivory, 0, .27, .153, .054, .044, .007)
   box(pack, colors.vermilion, 0, .273, .158, .027, .009, .004).rotation.z = -.68
 
+  // Bound flap, leather buckle loops and a brass mountain badge.
+  const edge = new T.TubeGeometry(new T.CatmullRomCurve3([
+    new T.Vector3(-.145, .259, .071), new T.Vector3(-.103, .228, .124),
+    new T.Vector3(0, .215, .149), new T.Vector3(.103, .228, .124), new T.Vector3(.145, .259, .071),
+  ]), 16, .005, 5, false)
+  part(pack, edge, colors.leather, 0, 0, 0)
+  const outerRing = new T.TorusGeometry(.032, .004, 5, 18)
+  part(pack, outerRing, colors.gold, 0, .275, .164)
+  const badge = new T.CylinderGeometry(.030, .030, .004, 18)
+  part(pack, badge, colors.ivory, 0, .275, .162).rotation.x = Math.PI / 2
+  for (const side of [-1, 1]) {
+    const peak = box(pack, colors.yoke, .011 * side, .276, .167, .008, .036, .005)
+    peak.rotation.z = side * .64
+    const buckle = new T.TorusGeometry(.016, .003, 4, 8)
+    const clasp = part(pack, buckle, colors.gold, side * .082, .159, .154)
+    clasp.scale.set(1.15, 1, 1)
+    box(pack, colors.leather, side * .082, .148, .153, .019, .065, .009)
+    for (let j = 0; j < 4; j++) {
+      oval(pack, colors.seam, side * .083, .199 + j * .022, .145, .0028, .004, .0017)
+    }
+    // The rain-shell baffle hangs over the hips with a contrasting side tab.
+    box(coat, colors.cuff, side * .188, .106, .011, .02, .167, .04)
+    oval(pack, colors.teal, side * .144, .083, .019, .038, .080, .078)
+  }
+  const pocketRim = new T.TubeGeometry(new T.CatmullRomCurve3([
+    new T.Vector3(-.1, .103, .136), new T.Vector3(0, .096, .159), new T.Vector3(.1, .103, .136),
+  ]), 10, .005, 4, false)
+  part(pack, pocketRim, colors.leather, 0, 0, 0)
+  box(pack, colors.gold, .018, .084, .16, .012, .024, .007)
+  const scarfTip = box(scarf, colors.vermilion, .042, -.117, .066, .047, .221, .021)
+  scarfTip.rotation.z = .41
+  box(scarf, colors.seam, .077, -.198, .068, .048, .009, .021).rotation.z = .41
+
   const thighLength = .376, shinLength = .361, hipHeight = .826
   function leg(side: number) {
     const hip = joint(body, side * .090, hipHeight, 0)
@@ -122,6 +170,12 @@ export function createValleyAvatar() {
     box(ankle, colors.cuff, 0, -.013, .075, .026, .067, .010)
     oval(ankle, colors.knee, 0, .054, .002, .060, .015, .089)
     for (let i = 0; i < 3; i++) box(ankle, colors.lace, 0, .017 + i * .012, -.113 + i * .017, .066, .005, .014)
+    tailored(knee, colors.knee, 0, -.312, 0, [[.94, 0], [1.02, .021], [.96, .041]], .067, .071)
+    tailored(knee, colors.slate, 0, -.299, 0, [[.95, 0], [1.05, .013], [.96, .024]], .067, .072)
+    box(hip, colors.knee, side * .081, -.151, .009, .019, .133, .121)
+    box(hip, colors.slate, side * .096, -.099, .009, .017, .033, .131)
+    oval(ankle, colors.leather, 0, .028, .056, .065, .046, .039)
+    box(ankle, colors.lace, 0, .031, .091, .021, .062, .008)
     return { hip, knee, ankle }
   }
   function arm(side: number) {
@@ -135,33 +189,97 @@ export function createValleyAvatar() {
     tailored(elbow, colors.cuff, 0, -.223, 0, [[1, 0], [1.02, .026]], .05, .053)
     oval(elbow, colors.skin, 0, -.244, -.01, .040, .064, .038)
     oval(elbow, colors.skin, -side * .024, -.243, -.035, .017, .031, .016)
+    tailored(shoulder, colors.cuff, 0, -.198, 0, [[.97, 0], [1, .009]], .064, .066)
+    tailored(elbow, colors.seam, 0, -.205, 0, [[1, 0], [1.04, .01]], .052, .054)
+    if (side < 0) {
+      tailored(elbow, colors.sole, 0, -.232, 0, [[1, 0], [1, .026]], .053, .054)
+      oval(elbow, colors.gold, -.054, -.218, -.002, .008, .024, .026)
+    }
     return { shoulder, elbow }
   }
   const legs = [leg(-1), leg(1)], arms = [arm(-1), arm(1)]
 
-  // Batch rigid details by material inside each joint. Limbs remain independently articulated.
+  // Bake the palette and seam shading so each moving joint has a single draw call.
+  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: .83 })
+  const thread = new Uint8Array(64 * 64 * 4)
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+    const at = (y * 64 + x) * 4
+    const weave = 235 + ((x + y) % 4 < 2 ? 16 : 0) - ((x * 13 ^ y * 29) % 15)
+    thread.set([weave, weave, weave, 255], at)
+  }
+  const texture = new T.DataTexture(thread, 64, 64, T.RGBAFormat)
+  texture.generateMipmaps = true
+  texture.magFilter = T.LinearFilter
+  texture.minFilter = T.LinearMipMapLinearFilter
+  texture.wrapS = texture.wrapT = T.RepeatWrapping
+  texture.repeat.set(4, 2)
+  texture.needsUpdate = true
+  material.map = texture
+  // Soft skylight on the silhouette keeps the coat readable under the gate.
+  material.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float rim = pow(1. - max(dot(normal, normalize(vViewPosition)), 0.), 2.5);
+      float sky = .5 + .5 * normal.y;
+      outgoingLight += .17 * diffuseColor.rgb + rim * sky * vec3(.12, .103, .069);
+      #include <opaque_fragment>
+    `)
+  }
   root.traverse(node => {
     if (!(node instanceof T.Group)) return
-    const batches = new Map<T.Material, T.Mesh[]>()
-    for (const child of node.children) {
-      if (!(child instanceof T.Mesh) || Array.isArray(child.material)) continue
-      const same = batches.get(child.material) ?? []
-      same.push(child)
-      batches.set(child.material, same)
-    }
-    for (const [material, pieces] of batches) {
-      if (pieces.length < 2) continue
-      const transformed = pieces.map(piece => {
-        piece.updateMatrix()
-        return piece.geometry.clone().applyMatrix4(piece.matrix)
-      })
-      const merged = mergeGeometries(transformed)
-      for (const g of transformed) g.dispose()
-      if (!merged) continue
-      for (const piece of pieces) node.remove(piece)
-      part(node, merged, material, 0, 0, 0)
-    }
+    const pieces = node.children.filter((child): child is T.Mesh => child instanceof T.Mesh)
+    if (!pieces.length) return
+    const transformed = pieces.map(piece => {
+      piece.updateMatrix()
+      const shape = piece.geometry.clone().applyMatrix4(piece.matrix)
+      const normal = shape.getAttribute('normal')
+      const vertexColors = new Float32Array(normal.count * 3)
+      const surface = piece.material as T.MeshStandardMaterial
+      const shade = new T.Color()
+      for (let i = 0; i < normal.count; i++) {
+        // A little woven-cloth self-shadow remains even on the low-cost preset.
+        const ao = .9 + .18 * normal.getY(i) + .085 * Math.abs(normal.getX(i))
+        shade.copy(surface.color).multiplyScalar(ao * (1.18 + surface.metalness))
+        shade.toArray(vertexColors, i * 3)
+      }
+      shape.setAttribute('color', new T.BufferAttribute(vertexColors, 3))
+      return shape
+    })
+    const merged = mergeGeometries(transformed)
+    for (const g of transformed) g.dispose()
+    if (!merged) return
+    node.remove(...pieces)
+    part(node, merged, material, 0, 0, 0)
   })
+  // A small mesh follows the slope and both moving feet. It also anchors the
+  // hiker to the bridge deck when directional shadows are cached or disabled.
+  const shadeGeometry = new T.PlaneGeometry(1, 1, 6, 6)
+  const shadowPositions = shadeGeometry.getAttribute('position') as T.BufferAttribute
+  const shadowUV = shadeGeometry.getAttribute('uv')
+  const shadeMat = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+    uniforms: { soles: { value: new T.Vector2() } },
+    vertexShader: `varying vec2 local;
+      void main(){
+        local = position.xz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `varying vec2 local;
+      uniform vec2 soles;
+      float contact(vec2 at, vec2 scale) {
+        vec2 delta = (local - at) / scale;
+        return exp(-dot(delta, delta));
+      }
+      void main(){
+        float opacity = .35 * contact(vec2(0.), vec2(.30, .32));
+        opacity += .51 * contact(vec2(-.09, soles.x), vec2(.093,.16));
+        opacity += .51 * contact(vec2(.09, soles.y), vec2(.093,.16));
+        gl_FragColor = vec4(.034, .035, .017, opacity);
+      }`,
+  })
+  const trailShadow = new T.Mesh(shadeGeometry, shadeMat)
+  trailShadow.name = '山径 · 足底阴影'
+  trailShadow.frustumCulled = false
+  root.add(trailShadow)
 
   let phase = 0, time = 0, stride = 0
   function update(dt: number, speed: number, footGround?: (side: number, forward: number) => number) {
@@ -179,12 +297,21 @@ export function createValleyAvatar() {
     pack.rotation.x = .07 + stride * .026 * pulse
     scarf.rotation.x = .16 + stride * (.16 + .09 * pulse)
     coat.position.y = .85 + Math.sin(time * 1.8) * .003
+    if (root.visible && footGround) {
+      for (let i = 0; i < shadowUV.count; i++) {
+        const side = (shadowUV.getX(i) - .5) * 1.32
+        const forward = (shadowUV.getY(i) - .5) * 1.52
+        shadowPositions.setXYZ(i, side, .042 + footGround(side, forward), -forward)
+      }
+      shadowPositions.needsUpdate = true
+    }
     for (let i = 0; i < 2; i++) {
       const cycle = (phase + i * .5) % 1
       const onGround = cycle < .55
       const t = onGround ? cycle / .55 : (cycle - .55) / .45
       const reach = (.29 + .085 * running) * stride
       const forward = onGround ? reach * (1 - 2 * t) : reach * (2 * T.MathUtils.smootherstep(t, 0, 1) - 1)
+      shadeMat.uniforms.soles!.value.setComponent(i, -forward - .025)
       const lift = onGround ? 0 : Math.sin(t * Math.PI) * (.084 + .113 * running) * stride
       const groundOffset = footGround ? T.MathUtils.clamp(footGround(i ? .09 : -.09, forward), -.12, .18) : 0
       const down = hipHeight + bob - .102 - lift - groundOffset
@@ -206,6 +333,10 @@ export function createValleyAvatar() {
     dispose() {
       root.removeFromParent()
       for (const g of geometry) g.dispose()
+      shadeMat.dispose()
+      shadeGeometry.dispose()
+      texture.dispose()
+      material.dispose()
       for (const m of Object.values(colors)) m.dispose()
     },
   }

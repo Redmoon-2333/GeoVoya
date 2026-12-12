@@ -18,7 +18,7 @@ export function createValleyWalker(scene: T.Scene, camera: T.PerspectiveCamera, 
   const pressed = new Set<string>()
   const forward = new T.Vector3(), pivot = new T.Vector3(), ray = new T.Vector3(), look = new T.Vector3()
   let x = 0, z = 25, yaw = 0, pitch = -.16, bodyYaw = 0, speed = 0
-  let enabled = true, photo = false, photoBlend = 0, boomLength = 3.60
+  let enabled = true, photo = false, photoBlend = 0, boomLength = 4.38
   let pointer: number | null = null, lastX = 0, lastY = 0, dragging = false
   let disposed = false
 
@@ -120,7 +120,7 @@ export function createValleyWalker(scene: T.Scene, camera: T.PerspectiveCamera, 
     // Centre the photographer's eye in first person. From behind retain a small
     // shoulder offset so the figure does not block the feature being approached.
     pivot.set(x + c * .13 * third, floor + eyeHeight - .25 * third, z + s * .13 * third)
-    const allowed = clearBoom(3.65 * third)
+    const allowed = clearBoom(4.38 * third)
     boomLength = snap || allowed < boomLength ? allowed : T.MathUtils.damp(boomLength, allowed, 9, dt)
     camera.position.copy(pivot).addScaledVector(forward, -boomLength)
     camera.lookAt(look.copy(camera.position).add(forward))
@@ -186,7 +186,7 @@ export function createValleyWalker(scene: T.Scene, camera: T.PerspectiveCamera, 
   canvas.addEventListener('contextmenu', menu)
   setPose(start)
   return {
-    update, setEnabled, setPhoto, setPose, lookAt,
+    hiker: avatar.root, update, setEnabled, setPhoto, setPose, lookAt,
     getPose: (): ValleyPose => ({ x, z, yaw, pitch }),
     dispose() {
       if (disposed) return

@@ -1,39 +1,205 @@
-.main-content.story-home:has(.valley-app){margin:0;padding:0;width:100%;max-width:none}
-body:has(.valley-app) .xiaomu-launcher,body:has(.valley-app) .xiaomu-reaction{display:none}
-.valley-app{--cream:#fcf0d7;--sun:#e5c88a;--ink:#1d3229;--serif:"Songti SC","STSong","SimSun",serif;position:relative;isolation:isolate;overflow:hidden;height:100dvh;min-height:450px;background:#223b32;color:var(--cream);font:15px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
-.valley-app *{box-sizing:border-box}.valley-app button{font:inherit;cursor:pointer}.valley-app :focus-visible{outline:2px solid #f3bd67;outline-offset:3px}
-.valley-back,.valley-canvas,.valley-wash{position:absolute;inset:0;width:100%;height:100%}
-.valley-back{background:#354c3e url('/story/tianmu-dawn.webp') center 52%/cover}
-.valley-canvas{display:block;opacity:0;outline:none;touch-action:none;cursor:grab}.valley-canvas:active{cursor:grabbing}.valley-canvas.live{opacity:1}
-.valley-wash{pointer-events:none;background:linear-gradient(90deg,#081c19d4 0%,#15282079 38%,transparent 75%),linear-gradient(0deg,#0b231f99,transparent 34%)}
-.valley-app[data-mode=walk] .valley-wash,.valley-app[data-mode=photo] .valley-wash{background:linear-gradient(180deg,#142822a6,transparent 17%,transparent 77%,#13271e81)}
-.valley-header{position:absolute;z-index:3;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:18px clamp(25px,3.6vw,62px);text-shadow:0 1px 5px #0b2119}
-.valley-header button,.valley-text{border:0;background:transparent;color:inherit;display:inline-flex;align-items:center;gap:9px}.valley-header button:hover,.valley-controls button:hover{color:#ffe4a4}
-.valley-brand{letter-spacing:.1em;font:17px var(--serif)!important;padding:0}.valley-brand img{width:83px;height:29px;object-fit:contain}.valley-brand em{height:14px;width:1px;background:#f1e8ce70}
-.valley-header nav{display:flex;gap:12px}.valley-header nav button{font-size:14px;padding:5px}.valley-header nav svg,.valley-start svg,.valley-bottom button svg,.valley-notebook button svg,.valley-controls svg{width:17px;height:17px;stroke-width:1.6}
-.valley-orientation{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.12em}.valley-orientation i{width:38px;height:6px;background:repeating-linear-gradient(90deg,#f8f1db85 0px,#f8f1db85 1px,transparent 1px,transparent 10px)}
-.valley-cover,.valley-ending{position:absolute;top:47%;left:clamp(38px,8vw,145px);transform:translateY(-40%);max-width:560px}
-.valley-label,.valley-quest small,.valley-notebook header small{display:flex;align-items:center;gap:10px;letter-spacing:.14em;font-size:13px;color:var(--sun)}.valley-label i{width:37px;height:1px;background:var(--sun)}
-.valley-cover h1,.valley-ending h1{font:500 clamp(58px,7.8vw,122px)/1.14 var(--serif);color:var(--cream);margin:19px 0 17px;letter-spacing:.08em;text-shadow:0 4px 17px #122d2352}
-.valley-cover p,.valley-ending p{font:clamp(17px,1.4vw,23px)/1.85 var(--serif);color:#f3e8ce;margin:0 0 24px}
-.valley-start,.valley-loading button{display:inline-flex;align-items:center;gap:12px;padding:12px 24px;background:#efe2bc;border:1px solid #faedcd;color:#193428;font-weight:600!important}
-.valley-start:hover,.valley-loading button:hover{background:#f8e9c0}.valley-quest{position:absolute;z-index:2;left:clamp(24px,3.6vw,63px);top:83px;width:min(300px,27vw);pointer-events:none;text-shadow:0 1px 6px #152318,0 1px 14px #10221b}
-.valley-quest small{font-size:12px;color:#ffdf95}.valley-quest p{margin:4px 0 0;font:16px/1.6 var(--serif);color:#fff7e8}
-.valley-bottom{position:absolute;z-index:3;bottom:clamp(24px,6.8vh,64px);left:50%;transform:translateX(-50%);display:flex;align-items:center;flex-direction:column;gap:8px;max-width:min(74vw,780px)}
-.valley-message{margin:0;min-width:270px;max-width:660px;padding:7px 18px;background:#142a22eb;border-left:2px solid var(--sun);color:#fff4d5;text-align:center;font-size:15px;line-height:1.65}
-.valley-action,.valley-controls button,.valley-camera-controls button{background:#11281ee8;color:var(--cream);border:1px solid #cdbd8a95;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:8px 16px;white-space:nowrap}
-.valley-action:hover,.valley-camera-controls button:hover{background:#344b35}.valley-app kbd{font:12px/1.2 Consolas,monospace;border:1px solid currentColor;border-radius:3px;padding:2px 4px;opacity:.85}
-.valley-controls{position:absolute;right:clamp(22px,3.5vw,56px);bottom:clamp(20px,4vh,43px);display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-size:13px;text-shadow:0 1px 6px #1b3124}.valley-controls button{font-size:13px;padding:5px 11px}
-.valley-dialogue{position:absolute;z-index:5;left:50%;bottom:5.5vh;transform:translateX(-50%);width:min(750px,82vw);background:linear-gradient(95deg,#13281ff7,#20392ef2);border-top:2px solid #d3bb80;box-shadow:0 12px 45px #14251a80;padding:17px 24px;display:flex;align-items:center;gap:20px}
-.valley-dialogue img{width:92px;height:84px;object-fit:cover;border:4px solid #e9dec0;transform:rotate(-3deg)}
-.valley-dialogue small{letter-spacing:.12em;color:var(--sun)}.valley-dialogue p{margin:6px 0 8px;color:#fff4d9;font:17px/1.7 var(--serif)}.valley-dialogue button,.valley-text{color:var(--cream);background:transparent;border:0;padding:2px 0}.valley-dialogue kbd{font-size:10px}
-.valley-finder,.valley-flash{position:absolute;inset:0;pointer-events:none}.valley-crop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(85vw,123dvh);aspect-ratio:3/2;box-shadow:0 0 0 150vmax #14221a53;background:linear-gradient(90deg,transparent 33.18%,#fffdde32 33.3%,transparent 33.43%,transparent 66.48%,#fffdde32 66.6%,transparent 66.74%),linear-gradient(0deg,transparent 33.18%,#fffdde32 33.3%,transparent 33.43%,transparent 66.48%,#fffdde32 66.6%,transparent 66.74%);border:1px solid #faefd986}
-.valley-crop i{position:absolute;width:22px;height:22px;border:solid #fff4d8;border-width:2px 0 0 2px}.valley-crop i:nth-child(2){right:0;transform:rotate(90deg)}.valley-crop i:nth-child(3){right:0;bottom:0;transform:rotate(180deg)}.valley-crop i:nth-child(4){bottom:0;transform:rotate(270deg)}.valley-crop b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:400;text-shadow:0 1px 5px #172e1d}.valley-finder>span{position:absolute;top:12%;right:9%;font-size:12px;text-shadow:0 1px 4px #0f271e}
-.valley-reference{pointer-events:none;position:absolute;top:35%;left:3%;width:clamp(130px,15vw,230px);margin:0;background:#e7dbba;transform:rotate(-4deg);padding:6px;color:#3c4435}.valley-reference img{width:100%;display:block}.valley-reference figcaption{font:12px/1.5 var(--serif);padding:4px}
-.valley-camera-controls{display:flex;gap:8px;align-items:center}.valley-flash{z-index:2;animation:valley-expose .26s ease-out forwards}@keyframes valley-expose{from{background:#ffffe4cc}to{background:transparent}}
-.valley-ending{top:49%;transform:translateY(-44%)}.valley-ending h1{font-size:clamp(35px,4.7vw,73px);margin:14px 0}.valley-ending figure{width:clamp(175px,24vw,310px);padding:6px 6px 3px;margin:8px 0 14px;background:#e8ddc3;box-shadow:0 6px 16px #0f261955;transform:rotate(-1.8deg)}.valley-ending figure img{display:block;width:100%;aspect-ratio:3/2}.valley-ending figcaption{color:#3c4b37;font-size:11px;text-align:center;padding:2px}.valley-ending p{font-size:16px;margin-bottom:12px}.valley-ending .valley-text{margin-left:16px;font-size:14px}
-.valley-curtain,.valley-loading{position:absolute;z-index:8;inset:0;background:#0a201aa6;display:grid;place-items:center}
-.valley-notebook{color:#24392e;background:#f2ead4;box-shadow:0 16px 75px #071d1577;border:1px solid #c5bca4;padding:22px 25px;width:min(470px,86vw);max-height:85vh;overflow:auto}.valley-notebook header{display:flex;align-items:center;justify-content:space-between}.valley-notebook header small{color:#7d673d}.valley-notebook button{color:inherit;border:1px solid #a7a58a;background:transparent;padding:5px 10px;display:inline-flex;align-items:center;gap:6px}.valley-notebook nav,.valley-options{display:flex;gap:8px;margin:15px 0}.valley-notebook button[aria-pressed=true]{background:#344b3c;color:#fbf1d5}.valley-notebook header button{border:0}.valley-notebook>svg{display:block;width:100%;border:1px solid #beb798;background:#e7e4ce}.valley-notebook svg text{font:14px var(--serif);fill:#304735;paint-order:stroke;stroke:#eae6ce;stroke-width:3px}
-.valley-notebook h2{font:28px/1.4 var(--serif)}.valley-notebook ul{list-style:none;padding:0}.valley-notebook li{display:flex;align-items:center;gap:6px;padding:4px 0}.valley-notebook li svg{width:15px}.valley-source{display:block;color:#64684f;line-height:1.7;margin:10px 0}.valley-source a{color:inherit;text-decoration:underline}.valley-album{display:flex;gap:10px}.valley-album figure{margin:0;flex:1}.valley-album img{max-width:100%}.valley-album figcaption{font-size:12px}
-.valley-loading{display:flex;flex-direction:column;justify-content:center;gap:10px;color:#fff1cf}.valley-loading p,.valley-loading h2{margin:0}.valley-loading svg{width:26px}.valley-save-error{position:absolute;bottom:0;left:0;background:#772f21;color:white;z-index:15}
-@media(prefers-reduced-motion:reduce){.valley-app *{animation-duration:0s!important;transition-duration:0s!important}}
+.main-content.story-home:has(.valley-app) { margin:0; padding:0; width:100%; max-width:none }
+body:has(.valley-app) :is(.xiaomu-launcher,.xiaomu-reaction) { display:none }
+.valley-app {
+  --cream:#fff5db; --gold:#f3d294; --ink:#173631; --hair:#e5d4a75c;
+  --serif:"Songti SC","STSong","SimSun",serif;
+  position:relative; isolation:isolate; overflow:hidden; height:100dvh; min-height:450px;
+  background:#0e2925; color:var(--cream); font:16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif
+}
+.valley-app * { box-sizing:border-box }
+.valley-app button {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px; border:0;
+  background:transparent; padding:0; color:inherit; font:inherit; cursor:pointer;
+  transition:background-color .22s,color .22s,transform .22s,box-shadow .22s
+}
+.valley-app button:active { transform:scale(.97) }
+.valley-app button:focus-visible { outline:2px solid #ffd992; outline-offset:4px }
+.valley-app button svg,.valley-app small svg { width:19px; height:19px; stroke-width:1.6 }
+.valley-app kbd {
+  border:1px solid currentColor; border-radius:4px; display:inline-grid; place-items:center;
+  align-self:center; padding:2px 5px; font:13px/1.18 Consolas,monospace; min-width:22px
+}
+.valley-back,.valley-wash,.valley-canvas,.valley-finder,.valley-flash,.valley-dust {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none
+}
+.valley-back { background:#0c2620 url('/story/valley-light.webp') 57% 48%/cover }
+.valley-app[data-mode=cover] .valley-back { animation:valley-pan 28s ease-in-out infinite alternate }
+@keyframes valley-pan { to { transform:scale(1.045) } }
+.valley-canvas { display:block; outline:none; opacity:0; touch-action:none; transition:opacity .65s }
+.valley-canvas.live { opacity:1; cursor:grab; pointer-events:auto }
+.valley-canvas:active { cursor:grabbing }
+.valley-wash {
+  background:linear-gradient(90deg,#021d1a66,transparent 59%),linear-gradient(0deg,#031b19a6,transparent 17%,transparent 86%,#0522234d)
+}
+.valley-app:is([data-mode=walk],[data-mode=photo]) .valley-wash {
+  background:linear-gradient(180deg,#071e2091,transparent 15%,transparent 76%,#051b1c8a)
+}
+.valley-dust i { position:absolute; width:3px; height:3px; border-radius:50%; background:#ffe39c; box-shadow:0 0 11px 3px #eed6987a; animation:valley-mote linear infinite }
+@keyframes valley-mote {
+  0% { opacity:0; transform:translate(0,0) }
+  46% { opacity:.9; transform:translate(20px,-50px) }
+  100% { opacity:0; transform:translate(-12px,-125px) }
+}
+.valley-header,.valley-foot {
+  position:absolute; z-index:3; inset:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding:clamp(20px,3.6vh,42px) 3.7vw; text-shadow:0 1px 6px #051f1d
+}
+.valley-app .valley-brand { gap:16px; font:18px var(--serif); letter-spacing:.14em; text-shadow:inherit }
+.valley-brand img { width:103px; height:34px; object-fit:contain }
+.valley-brand em,.valley-foot i { height:16px; width:1px; background:var(--hair) }
+.valley-header nav,.valley-foot span { display:flex; align-items:center; gap:14px }
+.valley-header nav button {
+  color:#fff9e8; width:41px; height:41px; background:#07272378; border:1px solid #fff5d359; border-radius:50%;
+  box-shadow:0 2px 16px #0a24221a; backdrop-filter:blur(10px)
+}
+.valley-header nav button:hover,.valley-controls button:hover,.valley-camera-controls button:hover {
+  background:#193d36eb; color:#ffe195; border-color:#f7d899
+}
+.valley-header nav .map-control { width:auto; padding:0 15px; border-radius:25px; font-size:14px }
+.valley-header nav kbd { opacity:.82 }
+.valley-cover,.valley-ending { position:absolute; z-index:2; top:49%; left:8.2vw; transform:translateY(-46%) }
+.valley-label { display:flex; align-items:center; gap:16px; letter-spacing:.3em; color:var(--gold); font:500 clamp(14px,1.18vw,19px) var(--serif) }
+.valley-label i { width:48px; height:1px; background:linear-gradient(90deg,#e9c786,#f7dfac66); position:relative }
+.valley-label i:before { content:""; position:absolute; width:7px; height:7px; top:-3px; background:currentColor; transform:rotate(45deg) }
+.valley-cover h1 { margin:clamp(20px,3.5vh,38px) 0 24px -1.3vw; width:clamp(370px,38vw,720px); line-height:1 }
+.valley-cover h1 img { display:block; width:100%; aspect-ratio:3; object-fit:contain; filter:drop-shadow(0 5px 20px #0618147a) }
+.valley-cover p,.valley-ending p { font:clamp(17px,1.38vw,25px)/1.95 var(--serif); letter-spacing:.075em; color:#fff9eb; margin:0 0 clamp(30px,5vh,60px); text-shadow:0 2px 6px #09201e }
+.valley-app .valley-start {
+  position:relative; padding:15px 44px; gap:15px; color:#17342d; font:bold 19px var(--serif); letter-spacing:.18em;
+  background:linear-gradient(105deg,#e9ce92,#fff4cf 52%,#e9cb8a); outline:1px solid #f6e1a58c; outline-offset:4px;
+  box-shadow:0 5px 28px #0518166e
+}
+.valley-app .valley-start:before,.valley-app .valley-start:after {
+  content:""; position:absolute; width:7px; height:7px; background:#eacc91; transform:rotate(45deg); top:calc(50% - 3px)
+}
+.valley-start:before { left:-8px }
+.valley-start:after { right:-8px }
+.valley-app .valley-start:hover { transform:translateY(-2px); box-shadow:0 3px 36px #fcdb8059; color:#29523d }
+.valley-app .valley-start svg { width:21px; height:21px }
+.valley-foot { inset:auto 0 0; color:#f2ecd6db; font-size:14px }
+.valley-foot button { font-size:15px; letter-spacing:.12em; text-shadow:inherit }
+.valley-foot button:hover,.valley-brand:hover,.valley-text:hover { color:var(--gold) }
+
+/* The compass tape moves with the camera. Only the bearing to the active landmark is highlighted. */
+.valley-orientation { width:clamp(196px,19vw,330px); position:absolute; left:50%; transform:translateX(-50%); pointer-events:none }
+.valley-orientation div { height:34px; overflow:hidden; position:relative; mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent) }
+.valley-orientation span { position:absolute; transform:translateX(-50%); font:15px var(--serif); color:#fff9ec; text-shadow:0 1px 6px #001a15; width:35%; text-align:center }
+.valley-orientation span:after { content:""; display:block; height:6px; margin:6px 0 0; background:repeating-linear-gradient(90deg,#f8ebc7ae 0 1px,transparent 1px 12.5%) }
+.valley-orientation:before { content:""; position:absolute; top:-9px; left:calc(50% - 4px); border:5px solid transparent; border-top-color:var(--gold) }
+.valley-orientation small { position:absolute; top:20px; font-size:13px; color:#ffdc81; transform:translateX(-50%); text-shadow:0 1px 4px #270f03 }
+.valley-quest {
+  position:absolute; left:0; top:clamp(83px,11vh,130px); padding:13px 48px 17px 3.7vw; width:max-content; max-width:35vw;
+  color:ivory; background:linear-gradient(90deg,#061c1bd4, #081d1b8a 60%,transparent);
+  text-shadow:0 2px 6px #082323; pointer-events:none
+}
+.valley-quest small,.valley-dialogue small { display:flex; align-items:center; gap:10px; letter-spacing:.12em; color:var(--gold); font:600 16px var(--serif) }
+.valley-quest p { margin:6px 0 0; font:16px/1.6 var(--serif); animation:valley-in .38s ease-out }
+.valley-quest div { display:flex; align-items:center; gap:6px; margin-top:6px; color:#ffdf9d; font-size:13px }
+.valley-quest div svg { width:13px; height:13px; fill:currentColor }
+.valley-bottom {
+  position:absolute; z-index:3; bottom:clamp(28px,6vh,76px); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; flex-direction:column; gap:12px; max-width:min(74vw,800px)
+}
+.valley-message { padding:10px 24px; background:#102927f2; color:#fff7e2; border-left:2px solid var(--gold); margin:0; font-size:15px; min-width:290px; text-align:center }
+.valley-app .valley-action,.valley-controls button,.valley-camera-controls button {
+  color:var(--cream); white-space:nowrap; border:1px solid #f6e4b373;
+  background:#092721cb; backdrop-filter:blur(10px); border-radius:30px; padding:9px 17px; font-size:15px
+}
+.valley-app .valley-action {
+  padding:11px 25px 11px 15px; font:600 18px var(--serif); color:#fff3ce; background:linear-gradient(90deg,#0c2925f5,#183b33e3);
+  border:1px solid #ebd198bd; box-shadow:0 12px 24px #00181440,inset 0 0 0 3px #0b25224a; animation:valley-in .28s ease-out
+}
+.valley-app .valley-action:hover { background:#264940; box-shadow:0 0 20px #edce8257 }
+.valley-app .valley-action kbd { color:#16342e; background:#f4e0b4; border:none; border-radius:50%; font:bold 16px/1 Consolas,monospace; width:30px; height:30px }
+.valley-controls { position:absolute; right:3.7vw; bottom:5.5vh; display:flex; align-items:flex-end; flex-direction:column; gap:14px }
+.valley-controls span { font-size:14px; color:#fff9e1; text-shadow:0 1px 4px #021415,0 2px 12px #001613 }
+.valley-controls span kbd { background:#00191678 }
+.valley-dialogue {
+  position:absolute; bottom:5vh; left:50%; transform:translateX(-50%); width:clamp(640px,60vw,910px);
+  background:linear-gradient(110deg,#061e1df5,#132f2af0); box-shadow:0 20px 48px #00151050; border-top:1px solid #f7dc9a;
+  backdrop-filter:blur(12px); padding:24px 32px 18px; display:flex; align-items:center; gap:30px
+}
+.valley-dialogue>div { flex:1 }
+.valley-dialogue img { width:132px; max-height:152px; object-fit:cover; border:6px solid #fbf0d7; box-shadow:0 4px 16px #03140f88; transform:rotate(-4deg) }
+.valley-dialogue p { margin:10px 0; color:#fff9eb; font:18px/1.8 var(--serif); letter-spacing:.035em }
+.valley-dialogue button { font-size:14px; color:#f5e4c5; float:right }
+.valley-dialogue button:hover { color:#ffe39c }
+
+/* Keep the matte and canvas crop at the same 3:2 aspect ratio. */
+.valley-crop {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(85vw,123dvh); aspect-ratio:3/2;
+  box-shadow:0 0 0 150vmax #061c1f77; color:#fff6df; border:1px solid #fff7da91;
+  background:linear-gradient(90deg,transparent 33.2%,#fffae74a 33.3%,transparent 33.4%,transparent 66.53%,#fffae74a 66.63%,transparent 66.73%),linear-gradient(0deg,transparent 33.2%,#fffae74a 33.3%,transparent 33.4%,transparent 66.53%,#fffae74a 66.63%,transparent 66.73%)
+}
+.valley-crop i { position:absolute; width:25px; height:25px; border:solid currentColor; border-width:3px 0 0 3px }
+.valley-crop i:nth-child(2) { right:0; transform:rotate(90deg) }
+.valley-crop i:nth-child(3) { right:0; bottom:0; transform:rotate(180deg) }
+.valley-crop i:nth-child(4) { bottom:0; transform:rotate(270deg) }
+.valley-crop>svg { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:40px; height:40px; stroke-width:1; filter:drop-shadow(0 1px 2px #07252291) }
+.valley-crop :is(span,strong) { position:absolute; display:flex; align-items:center; gap:8px; right:18px; top:18px; font:14px/1.4 monospace; text-shadow:0 1px 4px #082621 }
+.valley-crop strong { left:18px; right:auto; padding:6px 12px; background:#10291fc9; font:15px var(--serif) }
+.valley-crop :is(span,strong) svg { width:18px; height:18px }
+.valley-finder.framed .valley-crop { color:#acffd3; border-color:#acffd383 }
+.valley-reference { pointer-events:none; position:absolute; top:32%; left:3%; width:clamp(152px,16vw,270px); margin:0; background:#fff2d6; transform:rotate(-4deg); padding:7px; color:#33483c; box-shadow:0 8px 23px #03191770 }
+.valley-reference img { width:100%; display:block }
+.valley-reference figcaption { font:14px/1.5 var(--serif); padding:6px 6px 1px }
+.valley-camera-controls { display:flex; gap:12px; align-items:center }
+.valley-camera-controls .valley-action { padding:10px 21px }
+.valley-camera-controls .valley-action kbd { font-size:13px; border-radius:4px; width:auto; height:21px }
+.valley-flash { z-index:2; animation:valley-expose .28s ease-out forwards }
+@keyframes valley-expose { from {background:#fffbead9} to {background:transparent} }
+@keyframes valley-in { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+
+.valley-ending { top:50%; max-width:min(500px,41vw); transform:translateY(-45%) }
+.valley-ending h1 { font:500 clamp(38px,4.2vw,75px)/1.15 var(--serif); color:var(--cream); margin:16px 0 }
+.valley-ending figure { width:clamp(192px,24vw,345px); padding:7px; margin:8px 0 20px; background:#f2e8d4; box-shadow:0 12px 30px #00110d7a; transform:rotate(-2deg) }
+.valley-ending figure img { display:block; width:100%; aspect-ratio:3/2 }
+.valley-ending figcaption { color:#3c4b37; font:14px var(--serif); text-align:center; padding:6px 0 0 }
+.valley-ending p { font-size:17px; margin-bottom:24px }
+.valley-ending .valley-text { margin-left:28px; font-size:15px }
+.valley-curtain,.valley-loading { position:absolute; z-index:8; inset:0; background:#081d1ca1; display:grid; place-items:center; backdrop-filter:blur(6px) }
+.valley-notebook {
+  color:#213d36; background:linear-gradient(115deg,#faf6e9,#e8dfc7); box-shadow:0 16px 80px #051d1a9c;
+  border:1px solid #aa9364; outline:1px solid #ae976f77; outline-offset:-8px; padding:27px 34px 32px;
+  width:min(570px,88vw); max-height:88vh; overflow:auto; animation:valley-in .23s ease-out
+}
+.valley-notebook header,.valley-notebook header small,.valley-notebook nav,.valley-options,.valley-tools { display:flex; align-items:center; gap:10px }
+.valley-notebook header { justify-content:space-between; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #88764d50 }
+.valley-notebook header small { font:600 23px var(--serif); letter-spacing:.12em }
+.valley-notebook button { color:inherit; border:1px solid #94866d91; padding:7px 14px; font-size:15px }
+.valley-notebook button:hover { background:#d4cbac80 }
+.valley-notebook button[aria-pressed=true] { background:#24483f; color:#fff2d3; border-color:#24483f }
+.valley-notebook header button { border:0; padding:5px }
+.valley-notebook>svg { display:block; margin-top:17px; width:100%; border:1px solid #c0b79f; background:#eee8d6 }
+.valley-notebook svg text { font:13px var(--serif); fill:#304735; paint-order:stroke; stroke:#eae6ce; stroke-width:3px }
+.valley-notebook h2 { font:600 18px var(--serif); margin:21px 0 13px }
+.valley-notebook ul { list-style:none; padding:0 }
+.valley-notebook li { display:flex; align-items:center; gap:10px; padding:5px 0 }
+.valley-notebook li svg { width:17px }
+.valley-notebook p { font-size:15px; margin:13px 0 0 }
+.valley-options button { flex:1; flex-direction:column; font-size:16px; padding:12px 6px; gap:5px }
+.valley-options span { font-size:13px; opacity:.85 }
+.valley-tools { margin-top:14px }
+.valley-keymap { display:grid; grid-template-columns:1fr 1fr; gap:9px 20px; font-size:15px }
+.valley-keymap span { display:flex; gap:12px }
+.valley-keymap kbd { width:73px; border-color:#99896666; background:#fff9e76b }
+.valley-source { display:block; color:#656047; line-height:1.6; margin-top:18px; font-size:13px }
+.valley-source a { color:inherit; text-decoration:underline }
+.valley-album { display:flex; gap:14px }
+.valley-album figure { margin:0; flex:1 }
+.valley-album img { max-width:100%; display:block }
+.valley-album figcaption { font-size:14px; margin:5px 0 }
+.valley-loading { display:flex; flex-direction:column; justify-content:center; gap:14px; color:#fff1cf }
+.valley-loading p,.valley-loading h2 { margin:0 }
+.valley-loading>svg { width:35px; height:35px; animation:orient 3s ease-in-out infinite alternate }
+@keyframes orient { to { transform:rotate(145deg) } }
+.valley-loading button { border:1px solid var(--gold); padding:10px 16px }
+.valley-save-error { position:absolute; bottom:0; left:0; background:#772f21; color:white; z-index:15 }
+@media(max-height:740px) {
+  .valley-cover h1 { width:min(38vw,65vh); margin-bottom:14px }
+  .valley-ending figure { width:28vh }
+  .valley-ending p { font-size:16px; line-height:1.65 }
+  .valley-ending { max-width:445px }
+  .valley-app .valley-start { padding:12px 34px }
+}
+@media(prefers-reduced-motion:reduce) { .valley-app * { animation:none!important; transition:none!important } }
