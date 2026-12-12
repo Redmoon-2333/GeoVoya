@@ -1,9 +1,11 @@
 import * as T from 'three'
+import type { OutdoorStage } from '../rendering/outdoor'
 import { crossings, deckY, fenceStart, fenceEnd, places, terrainY, riverX, waterY } from './valleyLayout'
-import { riverRock } from './valleyCreek'
+import { joinery, lanternBounce } from '../rendering/woodland/palette'
+import { riverRock } from '../rendering/woodland/stone'
 import type { PointXZ } from './valleyLayout'
-import type { Props } from './valleyLandscape'
-import { random, Sculpture } from './valleyScenery'
+import type { Props } from '../rendering/woodland/batches'
+import { random, Sculpture } from '../rendering/woodland/trees'
 
 const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const base = (x: number, z: number) => v(x, terrainY(x, z), z)
@@ -171,28 +173,10 @@ function lanternPaper() {
   return globe
 }
 
-export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.MeshStandardMaterial, map: LoadTexture) {
-  const slate=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.75})
-  slate.color.setRGB(2.06,2.11,2.08);map('story/atlas-slate.webp',slate)
+export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.MeshStandardMaterial, map: LoadTexture, stage:OutdoorStage) {
+  const {wood,slate}=joinery(map)
+  stage.surfaces.apply(slate,'tile')
   const color=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  const wood=new T.MeshStandardMaterial({color:'#ffffff',roughness:.72});wood.color.setRGB(1.67,1.65,1.58)
-  map('story/atlas-wood.webp',wood)
-  map('cedar-study/wood-n.jpg',wood,true)
-  // These source textures depict dark red wood and warm stone. Use their
-  // measured grain/luminance with weathered local timber and cool roof clay.
-  function remapAlbedo(mat:T.MeshStandardMaterial,low:string,high:string){
-    mat.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-        #ifdef USE_MAP
-          vec3 grain=texture2D(map,vMapUv).rgb;
-          float g=smoothstep(.105,.39,sqrt(dot(grain,vec3(.72,.22,.06))));
-          diffuseColor.rgb*=mix(${low},${high},g);
-        #endif`)
-    }
-    mat.customProgramCacheKey=()=>low+high
-  }
-  remapAlbedo(wood,'vec3(.29,.26,.22)','vec3(1.05,.96,.81)')
-  remapAlbedo(slate,'vec3(.25,.32,.35)','vec3(.69,.73,.71)')
   const metal=new T.MeshStandardMaterial({color:'#ffffff',roughness:.48,metalness:.33})
   const erect=(p:T.Vector3,w:number,h:number,d:number,mat:T.Material,col:string)=>{
     props.add(props.box,mat,p.clone().add(v(0,h/2,0)),[w,h,d],col)
@@ -203,6 +187,7 @@ export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.Mesh
   const halo = new T.PlaneGeometry(1.42, 1.42)
   halo.userData.noShadow = true
   const haze = new T.ShaderMaterial({
+    uniforms:{lampPower:stage.uniforms.lampPower},
     depthWrite: false, transparent: true, blending: T.AdditiveBlending,
     vertexShader: `varying vec2 beam;
       void main() {
@@ -212,18 +197,24 @@ export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.Mesh
         gl_Position = projectionMatrix * center;
       }`,
     fragmentShader: `varying vec2 beam;
+      uniform float lampPower;
       void main() {
         vec2 offset = beam * vec2(1., .85);
-        float haze = exp(-dot(offset, offset) * 27.) * .254;
+        float haze = exp(-dot(offset, offset) * 27.) * .207 * lampPower;
         gl_FragColor = vec4(1., .52, .19, haze);
       }`,
   })
   const light = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false })
+  light.onBeforeCompile=shader=>{
+    shader.uniforms.lampPower=stage.uniforms.lampPower
+    shader.fragmentShader='uniform float lampPower;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight*=lampPower;\n#include <opaque_fragment>')
+  }
   const granite = new T.MeshStandardMaterial({ roughness: .9 })
   granite.color.setRGB(.93, .97, 1)
   map('story/atlas-slate.webp', granite)
   map('cedar-study/slate-n.jpg', granite, true)
-  remapAlbedo(granite, 'vec3(.27,.31,.30)', 'vec3(.85,.87,.81)')
+
   const brass = '#cf9d58', bronze = '#77604a', umber = '#855739', pine = '#477061'
   const cord = '#96331b'
   const add = props.add.bind(props)
@@ -333,11 +324,12 @@ export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.Mesh
   ink.place(5, v(0, 0, .006).applyEuler(tilt).add(flap), .245, .149, tilt)
 
   // The timber bridge actually spans the channel; each plank follows deckY.
-  const rocks = [riverRock(772, false), riverRock(57, true), riverRock(981, false)]
+  const rocks = [riverRock(772,false,true),riverRock(57,true,true),riverRock(981,false,true)]
   const stone = new T.MeshStandardMaterial({ roughness: .91 })
   stone.vertexColors = true
-  map('story/atlas-slate.webp', stone)
-  remapAlbedo(stone, 'vec3(.49,.57,.56)', 'vec3(1.,1.,.98)')
+  map('cedar-study/slate.jpg',stone)
+  map('cedar-study/slate-n.jpg',stone,true)
+  stage.surfaces.apply(stone,'rock')
   for(const cross of crossings){
     const cx=riverX(cross.z),wooden=cross.z>0,count=wooden?26:11
     for(let i=0;i<count;i++){
@@ -518,25 +510,8 @@ export function buildValleyLandmarks(group: T.Group, props: Props, solid: T.Mesh
   }
   // Approximate lantern bounce on nearby beams in the vertex shader. No extra
   // lights or shadow passes are needed for the four stationary paper lamps.
-  const grain = wood.onBeforeCompile
-  wood.onBeforeCompile = (shader, renderer) => {
-    grain.call(wood, shader, renderer)
-    shader.uniforms.lanterns = { value: centers }
-    shader.vertexShader = 'uniform vec3 lanterns[4]; varying float warmth;\n' + shader.vertexShader
-      .replace('#include <project_vertex>', `
-        vec3 beamPoint = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
-        warmth = 0.;
-        for (int i = 0; i < 4; i++) {
-          vec3 reach = beamPoint - lanterns[i];
-          warmth += 1. / (1. + 8. * dot(reach, reach));
-        }
-        #include <project_vertex>
-      `)
-    shader.fragmentShader = 'varying float warmth;\n' + shader.fragmentShader
-      .replace('#include <opaque_fragment>', `
-        outgoingLight += vec3(1.,.50,.19) * diffuseColor.rgb * warmth * 1.90;
-        #include <opaque_fragment>
-      `)
-  }
+  lanternBounce(wood,stage,centers)
+  stage.surfaces.apply(wood,'timber')
+  stage.surfaces.apply(granite,'rock')
   ink.finish()
 }

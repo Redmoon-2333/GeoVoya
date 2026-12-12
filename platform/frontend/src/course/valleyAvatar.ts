@@ -218,7 +218,7 @@ export function createValleyAvatar() {
   // Soft skylight on the silhouette keeps the coat readable under the gate.
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
-      float rim = pow(1. - max(dot(normal, normalize(vViewPosition)), 0.), 2.5);
+      float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 2.5);
       float sky = .5 + .5 * normal.y;
       outgoingLight += .17 * diffuseColor.rgb + rim * sky * vec3(.12, .103, .069);
       #include <opaque_fragment>
@@ -270,10 +270,10 @@ export function createValleyAvatar() {
         return exp(-dot(delta, delta));
       }
       void main(){
-        float opacity = .35 * contact(vec2(0.), vec2(.30, .32));
+        float opacity = .58 * contact(vec2(0.), vec2(.35, .39));
         opacity += .51 * contact(vec2(-.09, soles.x), vec2(.093,.16));
         opacity += .51 * contact(vec2(.09, soles.y), vec2(.093,.16));
-        gl_FragColor = vec4(.034, .035, .017, opacity);
+        gl_FragColor = vec4(.005, .008, .009, min(.94,opacity));
       }`,
   })
   const trailShadow = new T.Mesh(shadeGeometry, shadeMat)

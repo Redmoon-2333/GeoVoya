@@ -1,7 +1,12 @@
 import * as T from 'three'
-import { crossings, paths, riverX, terrainY, waterY } from './valleyLayout'
-import { random, Sculpture } from './valleyScenery'
-import type { Pt } from './valleyScenery'
+import { createCascade } from '../rendering/outdoor/cascade'
+import type { OutdoorStage } from '../rendering/outdoor'
+import { floweringShoot } from '../rendering/woodland/blossoms'
+import { meadowGeometry, groundLeaves, borderPlants } from '../rendering/woodland/floor'
+import { bounds, crossings, paths, riverX, terrainY, waterY } from './valleyLayout'
+import { random, Sculpture } from '../rendering/woodland/trees'
+import type { Pt } from '../rendering/woodland/trees'
+import { riverRock } from '../rendering/woodland/stone'
 
 type Field = (x: number, z: number) => number
 type Maps = (file: string, material: T.MeshStandardMaterial, normal?: boolean) => void
@@ -131,95 +136,7 @@ function valleyGround(map: Maps, soil: Field, trail: Field, noise: Field, shade:
   return mesh
 }
 
-// A small periodic height field supplies smooth normals for two downstream wave trains.
-function makeRipples() {
-  const side = 128
-  const bytes = new Uint8Array(side * side * 4)
-  const rand = random(7611)
-  const waves = Array.from({length: 16}, (_,i) => ({
-    u: Math.round(rand() * (i+4) - i/2 - 1), v: 2 + Math.round(rand() * i),
-    phase: rand() * tau, amplitude: .87 / (2+i),
-  }))
-  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) {
-    let a = 0, b = 0, c = 0
-    for (const wave of waves) {
-      const angle = tau * (x * wave.u + y * wave.v) / side + wave.phase
-      const slope = Math.cos(angle) * wave.amplitude
-      a += slope * wave.u
-      b += slope * wave.v
-      c += Math.sin(angle) * wave.amplitude
-    }
-    const n = 4 * (y*side+x)
-    bytes[n] = 128 + 126 * Math.tanh(a * .55)
-    bytes[n+1] = 128 + 126 * Math.tanh(b * .32)
-    bytes[n+2] = 128 + 126 * Math.tanh(c * 1.29)
-    bytes[n+3] = 255
-  }
-  const texture = new T.DataTexture(bytes, side, side)
-  texture.wrapS = texture.wrapT = T.RepeatWrapping
-  texture.generateMipmaps = true
-  texture.minFilter = T.LinearMipMapLinearFilter
-  texture.magFilter = T.LinearFilter
-  texture.needsUpdate = true
-  return texture
-}
-
-function valleyWater(textures: Set<T.Texture>, eddies: T.Vector3[]) {
-  const ripples = makeRipples()
-  textures.add(ripples)
-  const material = new T.ShaderMaterial({
-    side: T.FrontSide, transparent: true, depthWrite: false,
-    uniforms: { time: {value:0}, waves:{value:ripples} },
-    vertexShader: `
-      attribute vec2 shore;
-      varying vec2 shoreline;
-      varying vec3 river;
-      void main(){
-        shoreline=shore;
-        river=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader: `
-      varying vec2 shoreline;
-      varying vec3 river;
-      uniform float time;
-      uniform sampler2D waves;
-      void main(){
-        vec2 w=river.xz;
-        vec3 a=texture2D(waves, mat2(.27,.063,-.073,.18)*w - vec2(.031,.045)*time).rgb-.5;
-        vec3 b=texture2D(waves, mat2(.45,-.31,.21,.41)*w + a.xy*.045 - vec2(.078,.108)*time).rgb-.5;
-        vec3 c=texture2D(waves, vec2(1.31,1.54)*w + b.xy*.10 - vec2(.06,.28)*time).rgb-.5;
-        float depth=smoothstep(.0,.49,shoreline.x);
-        float rapids=shoreline.y;
-        vec2 tilt=(a.xy*.094 + b.xy*.097 + c.xy*.056)*(1.+rapids*.57);
-        vec3 N=normalize(vec3(tilt.x,1.,tilt.y+.014));
-        vec3 V=normalize(cameraPosition-river);
-        vec3 R=reflect(-V,N);
-        float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
-        float sun=clamp(dot(R,normalize(vec3(-.55,.72,-.67))),0.,1.);
-        vec2 reflectionUv=vec2(w.x*.083,w.y*.057)+R.xz*.26+tilt*.16;
-        vec3 trees=texture2D(waves,reflectionUv).rgb;
-        float rim=smoothstep(.10,.44,shoreline.x+.025*b.x);
-        float sky=smoothstep(.12,.69,R.y*.82+trees.z*.38+.08*a.x+.13*b.y)*rim;
-        vec3 shade=mix(vec3(.011,.038,.031),vec3(.038,.11,.096),trees.x);
-        vec3 reflection=mix(shade,vec3(.26,.47,.65),sky);
-        vec3 bed=mix(vec3(.018,.052,.042),vec3(.008,.102,.104),depth);
-        float bridge=1.-smoothstep(1.26,1.72,abs(w.y-4.19));
-        vec3 water=mix(bed,reflection,.17+.49*fresnel+.13*sky);
-        water*=.86 + a.z*.16 + b.z*.11 - bridge*.52;
-        float crest=smoothstep(.28,.48,b.z+.61*c.z);
-        float streak=smoothstep(.15,.41,a.z+.22*b.z);
-        float edge=1.-smoothstep(.0,.19,shoreline.x+.065*b.z);
-        float foam=(.60*rapids + edge*.17) * (.031 + .49*crest + streak*crest*.57);
-        float sparkle=smoothstep(.48,.74,b.y+.82*c.x+.35*a.y)*smoothstep(-.25,.2,c.z);
-        water+=vec3(1.,.88,.64) * (1.-bridge*.81)
-          * (pow(sun,135.)*.23 + pow(sun,461.)*2.2 + sparkle*(.41+fresnel*.57));
-        water=mix(water,vec3(.88,1.,.91),min(1.,foam));
-        gl_FragColor=vec4(water, clamp(.48+.19*depth+.25*fresnel+foam+.27*sparkle,.08,.96));
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  })
+function valleyWater(stage: OutdoorStage, eddies: T.Vector3[]) {
   const geometry = new T.PlaneGeometry(4.7, 96, 22, 487)
   geometry.rotateX(-Math.PI/2)
   const positions = geometry.getAttribute('position')
@@ -241,37 +158,12 @@ function valleyWater(textures: Set<T.Texture>, eddies: T.Vector3[]) {
   }
   geometry.setAttribute('shore', new T.BufferAttribute(shore,2))
   geometry.computeBoundingSphere()
-  const mesh = new T.Mesh(geometry,material)
+  const level = (z:number) => waterY(z)+.019
+  const plane = new T.Plane().setFromCoplanarPoints(
+    point(0,level(0),0),point(0,level(1),1),point(1,level(0),0))
+  const mesh = stage.addWater(geometry,{plane,flow:[.04,.35],ripples:.91})
   mesh.name='东苕溪源 · 晨光下的浅滩'
-  return {mesh,mat:material}
-}
-
-// Each weathered block has a broad shelf, a bevel and a narrower mossy top.
-// Different textures span the bevels, so light catches steps and wet edges.
-export function riverRock(seed:number, moss:boolean) {
-  const rnd=random(seed), rock=new Sculpture(), sides=8
-  const shape=Array.from({length:sides},(_,i)=>{
-    const angle=i*tau/sides+.16*rnd()
-    const radius=.43+.13*rnd()
-    return point(Math.cos(angle)*radius,.18*rnd(),Math.sin(angle)*radius)
-  })
-  const base=new T.Color('#626a68'), top=new T.Color(moss?'#9eab66':'#d4cdb8')
-  for(const [ring,ratio] of [.84,1,.93,.72].entries()){
-    for(let i=0;i<sides;i++){
-      const pt=shape[i]
-      const rise=[-.8,-.09,.26,.37][ring]+pt.y
-      const tint=base.clone().lerp(top,ring/3).multiplyScalar(.84+rnd()*.27)
-      const vertex=point(pt.x*ratio,rise,pt.z*ratio)
-      const n=rock.vertex(vertex,tint,vertex.x+.5+rise*.19,vertex.z+.5+rise*.12)
-      const next=i===sides-1?n-sides+1:n+1
-      if(ring)rock.quad(n-sides,n,next,next-sides)
-    }
-  }
-  const cap=rock.vertex(point(0,.50,0),top,.5,.5)
-  for(let i=0;i<sides;i++)rock.face(cap,3*sides+(i+1)%sides,3*sides+i)
-  const geo=rock.bake()
-  geo.userData.noShadow = true
-  return geo
+  return {mesh}
 }
 
 function trailPaving(props:Batches, stone:T.Material, soil:Field, rng:()=>number){
@@ -297,113 +189,18 @@ function trailPaving(props:Batches, stone:T.Material, soil:Field, rng:()=>number
   }
 }
 
-// Use curved physical blades for larger plants and a few strips of varying
-// heights for each grass clump. Both receive shadows and share a wind uniform.
-function meadowGeometry(kind:'grass'|'fern'|'flower',seed:number){
-  const plant=new Sculpture(), rng=random(seed)
-  const base=new T.Color('#385331')
-  const tip=new T.Color(kind==='fern'?'#b4ca75':'#b2bd61')
-  const count=kind==='grass'?9:kind==='fern'?5:6
-  for(let i=0;i<count;i++){
-    const angle=i*2.4
-    const d=point(Math.cos(angle),0,Math.sin(angle)), side=point(-d.z,0,d.x)
-    const height=.21+.24*rng(), reach=.086+.24*rng()
-    const start=d.clone().multiplyScalar(rng()*.15)
-    const crown=start.clone().addScaledVector(d,reach)
-    crown.y=height
-    if(kind==='fern'){
-      const curve=(t:number)=>{
-        const node=start.clone().addScaledVector(d,t*.52)
-        node.y=(height+.15)*Math.sin(1.97*t)
-        return node
-      }
-      for(let j=0;j<6;j++){
-        const t=(j+.12)/6, stem=curve(t), end=curve((j+1.12)/6)
-        const tint=base.clone().lerp(tip,t*.72)
-        plant.blade(stem,end,.008,tint)
-        for(const s of [-1,1]) {
-          const leaf=end.clone().addScaledVector(side,s*(.12-.081*t))
-          leaf.y+=.036
-          plant.blade(stem,leaf,.032-.018*t,tint,s*.32)
-        }
-      }
-      continue
-    }
-    const width= .006+rng()*.012, mid=start.clone().lerp(crown,.54)
-    mid.y+=height*.19
-    const color=base.clone().lerp(tip,.55)
-    const a=plant.vertex(start.clone().addScaledVector(side,-width),base)
-    const b=plant.vertex(start.clone().addScaledVector(side,width),base)
-    const c=plant.vertex(mid.clone().addScaledVector(side,width*.78),color)
-    const e=plant.vertex(mid.clone().addScaledVector(side,-width*.78),color)
-    const f=plant.vertex(crown,tip)
-    plant.quad(a,b,c,e)
-    plant.face(e,c,f)
-    if(kind==='flower' && i<4){
-      const warm=new T.Color(i%3===1?'#ffbd52':'#fff3c5')
-      for(let j=0;j<5;j++){
-        const dir=j*tau/5
-        const petal=crown.clone().add(point(.047*Math.cos(dir),.015,.047*Math.sin(dir)))
-        plant.blade(crown,petal,.019,warm)
-      }
-    }
-  }
-  const geometry=plant.bake()
-  geometry.userData.noShadow=true
-  geometry.userData.sector=kind==='grass'?25:0
-  return geometry
-}
-
-// Small azalea clusters on the banks break up the broad dark masses of the cedars.
-function floweringShoot() {
-  const shrub = new Sculpture(), rand = random(5208)
-  for (let i = 0; i < 11; i++) {
-    const a = i * 2.399, radius = .08 + rand() * .38
-    const base = point(Math.cos(a)*radius*.32, -.025, Math.sin(a)*radius*.32)
-    const tip = point(Math.cos(a)*radius, .72-.52*radius+rand()*.15, Math.sin(a)*radius)
-    shrub.tube([base, tip], [.012,.004], '#755039', 4)
-    for (let j = 0; j < 12; j++) {
-      const root = base.clone().lerp(tip,.22+j*.061)
-      const angle = j*2.4+i
-      const end = root.clone().add(point(Math.cos(angle)*.185,.08,Math.sin(angle)*.185))
-      shrub.blade(root,end,.048,new T.Color(j<5?'#264e39':'#6b903e'),rand()-.55)
-    }
-    for (let k = 0; k < 3; k++) {
-      const angle = k * 2.094 + i
-      const corolla = tip.clone().add(point(Math.cos(angle)*.056,.008*k,Math.sin(angle)*.056))
-      const tint = new T.Color(['#ff998d','#ffd3b0','#f36d72'][k]!)
-      for (let petal = 0; petal < 5; petal++) {
-        const dir = angle + petal * 1.257
-        const edge = corolla.clone().add(point(Math.cos(dir)*.063,.028+.026*Math.sin(dir),Math.sin(dir)*.063))
-        shrub.blade(corolla,edge,.036,tint,.22)
-      }
-    }
-  }
-  const sprig = shrub.bake()
-  sprig.userData.noShadow = true
-  sprig.userData.sector = 20
-  return sprig
-}
-
-function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, time:T.IUniform<number>) {
+function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, stage:OutdoorStage) {
   const rng=random(30473)
   const grass=meadowGeometry('grass',410), fern=meadowGeometry('fern',63)
   const flowers=meadowGeometry('flower',5)
-  const leaves=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
-  leaves.onBeforeCompile=shader=>{
-    shader.uniforms.windTime=time
-    shader.vertexShader='uniform float windTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      vec2 root = instanceMatrix[3].xz;
-      float sway=sin(dot(root,vec2(1.52,.94))+1.32*windTime);
-      transformed.xz+=vec2(.15,.09)*sway*position.y*position.y;
-    `)
-    // Broad, softly lit clumps retain their hue regardless of blade orientation.
-    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
-      #include <normal_fragment_maps>
-      normal=normalize(mix(normal,viewMatrix[1].xyz,.72));
-    `)
-  }
+  const leaves=groundLeaves(stage)
+  borderPlants(props,leaves,soil,(x,z)=>{
+    const edge=trail(x,z), water=Math.abs(x-riverX(z))
+    if(edge<.82||water<1.94||(water<4&&nearCrossing(z)))return 0
+    const bank=1-smoothstep(water,2.5,3.3)
+    const path=1-smoothstep(edge,1.9,3.4)
+    return (.34*path+.73*bank+.11)*smoothstep(noise(x*.88,z*.88),.17,.65)
+  },bounds,1907)
   for(let i=0;i<5350;i++) {
     const z=-26+rng()*59
     const x=i<1130 ? riverX(z)+(rng()<.5?1:-1)*(2.2+1.64*rng()) : -26+rng()*47
@@ -416,7 +213,7 @@ function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, tim
     const scale=(.29+.92*rng())*(kind===fern?1.24:1)
     const tint=new T.Color().setScalar(.64+rng()*.50)
     props.add(kind,leaves,point(x,soil(x,z)-.035,z),
-      [scale*1.6,scale,scale*1.6],tint,new T.Euler(0,rng()*tau,0))
+      [scale*1.15,scale*1.03,scale*1.15],tint,new T.Euler(0,rng()*tau,0))
   }
   for(let i=0;i<72;i++){
     const z=-29+rng()*5.1, side=rng()<.5?-1:1
@@ -449,13 +246,14 @@ function growBankPlants(props:Batches, soil:Field, trail:Field, noise:Field, tim
   }
   const fallen=litter.bake()
   fallen.userData.noShadow=true
+  fallen.userData.omitFromMirror=true
   const material=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
   props.add(fallen,material,point(0,0,0),[1,1,1],'#ffffff')
 }
 
 // A low, two-drop cascade hides the head of the channel where the valley rises.
 function springHead(batches:Batches, stones:T.BufferGeometry[], material:T.Material,
-  soil:Field, water:ReturnType<typeof valleyWater>) {
+  soil:Field, stage:OutdoorStage) {
   const rand=random(26158)
   const outcrop=(dx:number,z:number,width:number,top:number,depth:number)=>{
     const x=riverX(z)+dx
@@ -478,66 +276,24 @@ function springHead(batches:Batches, stones:T.BufferGeometry[], material:T.Mater
       outcrop(dx,z,.86+rand()*1.07,level,1.42+rand()*.61)
     }
   }
-  const positions:number[]=[], coordinates:number[]=[], faces:number[]=[]
-  for(const [offset,width] of [[-.72,.21],[-.4,.28],[.0,.62],[.48,.34],[.84,.15]]) {
-    const start=positions.length/3
+  const strips=[[-.72,.21],[-.4,.28],[.0,.62],[.48,.34],[.84,.15]].map(([offset,width])=>{
     const drift=rand()*.34
-    for(let i=0;i<=36;i++){
-      const t=i/36, z=-29.36+(4.27+drift)*t
+    const path=Array.from({length:49},(_,i)=>{
+      const t=i/48,z=-29.36+(4.27+drift)*t
       const high=1-smoothstep(t,.23+drift*.09,.52)
       const low=1-smoothstep(t,.60+drift*.09,.94)
-      const y=waterY(z)+.032+high*1.52+low*1.08
-      for(let j=0;j<=4;j++){
-        const widthFactor=1+.36*t+.17*Math.sin(t*18+offset*11)
-        const x=riverX(z)+offset+.083*Math.sin(t*8.4+drift)+(j/4-.5)*width*widthFactor
-        positions.push(x,y+.036*Math.sin(j*2.21+drift*21+t*12),z+.079*Math.cos(x*11))
-        coordinates.push(j/4,t)
-        const idx=start+i*5+j
-        if(i&&j)faces.push(idx-6,idx-1,idx-5,idx-1,idx,idx-5)
-      }
-    }
-  }
-  const geometry=new T.BufferGeometry()
-  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
-  geometry.setAttribute('uv',new T.Float32BufferAttribute(coordinates,2))
-  geometry.setIndex(faces)
-  const spray=new T.ShaderMaterial({
-    uniforms:water.mat.uniforms,
-    transparent:true, depthWrite:false, side:T.DoubleSide,
-    vertexShader:`
-      varying vec2 stream;
-      varying vec3 world;
-      void main(){
-        stream=uv;world=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }
-    `,
-    fragmentShader:`
-      uniform sampler2D waves;
-      uniform float time;
-      varying vec2 stream;
-      varying vec3 world;
-      void main(){
-        vec2 q=vec2(world.x*1.77,stream.y*1.43-time*.44);
-        vec3 a=texture2D(waves,q).rgb;
-        vec3 b=texture2D(waves,q*vec2(2.19,1.52)+a.xy*.058).rgb;
-        float impact=1.-smoothstep(.0,.12,min(abs(stream.y-.49),abs(stream.y-.90)));
-        float froth=smoothstep(.31,.88,a.r*.46+b.b*.54+.11*impact);
-        float mist=smoothstep(-.06,.28,min(stream.x,1.-stream.x)+.23*(a.g-.5));
-        float opacity=mist*(.39+.40*froth)*smoothstep(.0,.12,stream.y)*(1.-smoothstep(.85,1.,stream.y));
-        gl_FragColor=vec4(mix(vec3(.048,.176,.171),vec3(.50,.76,.81),froth),opacity);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `
+      const y=waterY(z)+.038+high*1.52+low*1.08
+      return point(riverX(z)+offset+.083*Math.sin(t*8.4+drift),y,z)
+    })
+    return {path,width:width*1.13,impacts:[25,45]}
   })
-  const mesh=new T.Mesh(geometry,spray)
-  mesh.name='溪源石壁 · 跌水'
-  return mesh
+  const cascade=createCascade(stage,strips)
+  cascade.name='溪源石壁 · 跌水'
+  return cascade
 }
 
 export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Maps,
-  soil: Field, distance: Field, noise: Field) {
+  soil: Field, distance: Field, noise: Field, stage:OutdoorStage) {
   const trail:Field=(x,z)=>z>25 ? Math.abs(x-.32*Math.min(z-25,1.8)) : distance(x,z)
   const stone=new T.MeshStandardMaterial({vertexColors:true, roughness:.79})
   const shadow=contactField()
@@ -548,17 +304,11 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
       batches.add(geometry,material,position,scale,tint,rotation)
     }
   }
-  map('story/atlas-slate.webp',stone)
-  stone.onBeforeCompile=shader=>{
-    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-      #ifdef USE_MAP
-        vec3 detail=texture2D(map,vMapUv).rgb;
-        float grain=dot(detail,vec3(.57,.34,.09));
-        diffuseColor.rgb*=mix(vec3(.32,.4,.43),vec3(1.1,1.12,1.16),smoothstep(.055,.46,grain));
-      #endif
-    `)
-  }
+  map('cedar-study/slate.jpg',stone)
+  map('cedar-study/slate-n.jpg',stone,true)
+  stage.surfaces.apply(stone,'rock')
   const rocks=[riverRock(72,false),riverRock(1251,true)]
+  const shelves=[riverRock(834,true,true),riverRock(820,false,true),riverRock(557,false,true)]
   const rng=random(5491)
   const eddies:T.Vector3[]=[]
   // Broken schist outcrops occur in groups and jut out of the bank in ledges.
@@ -568,7 +318,7 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
       const x=riverX(z)+side*(1.69+rng()*.96)
       const size=.42+rng()*.91
       const y=soil(x,z)-.10
-      props.add(rocks[i%2],stone,point(x,y,z),[size, .58+size*.36, size*1.41],
+      props.add(shelves[i%3],stone,point(x,y,z),[size, .58+size*.36, size*1.41],
         new T.Color('#9daba8').multiplyScalar(.78+rng()*.27),new T.Euler(rng()*.21,.62+rng()*.31,-side*.12))
       if(y-waterY(z)<.12)eddies.push(point(x,size*.55,z))
     }
@@ -582,7 +332,7 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
     const rise=size*(.41+rng()*.49)
     const moss=bed>-.08 && rng()<.44
     const tint=new T.Color('#c4d3cc').multiplyScalar(.59+rng()*.55)
-    props.add(rocks[moss?1:0],stone,point(x,y,z),[size*1.33,rise,size],tint,new T.Euler(.06,rng()*tau,rng()*.35))
+    props.add(size>.66?shelves[moss?0:1+i%2]:rocks[moss?1:0],stone,point(x,y,z),[size*1.33,rise,size],tint,new T.Euler(.06,rng()*tau,rng()*.35))
     if(bed<.03 && bed+rise*.49>-.07)eddies.push(point(x,size*.45,z))
   }
   for(let i=0;i<44;i++) {
@@ -595,12 +345,13 @@ export function creekDetails(batches: Batches, textures: Set<T.Texture>, map: Ma
     eddies.push(point(x,size*.48,z))
   }
   for(const dx of [-.78,0,.66])eddies.push(point(riverX(-25.45)+dx,.75,-25.45))
-  const water=valleyWater(textures,eddies)
-  const cascade=springHead(props,rocks,stone,soil,water)
+  const water=valleyWater(stage,eddies)
+  const cascade=springHead(props,shelves,stone,soil,stage)
   trailPaving(props,stone,soil,rng)
-  growBankPlants(props,soil,trail,noise,water.mat.uniforms.time!)
+  growBankPlants(props,soil,trail,noise,stage)
   shadow.texture.needsUpdate=true
   textures.add(shadow.texture)
   const ground=valleyGround(map,soil,trail,noise,shadow.texture)
-  return {...water,ground,cascade}
+  stage.surfaces.apply(ground.material,'soil')
+  return {...water,ground,cascade,stone,shelves}
 }

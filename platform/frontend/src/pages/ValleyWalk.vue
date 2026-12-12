@@ -6,6 +6,7 @@ import { bounds, canStand, paths, places, riverX } from '../course/valleyLayout'
 import type { ValleyPose, ValleyQuality, createValleyWorld } from '../course/valleyWorld'
 import brand from '../assets/valley/brand.webp?inline'
 import ink from '../assets/valley/ink.webp?inline'
+import { isLookName, lookNames, looks, decodeLook, type LookName } from '../rendering/outdoor/looks'
 import '../valley-walk.css'
 
 interface Visit {
@@ -34,6 +35,24 @@ const route=useRoute(),router=useRouter(),trip=ref<Visit>(read())
 const mode=ref<'cover'|'walk'|'photo'|'ending'>(trip.value.posted?'ending':trip.value.begun?'walk':'cover')
 const canvas=ref<HTMLCanvasElement>(),surfaceKey=ref(0),world=shallowRef<ReturnType<typeof createValleyWorld>>()
 const ready=ref(false),failed=ref(false),storageFailure=ref(false),sound=ref(false),quality=ref<ValleyQuality>('auto')
+const sharedLight=decodeLook(route.query.lighting)
+const look=ref<LookName|'studio'>('dawn')
+const currentLight=computed(()=>look.value==='studio' ? sharedLight??looks.dawn : looks[look.value])
+const studioLink=computed(()=>{
+  const url=new URL('outdoor-studio.html',location.href)
+  url.searchParams.set('scene','valley')
+  if(look.value==='studio')url.searchParams.set('recipe',JSON.stringify(sharedLight))
+  else url.searchParams.set('look',look.value)
+  if(quality.value==='school')url.searchParams.set('quality','school')
+  return url.href
+})
+const lightingOptions=Object.keys(lookNames) as LookName[]
+try {
+  const stored=localStorage.getItem('geovoya:valley-look')
+  if(isLookName(stored))look.value=stored
+} catch { /* Keep the default outdoor light if storage is unavailable. */ }
+if(sharedLight)look.value='studio'
+else if(isLookName(route.query.lighting))look.value=route.query.lighting
 try{sound.value=localStorage.getItem('geovoya:valley-audio')==='on';const q=localStorage.getItem('geovoya:valley-quality');if(q==='school'||q==='cinema')quality.value=q}catch{/* Optional settings. */}
 const pose=shallowRef<ValleyPose>({...trip.value.pose})
 const overlay=ref<'map'|'help'|null>(null),tab=ref<'map'|'journal'>('map'),reference=ref(false)
@@ -141,7 +160,7 @@ async function boot(){
   try{
     const {createValleyWorld}=await import('../course/valleyWorld')
     if(!alive || !canvas.value || run!==generation)return
-    world.value=createValleyWorld(canvas.value,pose.value,onMove,quality.value)
+    world.value=createValleyWorld(canvas.value,pose.value,onMove,quality.value,currentLight.value)
     world.value.setSound(sound.value)
     world.value.setPhoto(mode.value==='photo')
     world.value.setEnabled(false)
@@ -199,6 +218,16 @@ function act(){
   changed();if(station.value!=='king')advanceBird()
 }
 function toggleSound(){sound.value=!sound.value;world.value?.setSound(sound.value);try{localStorage.setItem('geovoya:valley-audio',sound.value?'on':'off')}catch{}}
+function setLook(name:LookName|'studio') {
+  look.value=name
+  world.value?.setLook(currentLight.value)
+  if(sharedLight||route.query.lighting) {
+    const lighting=name==='studio'?JSON.stringify(sharedLight):undefined
+    void router.replace({query:{...route.query,lighting}})
+  }
+  if(name==='studio')return
+  try { localStorage.setItem('geovoya:valley-look',name) } catch { /* Optional. */ }
+}
 function setQuality(q:ValleyQuality){quality.value=q;world.value?.setQuality(q);try{localStorage.setItem('geovoya:valley-quality',q)}catch{}}
 function replay(){trip.value=fresh();pose.value={...trip.value.pose};walked.value=false;reference.value=false;dismiss();void enter()}
 function exit(){if(world.value)onMove(world.value.getPose());save();void router.push({path:'/',query:route.query.demo?{demo:route.query.demo}:{}})}
@@ -224,7 +253,7 @@ onBeforeUnmount(()=>{document.removeEventListener('fullscreenchange',checkFullsc
 </script>
 
 <template>
-  <div ref="root" class="valley-app" :data-quality="quality" :data-mode="mode" :data-ready="ready" :data-player-x="pose.x.toFixed(2)" :data-player-z="pose.z.toFixed(2)" :data-yaw="pose.yaw.toFixed(4)" :data-pitch="pose.pitch.toFixed(4)" :data-letter="trip.letter" :data-tea="trip.tea" :data-branch="trip.branch" :data-photo="!!trip.film" :data-posted="trip.posted">
+  <div ref="root" class="valley-app" :data-quality="quality" :data-look="look" :data-mode="mode" :data-ready="ready" :data-player-x="pose.x.toFixed(2)" :data-player-z="pose.z.toFixed(2)" :data-yaw="pose.yaw.toFixed(4)" :data-pitch="pose.pitch.toFixed(4)" :data-letter="trip.letter" :data-tea="trip.tea" :data-branch="trip.branch" :data-photo="!!trip.film" :data-posted="trip.posted">
     <div class="valley-back"></div>
     <canvas v-if="running" ref="canvas" :key="surfaceKey" class="valley-canvas" :class="{live:ready}" tabindex="0" aria-label="西天目山可步行的三维溪谷，WASD移动，拖动环顾，E调查，F举相机。" @webglcontextlost.prevent="lose"></canvas>
     <div class="valley-wash"></div>
@@ -311,10 +340,19 @@ onBeforeUnmount(()=>{document.removeEventListener('fullscreenchange',checkFullsc
           <small class="valley-source">溪谷为教学建模。历史照片由 <a :href="oldSource" target="_blank" rel="noopener noreferrer">rheins 拍摄 · CC BY 3.0</a>。</small>
         </template>
         <template v-else>
-          <h2>画面</h2>
+          <h2 class="valley-picture">画面<a :href="studioLink">山林光影室</a></h2>
           <div class="valley-options">
-            <button v-for="q in qualities" :key="q.id" :aria-pressed="quality===q.id" @click="setQuality(q.id)">
+            <button v-for="q in qualities" :key="q.id" :disabled="q.id==='cinema'&&world?.supportsFine===false" :aria-pressed="quality===q.id" @click="setQuality(q.id)">
               {{q.title}}<span>{{q.desc}}</span>
+            </button>
+          </div>
+          <p v-if="world?.supportsFine===false">此浏览器不支持浮点画面缓冲，当前按机房省电档渲染。</p>
+          <div class="valley-mood" :class="{shared:sharedLight}" role="group" aria-label="场景光照">
+            <button v-for="name of lightingOptions" :key="name" :aria-pressed="name===look" @click="setLook(name)">
+              <i :class="name" aria-hidden="true"></i>{{lookNames[name]}}
+            </button>
+            <button v-if="sharedLight" :aria-pressed="look==='studio'" @click="setLook('studio')">
+              <i class="custom" aria-hidden="true"></i>自定义
             </button>
           </div>
           <div class="valley-tools">

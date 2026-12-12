@@ -13,6 +13,7 @@ export default defineConfig({
       } },
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        'outdoor-studio': fileURLToPath(new URL('./outdoor-studio.html', import.meta.url)),
         'cedar-study': fileURLToPath(new URL('./cedar-study.html', import.meta.url)),
       },
     },

@@ -182,6 +182,16 @@ body:has(.valley-app) :is(.xiaomu-launcher,.xiaomu-reaction) { display:none }
 .valley-notebook p { font-size:15px; margin:13px 0 0 }
 .valley-options button { flex:1; flex-direction:column; font-size:16px; padding:12px 6px; gap:5px }
 .valley-options span { font-size:13px; opacity:.85 }
+.valley-mood { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px }
+.valley-picture { display:flex; align-items:baseline; justify-content:space-between }
+.valley-picture a { font:normal 14px var(--serif); color:#2a584e; text-decoration:underline; text-underline-offset:4px }
+.valley-mood.shared { grid-template-columns:repeat(4,1fr) }
+.valley-mood .custom { background:linear-gradient(135deg,#355a63,#f6d77c) }
+.valley-mood button { padding:9px 5px; font-size:15px }
+.valley-mood i { width:17px; height:17px; border-radius:50%; box-shadow:0 0 0 1px #c8bb8a85 }
+.valley-mood .dawn { background:linear-gradient(#79b9cc,#ffe3a9 62%,#7b945c 64%,#46634e) }
+.valley-mood .rain { background:linear-gradient(#85999d,#d0e0dd 56%,#598887 58%,#225659) }
+.valley-mood .sunset { background:linear-gradient(#947290,#ffbc7a 63%,#935954 66%,#452c41) }
 .valley-tools { margin-top:14px }
 .valley-keymap { display:grid; grid-template-columns:1fr 1fr; gap:9px 20px; font-size:15px }
 .valley-keymap span { display:flex; gap:12px }

@@ -28,7 +28,7 @@ function collect(directory, prefix = '') {
       continue
     }
     if (!entry.isFile() || relative === 'cedar-study.html') continue
-    const key = relative === 'index.html' ? 'woodland/index.html' : relative
+    const key = ['index.html','outdoor-studio.html'].includes(relative) ? 'woodland/' + relative : relative
     const target = join(client, key)
     const bytes = readFileSync(source)
     const hash = digest(bytes)

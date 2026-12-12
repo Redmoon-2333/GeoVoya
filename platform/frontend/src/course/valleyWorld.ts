@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { createValleyWalker } from './valleyWalker'
-import { buildValleyLandscape } from './valleyLandscape'
+import { buildValleyLandscape, valleyLightingArea } from './valleyLandscape'
 import { canStand, deckY, neighbour, places, riverX, terrainY } from './valleyLayout'
 import { createFieldBird } from './atlasBird'
-import { valleyOptics } from './valleyOptics'
+import { createOutdoorStage, looks } from '../rendering/outdoor'
+import type { OutdoorLook } from '../rendering/outdoor'
 import { valleySound } from './valleySound'
 
 export type ValleyPose={x:number;z:number;yaw:number;pitch:number}
@@ -15,20 +16,20 @@ export function validPose(value:ValleyPose|undefined){
 }
 
 export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|undefined,
-  onMove:(pose:ValleyPose)=>void,initialQuality:ValleyQuality){
+  onMove:(pose:ValleyPose)=>void,initialQuality:ValleyQuality,initialLook:OutdoorLook=looks.dawn){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
-  renderer.outputColorSpace=T.SRGBColorSpace
-  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.02
-  renderer.shadowMap.type = T.PCFShadowMap
-  renderer.shadowMap.enabled = true
-  // Sunlight and fixed terrain share a cached canopy depth map across both views.
-  renderer.shadowMap.autoUpdate = false
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,1,.085,380)
-  const land=buildValleyLandscape(scene)
-  const bird=createFieldBird({ directionalFlight: true });scene.add(bird.group);bird.group.scale.setScalar(.48)
-  bird.moveTo(1.2,terrainY(1.2,24.7)+1.20,24.7,true)
   const walker=createValleyWalker(scene,camera,canvas,validPose(saved)?saved:startPose)
-  const optics = valleyOptics(renderer, scene, camera, land.sun, walker.hiker)
+  const stage=createOutdoorStage(renderer,scene,camera,{
+    ...valleyLightingArea(),actor:{root:walker.hiker,height:1.82,radius:.63},look:initialLook,
+  })
+  walker.hiker.traverse(node=>{
+    if (node instanceof T.Mesh && node.material instanceof T.MeshStandardMaterial)
+      stage.surfaces.apply(node.material,'fabric')
+  })
+  const land=buildValleyLandscape(scene,stage)
+  const bird=createFieldBird({ directionalFlight: true });scene.add(bird.group);bird.group.userData.outdoorDynamic=true;bird.group.scale.setScalar(.48)
+  bird.moveTo(1.2,terrainY(1.2,24.7)+1.20,24.7,true)
   if(validPose(saved))walker.setPose(saved!)
   let quality=initialQuality,poor=false,disposed=false,paused=false,photographing=false,frame=0,previous=0,reports=0,time=0
   let perfTime=0,perfFrames=0,birdStation='gate',muted=false
@@ -45,13 +46,13 @@ export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|unde
     .map(([x,y,z])=>new T.Vector3(nx+x!,ny+y!+.04,nz+z!-.15))
   const lineGeometry=new T.TubeGeometry(new T.CatmullRomCurve3(tracePoints),48,.011,6,false)
   const line=new T.Mesh(lineGeometry,new T.MeshBasicMaterial({color:'#ffdf85',transparent:true,depthTest:false,depthWrite:false}))
-  scene.add(line);line.visible=false;line.renderOrder=20
+  scene.add(line);line.visible=false;line.renderOrder=20;line.userData.omitFromMirror=true
   const glance=new T.PerspectiveCamera(),eyeAt=new T.Vector3()
   const glanceTarget=new T.Vector3(nx+1.14,ny+3.91,nz+.58)
   let examining=false,glanceAmount=0,traceAge=0,onTraced:(()=>void)|undefined
   function resize(){
     const rect=canvas.getBoundingClientRect(),w=Math.max(1,rect.width),h=Math.max(1,rect.height)
-    const eco=quality==='school'||poor
+    const eco=quality==='school'||poor||!stage.supported
     const cinema = quality === 'cinema'
     const maxW = eco ? 1280 : cinema ? 2560 : 1728
     const maxH = eco ? 720 : cinema ? 1440 : 1080
@@ -60,8 +61,7 @@ export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|unde
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
-    renderer.shadowMap.needsUpdate = true
-    optics.resize(eco)
+    stage.resize(eco)
     canvas.dataset.profile = eco ? 'school' : quality
   }
   const observer=new ResizeObserver(resize);observer.observe(canvas);resize()
@@ -71,10 +71,10 @@ export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|unde
     frame=requestAnimationFrame(draw)
     if(document.hidden){previous=0;return}
     const delta=previous?(ts-previous)*.001:1/60
-    const still=paused && !examining && glanceAmount===0
-    if((still || quality==='school'||poor) && previous && delta<(still?.1:.032))return
+    const still=paused && !examining && glanceAmount===0 && !stage.transitioning
+    if((still || !stage.enhanced) && previous && delta<(still?.1:.032))return
     previous=ts;const dt=Math.min(.08,delta);time+=dt
-    walker.update(paused?0:dt);land.update(time);bird.tick(dt)
+    walker.update(paused?0:dt);bird.tick(dt)
     bird.group.visible = !photographing && !examining
     const pose=walker.getPose(),d=Math.hypot(pose.x-last.x,pose.z-last.z)
     if(examining||glanceAmount>0){
@@ -92,8 +92,8 @@ export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|unde
     if(!paused)audio.update(pose.x,pose.z,d)
     last=pose;reports+=dt
     if(reports>=.07){reports=0;onMove(pose)}
-    optics.render()
-    if(quality==='auto'&&!poor&&!paused&&time>2){
+    stage.render(dt)
+    if(quality==='auto'&&stage.enhanced&&!paused&&!stage.transitioning&&time>2){
       perfTime+=Math.min(delta,.20);perfFrames++
       if(perfFrames>=45){if(perfTime/perfFrames>.042){poor=true;resize()}perfFrames=0;perfTime=0}
     }
@@ -129,7 +129,7 @@ export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|unde
     if(!photographing||disposed)return
     const output=document.createElement('canvas');output.width=720;output.height=480
     const ctx=output.getContext('2d');if(!ctx)return
-    optics.render()
+    stage.render()
     const w=canvas.width,h=canvas.height,cropH=Math.min(h*.82,w*.85/1.5),cropW=cropH*1.5
     ctx.drawImage(canvas,(w-cropW)/2,(h-cropH)/2,cropW,cropH,0,0,720,480)
     const hint=assess()
@@ -151,17 +151,18 @@ export function createValleyWorld(canvas:HTMLCanvasElement,saved:ValleyPose|unde
   }
   function silence(){audio.enable(!document.hidden&&!paused&&!muted)}
   document.addEventListener('visibilitychange',silence)
-  return {ready,expose,cue,getPose:walker.getPose,aligned:()=>photographing && !assess(),
+  return {ready,expose,cue,supportsFine:stage.supported,getPose:walker.getPose,aligned:()=>photographing && !assess(),
     inspectBranch(done:()=>void){examining=true;traceAge=0;onTraced=done;walker.setPhoto(true)},
     leaveBranch(){if(examining){examining=false;line.visible=false;onTraced=undefined;walker.setPhoto(photographing)}},
     setEnabled(on:boolean){paused=!on;walker.setEnabled(on);silence()},
     setPhoto(on:boolean){photographing=on;walker.setPhoto(on)},
     setSound(on:boolean){muted=!on;silence()},
+    setLook(look:OutdoorLook){stage.setLook(look,stage.enhanced ? .85 : 0)},
     setQuality(q:ValleyQuality){quality=q;poor=false;perfFrames=0;perfTime=0;resize()},
     dispose(){
       if(disposed)return
       disposed=true;releaseLoading();cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener('visibilitychange',silence)
-      audio.dispose();walker.dispose();optics.dispose();land.dispose();lineGeometry.dispose();line.material.dispose()
+      audio.dispose();land.dispose();stage.dispose();walker.dispose();lineGeometry.dispose();line.material.dispose()
       const mats=new Set<T.Material>(),geos=new Set<T.BufferGeometry>()
       bird.group.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m)}})
       mats.forEach(m=>m.dispose());geos.forEach(g=>g.dispose());scene.clear();renderer.dispose()

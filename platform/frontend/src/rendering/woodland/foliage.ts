@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random } from './valleyScenery'
+import { random } from './trees'
 
 /** A leafy bough is assembled from curved fans, each with a small branching
  * network. The whole network is painted once per species, not once per tree. */
@@ -105,9 +105,9 @@ export function canopyMaterial(broad: boolean, time: T.IUniform<number>) {
     shader.vertexShader = 'uniform float canopyTime;\n' + shader.vertexShader.replace(
       '#include <begin_vertex>',
       `#include <begin_vertex>
-        vec3 phasePosition = position;
+        vec3 phasePosition = (modelMatrix * vec4(position, 1.)).xyz;
         #ifdef USE_INSTANCING
-          phasePosition = (instanceMatrix * vec4(position, 1.)).xyz;
+          phasePosition = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz;
         #endif
         float wind = sin(dot(phasePosition.xz, vec2(.61, .47)) + canopyTime * 1.24)
           + .44 * sin(phasePosition.y * 2.3 + phasePosition.x * 1.21 + canopyTime * 2.31);
