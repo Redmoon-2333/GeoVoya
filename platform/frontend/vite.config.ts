@@ -7,6 +7,10 @@ export default defineConfig({
   plugins: [vue()],
   build: {
     rollupOptions: {
+      // Avoid a chain of tiny icon requests on the classroom network.
+      output: { manualChunks(id) {
+        if (id.includes('/node_modules/lucide-vue-next/')) return 'field-icons'
+      } },
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         'cedar-study': fileURLToPath(new URL('./cedar-study.html', import.meta.url)),

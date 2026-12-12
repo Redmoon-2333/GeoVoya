@@ -14,6 +14,12 @@ import { handleDemoDownload } from './demo'
 import StudyLink from './components/StudyLink.vue'
 import StudyHeading from './components/StudyHeading.vue'
 
+// Start loading the valley alongside the router for direct links, including the shared Site.
+const query = location.pathname.startsWith('/woodland') ? location.hash.split('?')[1] : location.search
+if (new URLSearchParams(query).get('walk') === '1') {
+  void import('./pages/ValleyWalk.vue').catch(() => {})
+}
+
 document.addEventListener('click', handleDemoDownload)
 
 createApp(App).use(createPinia()).use(router)

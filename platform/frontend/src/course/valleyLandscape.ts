@@ -8,6 +8,11 @@ import { kingAndNeighbour, random, understorey, woodlandTree } from './valleySce
 import type { Pt } from './valleyScenery'
 import { canopyMaterial } from './valleyFoliage'
 
+// Small mip levels travel in the lazy WebGL chunk, independent of the CDN.
+const previews = import.meta.glob<string>('../assets/valley/maps/*.webp', {
+  query: '?inline', import: 'default', eager: true,
+})
+
 const v=(x:number,y:number,z:number)=>new T.Vector3(x,y,z)
 const at=(p:PointXZ)=>v(p[0],terrainY(...p),p[1])
 const ranges=paths.flatMap(path=>path.slice(1).map((b,i)=>[path[i]!,b] as const))
@@ -78,19 +83,43 @@ export function buildValleyLandscape(scene:T.Scene){
   scene.background = new T.Color('#edf4e3')
   scene.fog = new T.FogExp2('#86acaf', .0105)
   const manager = new T.LoadingManager()
-  const ready = new Promise<void>(resolve => { manager.onLoad = resolve })
+  const previewManager = new T.LoadingManager()
+  const full = new Promise<void>(resolve => { manager.onLoad = resolve })
+  const visible = new Promise<void>(resolve => { previewManager.onLoad = resolve })
+  // Give a warm cache time to supply the original maps and the HDR panorama.
+  // On slower connections, start with the complete low-resolution material set.
+  const ready = Promise.race([full, visible.then(() => new Promise<void>(r => window.setTimeout(r, 850)))])
+  const previewLoader = new T.TextureLoader(previewManager)
   const loader = new T.TextureLoader(manager)
   let disposed=false
   const materials=new Set<T.Material>(),textures=new Set<T.Texture>(),geometries=new Set<T.BufferGeometry>()
+  function progressive(file: string, apply: (texture: T.Texture) => void) {
+    const name = file.split('/').pop()!.replace(/\.jpg$/,'.webp')
+    const small = previews['../assets/valley/maps/'+name]
+    let final = false
+    let first: T.Texture | undefined
+    if (small) {
+      first = previewLoader.load(small, texture => {
+        if (disposed || final) { texture.dispose(); return }
+        apply(texture)
+      })
+      textures.add(first)
+    }
+    const large = loader.load(import.meta.env.BASE_URL + file, texture => {
+      if (disposed) { texture.dispose(); return }
+      final = true
+      apply(texture)
+      if (first) { textures.delete(first); first.dispose(); first = undefined }
+    })
+    textures.add(large)
+  }
   const map=(file:string,mat:T.MeshStandardMaterial|T.MeshLambertMaterial,normal=false)=>{
-    const t=loader.load(import.meta.env.BASE_URL+file,texture=>{
-      if(disposed){texture.dispose();return}
+    progressive(file,texture=>{
       texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.anisotropy=4
       if(normal&&mat instanceof T.MeshStandardMaterial){mat.normalMap=texture;mat.normalScale.set(.65,.65)}
       else{texture.colorSpace=T.SRGBColorSpace;mat.map=texture}
       mat.needsUpdate=true
     })
-    textures.add(t)
   }
   const bark=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93})
   bark.color.setRGB(2.24, 2.18, 2.10)
@@ -103,6 +132,8 @@ export function buildValleyLandscape(scene:T.Scene){
         vec3 barkSample = texture2D(map, vMapUv).rgb;
         float veins = dot(barkSample, vec3(.34,.54,.12));
         diffuseColor.rgb *= .69 * barkSample + vec3(.54,.52,.47) * sqrt(veins);
+      #else
+        diffuseColor.rgb *= vec3(.13,.104,.085);
       #endif`)
   }
   const solid=new T.MeshStandardMaterial({color:'#ffffff',roughness:.83})
@@ -115,14 +146,12 @@ export function buildValleyLandscape(scene:T.Scene){
   const farForest: T.MeshBasicMaterial[] = []
   for (const name of ['cedar', 'oak', 'pine']) {
     const material = new T.MeshBasicMaterial({side: T.DoubleSide, alphaTest: .48, vertexColors: true, visible: false})
-    const texture = loader.load(import.meta.env.BASE_URL + 'story/atlas-' + name + '.webp', image => {
-      if (disposed) { image.dispose(); return }
+    progressive('story/atlas-' + name + '.webp', image => {
       image.colorSpace = T.SRGBColorSpace
       image.anisotropy = 2
       material.map = image
       material.needsUpdate = material.visible = true
     })
-    textures.add(texture)
     farForest.push(material)
     materials.add(material)
   }

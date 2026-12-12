@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { AudioLines, BookOpen, Camera, Check, Compass, Feather, Map as MapIcon, Maximize, Minimize, Mountain, RotateCcw, Settings, VolumeX, X, Footprints, Focus, MailOpen, Navigation, Aperture } from 'lucide-vue-next'
 import { bounds, canStand, paths, places, riverX } from '../course/valleyLayout'
 import type { ValleyPose, ValleyQuality, createValleyWorld } from '../course/valleyWorld'
+import brand from '../assets/valley/brand.webp?inline'
+import ink from '../assets/valley/ink.webp?inline'
 import '../valley-walk.css'
 
 interface Visit {
@@ -212,7 +214,12 @@ function keys(e:KeyboardEvent){
   if(e.code==='Space'&&mode.value==='photo'){e.preventDefault();shutter()}
 }
 function stash(){if(world.value)onMove(world.value.getPose());save()}
-onMounted(()=>{document.addEventListener('fullscreenchange',checkFullscreen);document.title='溪桥旧影 · 天目寻境';window.addEventListener('keydown',keys);window.addEventListener('pagehide',stash);void boot()})
+onMounted(()=>{document.addEventListener('fullscreenchange',checkFullscreen);document.title='溪桥旧影 · 天目寻境';window.addEventListener('keydown',keys);window.addEventListener('pagehide',stash)
+  if (mode.value === 'cover') {
+    // Fetch the renderer in parallel with the opening illustration. Construct it on entry.
+    void import('../course/valleyWorld').catch(() => {})
+  } else void boot()
+})
 onBeforeUnmount(()=>{document.removeEventListener('fullscreenchange',checkFullscreen);alive=false;stash();disposeWorld();clearTimeout(toastTimer);clearTimeout(shotTimer);window.removeEventListener('keydown',keys);window.removeEventListener('pagehide',stash)})
 </script>
 
@@ -226,7 +233,7 @@ onBeforeUnmount(()=>{document.removeEventListener('fullscreenchange',checkFullsc
     </div>
     <header class="valley-header">
       <button class="valley-brand" title="返回十三站山行" @click="exit">
-        <img src="/story/brand-ivory.webp" alt="GeoVoya"/> <em></em> 天目 · 寻境
+        <img :src="brand" alt="GeoVoya"/> <em></em> 天目 · 寻境
       </button>
       <div v-if="running && ready && mode==='walk'" class="valley-orientation" aria-label="当前朝向">
         <div><span v-for="tick in bearings" :key="tick.label" :style="{left:tick.left+'%'}">{{tick.label}}</span></div>
@@ -247,7 +254,7 @@ onBeforeUnmount(()=>{document.removeEventListener('fullscreenchange',checkFullsc
     </header>
     <section v-if="mode==='cover'" class="valley-cover">
       <div class="valley-label"><i></i>西天目山　·　山野调查</div>
-      <h1><img src="/story/valley-title.webp" alt="溪桥旧影"/></h1>
+      <h1><img :src="ink" alt="溪桥旧影"/></h1>
       <p>旧照片里，枯树上长着一枝绿叶。<br/>沿溪入林，去树的另一面看看。</p>
       <button class="valley-start" @click="enter"><Footprints/>走进山谷</button>
     </section>

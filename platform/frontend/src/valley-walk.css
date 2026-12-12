@@ -22,7 +22,10 @@ body:has(.valley-app) :is(.xiaomu-launcher,.xiaomu-reaction) { display:none }
 .valley-back,.valley-wash,.valley-canvas,.valley-finder,.valley-flash,.valley-dust {
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none
 }
-.valley-back { background:#0c2620 url('/story/valley-light.webp') 57% 48%/cover }
+.valley-back {
+  background: url('/story/valley-light.webp') 57% 48%/cover,
+    #0c2620 url('./assets/valley/opening.webp?inline') 57% 48%/cover
+}
 .valley-app[data-mode=cover] .valley-back { animation:valley-pan 28s ease-in-out infinite alternate }
 @keyframes valley-pan { to { transform:scale(1.045) } }
 .valley-canvas { display:block; outline:none; opacity:0; touch-action:none; transition:opacity .65s }
