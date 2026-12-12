@@ -95,6 +95,25 @@ test('reuses the lighting recipe across unrelated maps and exports the real canv
   expect(issues).toEqual([])
 })
 
+test('portable presets survive file import, a shared link and JSON export',async ({page})=>{
+  const issues=track(page)
+  await page.goto(studio)
+  await loaded(page,'pond')
+  for(const name of ['dusk','mist','honey']){
+    const buffer=await readFile(new URL('../src/rendering/presets/'+name+'.json',import.meta.url))
+    const source=JSON.parse(buffer.toString('utf8'))
+    expect(readLook(source)).toEqual(source)
+    await page.locator('input[type=file]').setInputFiles({name:name+'.json',mimeType:'application/json',buffer})
+    await expect.poll(()=>JSON.parse(new URL(page.url()).searchParams.get('recipe')??'null')).toEqual(source)
+    const link=new URL(await page.locator('a.walk').evaluate((a:HTMLAnchorElement)=>a.href))
+    const query=link.hash?new URLSearchParams(link.hash.slice(3)):link.searchParams
+    expect(JSON.parse(query.get('lighting')!)).toEqual(source)
+    const output=await save(page,'导出光照参数')
+    expect(JSON.parse(output.toString('utf8'))).toEqual(source)
+  }
+  expect(issues).toEqual([])
+})
+
 test('renders on a WebGL 2 context without float colour targets',async ({page})=>{
   const issues=track(page)
   await page.addInitScript(()=>{

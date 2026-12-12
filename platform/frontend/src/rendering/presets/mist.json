@@ -1,0 +1,22 @@
+{
+  "sun": [0.67, 0.47, -0.52],
+  "beam": "#efffa2",
+  "intensity": 3.15,
+  "sky": "#507996",
+  "horizon": "#cadebe",
+  "bounce": "#6e805c",
+  "fill": 1.1,
+  "environment": 0.2,
+  "cloud": 0.68,
+  "haze": "#609895",
+  "distanceFog": 0.015,
+  "mist": 1.21,
+  "shafts": 1.1,
+  "bloom": 0.37,
+  "exposure": 1.01,
+  "occlusion": 1.22,
+  "warmth": -0.1,
+  "wind": 0.79,
+  "wetness": 0.98,
+  "lamps": 1.4
+}
