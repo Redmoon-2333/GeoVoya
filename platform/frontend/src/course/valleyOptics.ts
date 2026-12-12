@@ -184,6 +184,9 @@ export function valleyOptics(renderer: T.WebGLRenderer, scene: T.Scene, camera: 
       renderer.render(scene, camera)
       scatter.uniforms.trees!.value = sun.shadow.map?.depthTexture
       casts.value = hiker.visible
+      // A camera raised before the first third-person frame has no actor target yet.
+      // WebGL still validates every shadow sampler, even when casts is false.
+      grade.uniforms.silhouette!.value = casts.value ? actorDepth : scatter.uniforms.trees!.value
       if (casts.value) {
         centre.copy(hiker.position)
         centre.y += .91

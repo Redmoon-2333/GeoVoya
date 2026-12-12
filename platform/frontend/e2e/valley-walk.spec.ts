@@ -133,6 +133,43 @@ test.beforeEach(async ({}, info) => {
   test.skip(info.project.name.includes('mobile'), 'This chapter uses desktop walking and camera controls.')
 })
 
+test('can photograph the valley before the first third-person shadow pass', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', message => {
+    if (/INVALID_OPERATION|Shader Error/i.test(message.text())) errors.push(message.text().slice(0, 180))
+  })
+  await watchShutter(page)
+  await page.goto(entry, { waitUntil: 'domcontentloaded' })
+  await game(page).evaluate(root => {
+    const observer = new MutationObserver(() => {
+      if (root.getAttribute('data-ready') !== 'true') return
+      observer.disconnect()
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF' }))
+    })
+    observer.observe(root, { attributes: true, attributeFilter: ['data-ready'] })
+  })
+  await page.getByRole('button', { name: '走进山谷' }).click()
+  await expect(game(page)).toHaveAttribute('data-mode', 'photo', { timeout: 60_000 })
+  // Wait for a first-person draw, without ever switching to the walking camera.
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+  await page.keyboard.press('Space')
+  const green = await page.evaluate(async () => {
+    const image = new Image()
+    image.src = (window as FilmWindow).valleyTestExposures?.at(-1) || ''
+    await image.decode()
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = 16
+    const ctx = tile.getContext('2d')!
+    ctx.drawImage(image, 0, 0, 16, 16)
+    const pixels = ctx.getImageData(0, 0, 16, 16).data
+    let sum = 0
+    for (let i = 1; i < pixels.length; i += 4) sum += pixels[i]!
+    return sum / 256
+  })
+  expect(errors).toEqual([])
+  expect(green).toBeGreaterThan(10)
+})
+
 test('take the optional tea route and walk the stepping stones without an assigned tree visit', async ({ page }, info) => {
   await begin(page)
   const from = await position(page)
