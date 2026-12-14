@@ -1,0 +1,11 @@
+*{box-sizing:border-box}body{margin:0;background:#17362f}
+button,textarea{font:inherit}button{border:0;color:inherit;background:none}a{color:inherit}
+button,a{touch-action:manipulation}
+.mode-tag,.public-note{font-size:12px;color:#fff2d5;text-shadow:0 1px 6px #063027;line-height:1.65}
+.mode-tag{align-self:center}.public-note{display:block;margin-top:24px;letter-spacing:.045em}
+.trail-game .trail-ending{max-height:calc(100dvh - 96px);top:calc(50% + 24px);transform:translateY(-50%);overflow-y:auto;overscroll-behavior:contain;padding:4px 18px 10px 4px;scrollbar-width:thin}
+.trail-film-pair img,.trail-film-proof img{object-fit:contain!important;background:#132b23}
+.public-shot{margin:16px 0}.public-shot img{width:160px;display:block}.public-shot figcaption{font-size:12px}
+.trail-log a{text-underline-offset:4px}
+@media(max-width:560px){.trail-brand span{font-size:14px}.trail-top nav{gap:11px}.public-note{max-width:265px;margin-top:15px}.mode-tag{font-size:11px}}
+@media(max-height:490px){.public-note{margin-top:3px}.trail-title{max-height:calc(100dvh - 54px);overflow-y:auto;top:51px;transform:none}.trail-game .trail-ending{max-height:calc(100dvh - 60px)}}

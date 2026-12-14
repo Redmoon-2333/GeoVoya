@@ -1,0 +1,406 @@
+.main-content.story-home:has(.valley-app) { margin:0; padding:0; width:100%; max-width:none }
+body:has(.valley-app) :is(.xiaomu-launcher,.xiaomu-reaction) { display:none }
+.valley-app {
+  --cream:#fff5db; --gold:#f3d294; --ink:#173631; --hair:#e5d4a75c;
+  --serif:"Songti SC","STSong","SimSun",serif;
+  position:relative; isolation:isolate; overflow:hidden; height:100dvh; min-height:450px;
+  background:#0e2925; color:var(--cream); font:16px/1.55 "Microsoft YaHei","PingFang SC",sans-serif
+}
+.valley-app * { box-sizing:border-box }
+.valley-app button {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px; border:0;
+  background:transparent; padding:0; color:inherit; font:inherit; cursor:pointer;
+  transition:background-color .22s,color .22s,transform .22s,box-shadow .22s
+}
+.valley-app button:active { transform:scale(.97) }
+.valley-app button:focus-visible { outline:2px solid #ffd992; outline-offset:4px }
+.valley-app button svg,.valley-app small svg { width:19px; height:19px; stroke-width:1.6 }
+.valley-app kbd {
+  border:1px solid currentColor; border-radius:4px; display:inline-grid; place-items:center;
+  align-self:center; padding:2px 5px; font:13px/1.18 Consolas,monospace; min-width:22px
+}
+.valley-back,.valley-wash,.valley-canvas,.valley-finder,.valley-flash,.valley-dust {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none
+}
+.valley-app[data-mode=cover] .valley-back { animation:valley-pan 28s ease-in-out infinite alternate }
+@keyframes valley-pan { to { transform:scale(1.045) } }
+.valley-canvas { display:block; outline:none; opacity:0; touch-action:none; transition:opacity .65s }
+.valley-canvas.live { opacity:1; cursor:grab; pointer-events:auto }
+.valley-canvas:active { cursor:grabbing }
+.valley-wash {
+  background:linear-gradient(90deg,#021d1a66,transparent 59%),linear-gradient(0deg,#031b19a6,transparent 17%,transparent 86%,#0522234d)
+}
+.valley-app:is([data-mode=walk],[data-mode=photo]) .valley-wash {
+  background:linear-gradient(180deg,#071e2091,transparent 15%,transparent 76%,#051b1c8a)
+}
+.valley-dust i { position:absolute; width:3px; height:3px; border-radius:50%; background:#ffe39c; box-shadow:0 0 11px 3px #eed6987a; animation:valley-mote linear infinite }
+@keyframes valley-mote {
+  0% { opacity:0; transform:translate(0,0) }
+  46% { opacity:.9; transform:translate(20px,-50px) }
+  100% { opacity:0; transform:translate(-12px,-125px) }
+}
+.valley-header,.valley-foot {
+  position:absolute; z-index:3; inset:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+  padding:clamp(20px,3.6vh,42px) 3.7vw; text-shadow:0 1px 6px #051f1d
+}
+.valley-app .valley-brand { gap:16px; font:18px var(--serif); letter-spacing:.14em; text-shadow:inherit }
+.valley-brand img { width:103px; height:34px; object-fit:contain }
+.valley-brand em,.valley-foot i { height:16px; width:1px; background:var(--hair) }
+.valley-header nav,.valley-foot span { display:flex; align-items:center; gap:14px }
+.valley-header nav button {
+  color:#fff9e8; width:41px; height:41px; background:#07272378; border:1px solid #fff5d359; border-radius:50%;
+  box-shadow:0 2px 16px #0a24221a; backdrop-filter:blur(10px)
+}
+.valley-header nav button:hover,.valley-controls button:hover,.valley-camera-controls button:hover {
+  background:#193d36eb; color:#ffe195; border-color:#f7d899
+}
+.valley-header nav .map-control { width:auto; padding:0 15px; border-radius:25px; font-size:14px }
+.valley-header nav kbd { opacity:.82 }
+.valley-cover,.valley-ending { position:absolute; z-index:2; top:49%; left:8.2vw; transform:translateY(-46%) }
+.valley-label { display:flex; align-items:center; gap:16px; letter-spacing:.3em; color:var(--gold); font:500 clamp(14px,1.18vw,19px) var(--serif) }
+.valley-label i { width:48px; height:1px; background:linear-gradient(90deg,#e9c786,#f7dfac66); position:relative }
+.valley-label i:before { content:""; position:absolute; width:7px; height:7px; top:-3px; background:currentColor; transform:rotate(45deg) }
+.valley-cover h1 { margin:clamp(20px,3.5vh,38px) 0 24px -1.3vw; width:clamp(370px,38vw,720px); line-height:1 }
+.valley-cover h1 img { display:block; width:100%; aspect-ratio:3; object-fit:contain; filter:drop-shadow(0 5px 20px #0618147a) }
+.valley-cover p,.valley-ending p { font:clamp(17px,1.38vw,25px)/1.95 var(--serif); letter-spacing:.075em; color:#fff9eb; margin:0 0 clamp(30px,5vh,60px); text-shadow:0 2px 6px #09201e }
+.valley-app .valley-start {
+  position:relative; padding:15px 44px; gap:15px; color:#17342d; font:bold 19px var(--serif); letter-spacing:.18em;
+  background:linear-gradient(105deg,#e9ce92,#fff4cf 52%,#e9cb8a); outline:1px solid #f6e1a58c; outline-offset:4px;
+  box-shadow:0 5px 28px #0518166e
+}
+.valley-app .valley-start:before,.valley-app .valley-start:after {
+  content:""; position:absolute; width:7px; height:7px; background:#eacc91; transform:rotate(45deg); top:calc(50% - 3px)
+}
+.valley-start:before { left:-8px }
+.valley-start:after { right:-8px }
+.valley-app .valley-start:hover { transform:translateY(-2px); box-shadow:0 3px 36px #fcdb8059; color:#29523d }
+.valley-app .valley-start svg { width:21px; height:21px }
+.valley-foot { inset:auto 0 0; color:#f2ecd6db; font-size:14px }
+.valley-foot button { font-size:15px; letter-spacing:.12em; text-shadow:inherit }
+.valley-foot button:hover,.valley-brand:hover,.valley-text:hover { color:var(--gold) }
+
+/* The compass tape moves with the camera. Only the bearing to the active landmark is highlighted. */
+.valley-orientation { width:clamp(196px,19vw,330px); position:absolute; left:50%; transform:translateX(-50%); pointer-events:none }
+.valley-orientation div { height:34px; overflow:hidden; position:relative; mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent) }
+.valley-orientation span { position:absolute; transform:translateX(-50%); font:15px var(--serif); color:#fff9ec; text-shadow:0 1px 6px #001a15; width:35%; text-align:center }
+.valley-orientation span:after { content:""; display:block; height:6px; margin:6px 0 0; background:repeating-linear-gradient(90deg,#f8ebc7ae 0 1px,transparent 1px 12.5%) }
+.valley-orientation:before { content:""; position:absolute; top:-9px; left:calc(50% - 4px); border:5px solid transparent; border-top-color:var(--gold) }
+.valley-orientation small { position:absolute; top:20px; font-size:13px; color:#ffdc81; transform:translateX(-50%); text-shadow:0 1px 4px #270f03 }
+.valley-quest {
+  position:absolute; left:0; top:clamp(83px,11vh,130px); padding:13px 48px 17px 3.7vw; width:max-content; max-width:35vw;
+  color:ivory; background:linear-gradient(90deg,#061c1bd4, #081d1b8a 60%,transparent);
+  text-shadow:0 2px 6px #082323; pointer-events:none
+}
+.valley-quest small,.valley-dialogue small { display:flex; align-items:center; gap:10px; letter-spacing:.12em; color:var(--gold); font:600 16px var(--serif) }
+.valley-quest p { margin:6px 0 0; font:16px/1.6 var(--serif); animation:valley-in .38s ease-out }
+.valley-quest div { display:flex; align-items:center; gap:6px; margin-top:6px; color:#ffdf9d; font-size:13px }
+.valley-quest div svg { width:13px; height:13px; fill:currentColor }
+.valley-bottom {
+  position:absolute; z-index:3; bottom:clamp(28px,6vh,76px); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; flex-direction:column; gap:12px; max-width:min(74vw,800px)
+}
+.valley-message { padding:10px 24px; background:#102927f2; color:#fff7e2; border-left:2px solid var(--gold); margin:0; font-size:15px; min-width:290px; text-align:center }
+.valley-app .valley-action,.valley-controls button,.valley-camera-controls button {
+  color:var(--cream); white-space:nowrap; border:1px solid #f6e4b373;
+  background:#092721cb; backdrop-filter:blur(10px); border-radius:30px; padding:9px 17px; font-size:15px
+}
+.valley-app .valley-action {
+  padding:11px 25px 11px 15px; font:600 18px var(--serif); color:#fff3ce; background:linear-gradient(90deg,#0c2925f5,#183b33e3);
+  border:1px solid #ebd198bd; box-shadow:0 12px 24px #00181440,inset 0 0 0 3px #0b25224a; animation:valley-in .28s ease-out
+}
+.valley-app .valley-action:hover { background:#264940; box-shadow:0 0 20px #edce8257 }
+.valley-app .valley-action kbd { color:#16342e; background:#f4e0b4; border:none; border-radius:50%; font:bold 16px/1 Consolas,monospace; width:30px; height:30px }
+.valley-controls { position:absolute; right:3.7vw; bottom:5.5vh; display:flex; align-items:flex-end; flex-direction:column; gap:14px }
+.valley-controls span { font-size:14px; color:#fff9e1; text-shadow:0 1px 4px #021415,0 2px 12px #001613 }
+.valley-controls span kbd { background:#00191678 }
+.valley-dialogue {
+  position:absolute; bottom:5vh; left:50%; transform:translateX(-50%); width:clamp(640px,60vw,910px);
+  background:linear-gradient(110deg,#061e1df5,#132f2af0); box-shadow:0 20px 48px #00151050; border-top:1px solid #f7dc9a;
+  backdrop-filter:blur(12px); padding:24px 32px 18px; display:flex; align-items:center; gap:30px
+}
+.valley-dialogue>div { flex:1 }
+.valley-dialogue img { width:132px; max-height:152px; object-fit:cover; border:6px solid #fbf0d7; box-shadow:0 4px 16px #03140f88; transform:rotate(-4deg) }
+.valley-dialogue p { margin:10px 0; color:#fff9eb; font:18px/1.8 var(--serif); letter-spacing:.035em }
+.valley-dialogue button { font-size:14px; color:#f5e4c5; float:right }
+.valley-dialogue button:hover { color:#ffe39c }
+
+/* Keep the matte and canvas crop at the same 3:2 aspect ratio. */
+.valley-crop {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(85vw,123dvh); aspect-ratio:3/2;
+  box-shadow:0 0 0 150vmax #061c1f77; color:#fff6df; border:1px solid #fff7da91;
+  background:linear-gradient(90deg,transparent 33.2%,#fffae74a 33.3%,transparent 33.4%,transparent 66.53%,#fffae74a 66.63%,transparent 66.73%),linear-gradient(0deg,transparent 33.2%,#fffae74a 33.3%,transparent 33.4%,transparent 66.53%,#fffae74a 66.63%,transparent 66.73%)
+}
+.valley-crop i { position:absolute; width:25px; height:25px; border:solid currentColor; border-width:3px 0 0 3px }
+.valley-crop i:nth-child(2) { right:0; transform:rotate(90deg) }
+.valley-crop i:nth-child(3) { right:0; bottom:0; transform:rotate(180deg) }
+.valley-crop i:nth-child(4) { bottom:0; transform:rotate(270deg) }
+.valley-crop>svg { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:40px; height:40px; stroke-width:1; filter:drop-shadow(0 1px 2px #07252291) }
+.valley-crop :is(span,strong) { position:absolute; display:flex; align-items:center; gap:8px; right:18px; top:18px; font:14px/1.4 monospace; text-shadow:0 1px 4px #082621 }
+.valley-crop strong { left:18px; right:auto; padding:6px 12px; background:#10291fc9; font:15px var(--serif) }
+.valley-crop :is(span,strong) svg { width:18px; height:18px }
+.valley-finder.framed .valley-crop { color:#acffd3; border-color:#acffd383 }
+.valley-reference { pointer-events:none; position:absolute; top:32%; left:3%; width:clamp(152px,16vw,270px); margin:0; background:#fff2d6; transform:rotate(-4deg); padding:7px; color:#33483c; box-shadow:0 8px 23px #03191770 }
+.valley-reference img { width:100%; display:block }
+.valley-reference figcaption { font:14px/1.5 var(--serif); padding:6px 6px 1px }
+.valley-camera-controls { display:flex; gap:12px; align-items:center }
+.valley-camera-controls .valley-action { padding:10px 21px }
+.valley-camera-controls .valley-action kbd { font-size:13px; border-radius:4px; width:auto; height:21px }
+.valley-flash { z-index:2; animation:valley-expose .28s ease-out forwards }
+@keyframes valley-expose { from {background:#fffbead9} to {background:transparent} }
+@keyframes valley-in { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+
+.valley-ending { top:50%; max-width:min(500px,41vw); transform:translateY(-45%) }
+.valley-ending h1 { font:500 clamp(38px,4.2vw,75px)/1.15 var(--serif); color:var(--cream); margin:16px 0 }
+.valley-ending figure { width:clamp(192px,24vw,345px); padding:7px; margin:8px 0 20px; background:#f2e8d4; box-shadow:0 12px 30px #00110d7a; transform:rotate(-2deg) }
+.valley-ending figure img { display:block; width:100%; aspect-ratio:3/2 }
+.valley-ending figcaption { color:#3c4b37; font:14px var(--serif); text-align:center; padding:6px 0 0 }
+.valley-ending p { font-size:17px; margin-bottom:24px }
+.valley-ending .valley-text { margin-left:28px; font-size:15px }
+.valley-curtain,.valley-loading { position:absolute; z-index:8; inset:0; background:#081d1ca1; display:grid; place-items:center; backdrop-filter:blur(6px) }
+.valley-notebook {
+  color:#213d36; background:linear-gradient(115deg,#faf6e9,#e8dfc7); box-shadow:0 16px 80px #051d1a9c;
+  border:1px solid #aa9364; outline:1px solid #ae976f77; outline-offset:-8px; padding:27px 34px 32px;
+  width:min(570px,88vw); max-height:88vh; overflow:auto; animation:valley-in .23s ease-out
+}
+.valley-notebook header,.valley-notebook header small,.valley-notebook nav,.valley-options,.valley-tools { display:flex; align-items:center; gap:10px }
+.valley-notebook header { justify-content:space-between; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #88764d50 }
+.valley-notebook header small { font:600 23px var(--serif); letter-spacing:.12em }
+.valley-notebook button { color:inherit; border:1px solid #94866d91; padding:7px 14px; font-size:15px }
+.valley-notebook button:hover { background:#d4cbac80 }
+.valley-notebook button[aria-pressed=true] { background:#24483f; color:#fff2d3; border-color:#24483f }
+.valley-notebook header button { border:0; padding:5px }
+.valley-notebook>svg { display:block; margin-top:17px; width:100%; border:1px solid #c0b79f; background:#eee8d6 }
+.valley-notebook svg text { font:13px var(--serif); fill:#304735; paint-order:stroke; stroke:#eae6ce; stroke-width:3px }
+.valley-notebook h2 { font:600 18px var(--serif); margin:21px 0 13px }
+.valley-notebook ul { list-style:none; padding:0 }
+.valley-notebook li { display:flex; align-items:center; gap:10px; padding:5px 0 }
+.valley-notebook li svg { width:17px }
+.valley-notebook p { font-size:15px; margin:13px 0 0 }
+.valley-options button { flex:1; flex-direction:column; font-size:16px; padding:12px 6px; gap:5px }
+.valley-options span { font-size:13px; opacity:.85 }
+.valley-mood { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:10px }
+.valley-picture { display:flex; align-items:baseline; justify-content:space-between }
+.valley-picture a { font:normal 14px var(--serif); color:#2a584e; text-decoration:underline; text-underline-offset:4px }
+.valley-mood.shared { grid-template-columns:repeat(4,1fr) }
+.valley-mood .custom { background:linear-gradient(135deg,#355a63,#f6d77c) }
+.valley-mood button { padding:9px 5px; font-size:15px }
+.valley-mood i { width:17px; height:17px; border-radius:50%; box-shadow:0 0 0 1px #c8bb8a85 }
+.valley-mood .dawn { background:linear-gradient(#79b9cc,#ffe3a9 62%,#7b945c 64%,#46634e) }
+.valley-mood .rain { background:linear-gradient(#85999d,#d0e0dd 56%,#598887 58%,#225659) }
+.valley-mood .sunset { background:linear-gradient(#947290,#ffbc7a 63%,#935954 66%,#452c41) }
+.valley-tools { margin-top:14px }
+.valley-keymap { display:grid; grid-template-columns:1fr 1fr; gap:9px 20px; font-size:15px }
+.valley-keymap span { display:flex; gap:12px }
+.valley-keymap kbd { width:73px; border-color:#99896666; background:#fff9e76b }
+.valley-source { display:block; color:#656047; line-height:1.6; margin-top:18px; font-size:13px }
+.valley-source a { color:inherit; text-decoration:underline }
+.valley-album { display:flex; gap:14px }
+.valley-album figure { margin:0; flex:1 }
+.valley-album img { max-width:100%; display:block }
+.valley-album figcaption { font-size:14px; margin:5px 0 }
+.valley-loading { display:flex; flex-direction:column; justify-content:center; gap:14px; color:#fff1cf }
+.valley-loading p,.valley-loading h2 { margin:0 }
+.valley-loading>svg { width:35px; height:35px; animation:orient 3s ease-in-out infinite alternate }
+@keyframes orient { to { transform:rotate(145deg) } }
+.valley-loading button { border:1px solid var(--gold); padding:10px 16px }
+.valley-save-error { position:absolute; bottom:0; left:0; background:#772f21; color:white; z-index:15 }
+@media(max-height:740px) {
+  .valley-cover h1 { width:min(38vw,65vh); margin-bottom:14px }
+  .valley-ending figure { width:28vh }
+  .valley-ending p { font-size:16px; line-height:1.65 }
+  .valley-ending { max-width:445px }
+  .valley-app .valley-start { padding:12px 34px }
+}
+@media(prefers-reduced-motion:reduce) { .valley-app * { animation:none!important; transition:none!important } }
+
+.valley-app .touch-guide,.valley-stick { display:none }
+@media (any-pointer:coarse),(max-width:760px) {
+  .valley-app .desk-guide { display:none }
+  .valley-app .touch-guide { display:block }
+  .valley-stick {
+    position:absolute; display:grid; place-items:center; z-index:4; left:max(18px,env(safe-area-inset-left)); bottom:max(20px,env(safe-area-inset-bottom));
+    width:clamp(94px,14dvh,120px); aspect-ratio:1; border:1px solid #ffe7af99; border-radius:50%;
+    background:#0827228c; box-shadow:inset 0 0 0 5px #12363080,0 1px 10px #07141138;
+    touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; cursor:move
+  }
+  .valley-stick i { position:absolute; inset:6px; pointer-events:none }
+  .valley-stick i:after {
+    content:""; position:absolute; width:7px; height:7px; top:3px; left:calc(50% - 4px);
+    border:solid #f8d38c; border-width:1.5px 1.5px 0 0; transform:rotate(-45deg)
+  }
+  .valley-stick span { width:39%; aspect-ratio:1; border-radius:50%; border:1px solid #fff5d0; background:radial-gradient(circle at 40% 27%,#fff2cf,#d2b06c); box-shadow:0 2px 8px #07191770; pointer-events:none }
+  .valley-app[data-mode=photo] .valley-stick { bottom:max(80px,calc(env(safe-area-inset-bottom) + 70px)) }
+  .valley-controls button,.valley-camera-controls button,.valley-dialogue button { min-height:44px }
+  .valley-controls { z-index:4; bottom:max(23px,env(safe-area-inset-bottom)) }
+  .valley-controls .touch-guide { font-size:13px; opacity:.92 }
+}
+@media (max-width:760px),(max-height:500px) {
+  .valley-app { min-height:0 }
+  .valley-header,.valley-foot { padding:12px max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left)) }
+  .valley-header { padding-top:max(12px,env(safe-area-inset-top)) }
+  .valley-brand img { width:88px }
+  .valley-header .valley-brand :is(span,em), .valley-header kbd, .valley-controls kbd,
+  .valley-bottom kbd, .valley-dialogue kbd { display:none }
+  .valley-header nav { gap:8px }
+  .valley-header nav button,.valley-app .valley-brand,.valley-foot button { min-height:44px }
+  .valley-header nav .map-control { padding:0 10px; gap:6px }
+  .valley-cover,.valley-ending { left:7vw; width:86vw; max-width:none }
+  .valley-cover h1 { width:min(80vw,47dvh) }
+  .valley-cover p { font-size:clamp(15px,4.25vw,19px) }
+  .valley-label { gap:10px; letter-spacing:.17em }
+  .valley-orientation { top:max(68px,calc(env(safe-area-inset-top) + 56px)); width:162px }
+  .valley-orientation span { font-size:12px }
+  .valley-orientation small { top:15px }
+  .valley-quest { top:104px; max-width:85vw; padding:8px 25px 8px 16px }
+  .valley-quest small,.valley-quest p { font-size:15px }
+  .valley-app .valley-action,.valley-controls button,.valley-camera-controls button {
+    padding:9px 14px; gap:6px; font-size:15px; min-height:44px
+  }
+  .valley-action { white-space:normal }
+  .valley-dialogue {
+    display:block; width:calc(100% - 28px); max-height:calc(100dvh - 98px); overflow:auto;
+    padding:18px 19px 6px; bottom:max(14px,env(safe-area-inset-bottom))
+  }
+  .valley-dialogue p { font-size:16px; line-height:1.65; letter-spacing:0 }
+  .valley-dialogue img { float:left; width:80px; max-height:104px; margin:2px 16px 9px 0; border-width:4px }
+  .valley-dialogue button { min-width:68px; min-height:44px; clear:both; font-size:16px }
+  .valley-bottom { max-width:calc(100vw - 22px); bottom:max(14px,env(safe-area-inset-bottom)) }
+  .valley-app[data-mode=walk] .valley-bottom { bottom:max(157px,calc(env(safe-area-inset-bottom) + 138px)) }
+  .valley-message { width:min(88vw,420px); min-width:0; padding:8px 12px; font-size:14px }
+  .valley-camera-controls { gap:6px }
+  .valley-camera-controls button,.valley-camera-controls .valley-action { padding:9px clamp(7px,2.6vw,15px); font-size:14px }
+  .valley-app[data-mode=photo] .valley-message { position:absolute; bottom:182px }
+  .valley-reference { width:min(35vw,142px); top:82px; left:6%; padding:4px }
+  .valley-reference figcaption { font-size:12px }
+  .valley-crop :is(strong,span) { font-size:12px; top:9px; right:10px }
+  .valley-crop strong { left:10px; right:auto; padding:3px 6px }
+  .valley-notebook { width:min(500px,94vw); max-height:92dvh; padding:19px 17px 24px }
+  .valley-notebook header { padding-bottom:8px; margin-bottom:10px }
+  .valley-notebook header button { width:44px; height:44px }
+  .valley-options,.valley-mood { gap:6px }
+  .valley-options span { font-size:12px }
+  .valley-mood.shared { grid-template-columns:repeat(2,1fr) }
+  .valley-mood button { gap:5px }
+  .valley-ending { top:75px; bottom:8px; transform:none; overflow:auto; padding:10px }
+  .valley-ending figure { width:min(72vw,34dvh) }
+  .valley-ending p { font-size:16px; line-height:1.7; margin-bottom:17px }
+  .valley-ending .valley-text { margin:10px 0 0 16px; min-height:44px }
+}
+@media (max-width:360px) {
+  .valley-camera-controls button:not(.valley-action) svg { display:none }
+  .valley-header nav { gap:5px }
+  .valley-foot span { font-size:12px }
+}
+@media (max-height:500px) {
+  .valley-app .valley-brand { min-height:34px }
+  .valley-header nav button { min-height:36px; height:36px; width:36px }
+  .valley-header nav .map-control { width:auto }
+  .valley-cover { transform:translateY(-48%); top:50% }
+  .valley-cover h1 { margin:8px 0; width:45dvh }
+  .valley-cover p { margin:0 0 14px; font-size:15px; line-height:1.45 }
+  .valley-app .valley-start { padding:9px 24px; font-size:16px }
+  .valley-foot { padding:2px 14px }
+  .valley-orientation { top:16px }
+  .valley-quest { top:58px; max-width:45vw }
+  .valley-app[data-mode=walk] .valley-bottom { bottom:18px; max-width:45vw }
+  .valley-app[data-mode=photo] .valley-stick,.valley-stick { width:86px; bottom:16px }
+  .valley-app[data-mode=photo] .valley-message { bottom:58px }
+  .valley-message { width:min(46vw,360px); font-size:13px }
+  .valley-reference { width:18vw; max-width:108px; top:57px }
+  .valley-dialogue { max-height:calc(100dvh - 78px) }
+  .valley-dialogue.branch-reading {
+    bottom:max(5px,env(safe-area-inset-bottom)); padding:8px 14px; max-height:31dvh; overflow:auto
+  }
+  .branch-reading>div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 12px }
+  .branch-reading small { font-size:14px }
+  .branch-reading p { grid-row:2; margin:0; font-size:15px; line-height:1.42 }
+  .branch-reading button { grid-area:1/2/3/3; float:none; border:1px solid #fff5d339; border-radius:22px }
+}
+
+/* The reference and the active finder need the same area as the compact
+   teaching card. Releasing the reference immediately restores the card. */
+.valley-app:has(.valley-reference) .valley-field-slot { display:none }
+@media (max-width:700px) and (orientation:portrait) {
+  .valley-app:has(.valley-field-slot) .valley-orientation { display:none }
+}
+@media (max-width:700px) and (max-height:665px) {
+  .valley-app .field-guide__eyebrow { display:none }
+  .valley-app .valley-waypoint small { display:none }
+  .valley-app .valley-waypoint span { width:29px; height:29px }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .valley-app .valley-field-slot { max-width:39vw }
+  .valley-app .field-guide__eyebrow,.valley-app .valley-waypoint small { display:none }
+}
+/* Keep the scene, lens and rubric in the same film plane. Reserve actual
+   space for the controls; especially on 320x568 and on a 390px-high phone.
+   69.10569vw = .85 / (1.5 * .82); 1.23 = 1.5 * .82. */
+.valley-app[data-mode=photo] {
+  --camera-height: min(69.10569vw,100dvh,calc(121.95122dvh - 160px));
+}
+.valley-app[data-mode=photo] .valley-canvas {
+  top:50%; bottom:auto; height:var(--camera-height); transform:translateY(-50%);
+}
+.valley-app[data-mode=photo] .valley-back { background:#09201e }
+.valley-app[data-mode=photo] .valley-crop { width:calc(var(--camera-height)*1.23) }
+.valley-app[data-mode=photo] .valley-header { padding-block:7px; min-height:56px }
+.valley-app[data-mode=photo] .valley-bottom { bottom: max(9px,env(safe-area-inset-bottom)); }
+.valley-app .valley-camera-brief,
+.valley-app .valley-camera-brief.valley-message {
+  position:absolute; top:50%; bottom:auto; left:50%; transform:translate(-50%,-50%);
+  width:max-content; min-width:0; max-width:calc(100% - 580px); margin:0; padding:7px 14px;
+  color:#fff9e6; font-size:14px; line-height:1.35; text-align:center;
+  text-wrap:balance; border:1px solid #ebd9a665; border-radius:14px; background:#0d2523ee;
+}
+.valley-app .valley-camera-brief.valley-message {color:#ffeaab;border-color:#ffe79a}
+@media(max-width:1010px){
+  .valley-app[data-mode=photo] .valley-brand :is(em,span){display:none}
+  .valley-app[data-mode=photo] .valley-brand img{width:74px}
+  .valley-app[data-mode=photo] .valley-header nav button:not(.map-control) {display:none}
+  .valley-app[data-mode=photo] .valley-header nav kbd {display:none}
+  .valley-app .valley-camera-brief,.valley-app .valley-camera-brief.valley-message {
+    max-width:calc(100% - 270px); padding:5px 10px; font-size:13px; }
+}
+@media(max-width:700px){
+  .valley-app[data-mode=photo] .valley-header{padding-inline:12px}
+  .valley-app[data-mode=photo] .valley-brand img{width:52px}
+  .valley-app[data-mode=photo] .valley-header nav .map-control{
+    width:43px;height:43px; font-size:0; gap:0; padding:0; justify-content:center}
+  .valley-app .valley-camera-brief,.valley-app .valley-camera-brief.valley-message {
+    max-width:calc(100% - 140px); padding:4px 8px}
+}
+@media(max-aspect-ratio: 4/5) {
+  .valley-app[data-mode=photo] .valley-header{padding-inline:16px}
+  .valley-app[data-mode=photo] .valley-brand img{width:87px}
+  .valley-app[data-mode=photo] .valley-header nav .map-control{
+    width:auto;font-size:14px;gap:6px;padding:0 12px}
+  .valley-app[data-mode=photo] .valley-header nav button:not(.map-control){display:inline-flex}
+  .valley-app .valley-camera-brief,.valley-app .valley-camera-brief.valley-message {
+    top:60px;transform:translateX(-50%);max-width:calc(100% - 28px);padding:7px 12px;}
+  .valley-app[data-mode=photo] .valley-reference {
+    top:118px;left:50%;width:auto;height:min(160px,calc((100dvh - 56.6667vw)*.5 - 124px));
+    transform:translateX(-50%);display:flex; align-items:center; gap:5px; padding:3px;
+  }
+  .valley-app .valley-reference img {width:auto;height:100%;object-fit:contain}
+  .valley-app .valley-reference figcaption {min-width:70px; font-size:12px}
+}
+@media(max-height:500px) {
+  .valley-app[data-mode=photo] .valley-header{padding-block:4px}
+}
+.valley-notebook nav.guide-pages button{min-height:40px}
+
+/* A button's foreground and fill must switch together. In short landscape,
+   split the printed plate from its notes instead of clipping the branch. */
+.valley-notebook button {transition-property:transform,box-shadow}
+@media(min-width:630px) and (max-height:500px){
+  .valley-notebook:has(.leaf-study){width:min(880px,96vw);padding:12px 18px 16px;max-height:96dvh}
+  .valley-notebook:has(.leaf-study) header{padding:0;margin:0;min-height:46px}
+  .valley-notebook:has(.leaf-study) header small{font-size:18px}
+  .valley-notebook:has(.leaf-study) nav.guide-pages{height:46px;margin:-46px 54px 0 auto;justify-content:flex-end}
+  .valley-notebook:has(.leaf-study) .valley-source{margin-top:7px;font-size:12px}
+}
+
+@media(max-width:400px){
+  .valley-notebook nav.guide-pages{display:grid;grid-template-columns:1.3fr 1.3fr .91fr;gap:4px}
+  .valley-notebook nav.guide-pages button{padding:7px 2px;font-size:14px;letter-spacing:0;min-height:44px}
+}

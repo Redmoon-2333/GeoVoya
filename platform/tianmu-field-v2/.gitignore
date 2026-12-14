@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-trail*/
+dist-trail*.manifest.json
+test-results/
+playwright-report/
+.env*
+*.log
+.DS_Store

@@ -6,6 +6,12 @@
 
 前端启动后访问 `/?demo=1` 可使用浏览器本地档案，无需后端；不带该参数时使用本地 API。两种档案独立。运行配置见 [运行说明](platform/README.md)。
 
+## 双章三维试玩
+
+[直接试玩](https://tianmu-field-vr.bubblytangerine16.chatgpt.site/) · [独立源码、构建和验收](platform/tianmu-field-v2/README.md)
+
+《溪桥旧影》可自由行走、辨树、对照旧照复拍；《十三站山行》包含 13 站、27 个交互节点。两章独立存档，无需导入实习照片或启动课堂后端。原平台仍按下文启动。
+
 ## 当前能力
 
 | 页面 | 已实现 |
