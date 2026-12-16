@@ -1,4 +1,6 @@
 node_modules/
+# A checkout may also hold untracked databases, media and caches from the
+# classroom platform. Keep them private when switching branches.
 dist/
 .venv/
 __pycache__/
