@@ -8,7 +8,7 @@ import { project, dist, list, manifest } from './build-valley-site.mjs'
 
 const output=fileURLToPath(new URL('../dist',import.meta.url))
 const sha=b=>createHash('sha256').update(b).digest('hex')
-for (const name of ['index.html','credits.txt','trail/index.html','trail/credits.txt']) {
+for (const name of ['index.html','outdoor-studio.html','credits.txt','trail/index.html','trail/credits.txt']) {
   if (!list.some(item=>item.file===name)) throw Error('Missing entry or attribution: '+name)
 }
 const snapshot=await readFile(new URL('../docs/sites-v2.manifest.json',import.meta.url))
