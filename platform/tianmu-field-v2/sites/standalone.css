@@ -1,0 +1,40 @@
+html,body,#app{margin:0;min-height:100%;background:#0c2620}
+html:has(.valley-app){overscroll-behavior:none}
+.valley-back{background:#0d2924 var(--valley-dawn) 57% 48%/cover}
+.valley-app .valley-brand svg{width:34px;height:32px;color:var(--gold)}
+.valley-cover h1{font:600 clamp(44px,min(8.6vw,15dvh),134px)/1.24 "STKaiti","KaiTi","Kaiti SC",var(--serif);margin-left:0;letter-spacing:.065em;text-shadow:0 4px 22px #041b19ad;white-space:nowrap}
+.valley-cover .standalone-notice{font:14px/1.56 var(--serif);color:#f9edcedb;margin:22px 0 0;letter-spacing:.065em}
+.valley-foot a{display:inline-flex;gap:8px;align-items:center;min-height:44px}
+.valley-foot a,.valley-notebook a.terms{color:inherit;text-decoration:underline;text-underline-offset:4px}
+.valley-foot a:focus-visible{outline:2px solid var(--gold)}
+.valley-foot a svg{width:18px}
+.valley-notebook .terms{font:14px/1.7 var(--serif)}
+.valley-app button.valley-brand:disabled{cursor:default}
+@media(max-width:760px){
+ .valley-cover h1{font-size:min(17vw,10.8dvh)}
+ .valley-app .valley-brand{gap:8px}
+ .valley-foot a{font-size:13px}
+ .valley-cover .standalone-notice{font-size:13px;margin-top:20px;letter-spacing:0}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .valley-cover h1{font-size:10.5dvh}
+ .valley-cover .standalone-notice{font-size:12px;margin-top:14px}
+ .valley-cover p:not(.standalone-notice){margin-bottom:14px}
+ .valley-foot a{min-height:36px}
+}
+
+.valley-app:is([data-mode=cover],[data-mode=ending]) .valley-wash{background:linear-gradient(90deg,#031d1dda 0%,#041d1d55 34%,transparent 67%),linear-gradient(0deg,#031b19b8,transparent 21%,transparent 86%,#05222350)}
+.valley-app .public-trail{
+ display:inline-flex;align-items:center;justify-content:center;gap:12px;margin-left:28px;min-height:54px;
+ font:600 18px/1.2 var(--serif);color:#fff8df;letter-spacing:.08em;text-decoration:none;
+ background:#0a302bb3;border:1px solid #ffedbf88;border-radius:1px;padding:6px 24px;
+ box-shadow:0 4px 18px #08251d47
+}
+.valley-app .public-trail svg{width:20px;height:20px;color:#f3d490}
+.public-trail:focus-visible,.public-trail:hover{outline:2px solid #f9dba4;outline-offset:3px}
+@media(max-width:600px) and (min-height:501px){
+ .valley-app .public-trail{display:flex;width:max-content;margin:17px 0 0;font-size:16px;min-height:46px;padding:6px 19px}
+}
+@media(max-height:500px),(min-width:601px) and (max-width:860px){
+ .valley-app .public-trail{margin-left:20px;padding:6px 13px;font-size:15px;min-height:40px;gap:6px}
+}

@@ -1,0 +1,237 @@
+[
+  {
+    "file": "assets/index-CqCs67pk.js",
+    "bytes": 121509,
+    "sha256": "fdc8db976a1a1db2d5f17771d44706848c3487a1419a9b8eb77da4ed49f62f7d"
+  },
+  {
+    "file": "assets/index-r_2FaG9m.css",
+    "bytes": 35274,
+    "sha256": "eaae13f394be28669be4bd12ab7e9a7be02fa86ff373bec7f774772819d44d21"
+  },
+  {
+    "file": "assets/three-CiWV6vo7.js",
+    "bytes": 640891,
+    "sha256": "611541e7342f0326d5a775e994cbeb774ed63fb09c54d032bfebee86aaab5540"
+  },
+  {
+    "file": "assets/valleyWorld-XQISYbRK.js",
+    "bytes": 308210,
+    "sha256": "5ffb8e998a5757ff6829933a42379c9b1e925155ad402ea8e4e62b40548f79a2"
+  },
+  {
+    "file": "cedar-study/bark-n.jpg",
+    "bytes": 1015623,
+    "sha256": "0d5e691e8ad8bcd093a3587887fda2a6b4a948b5708a4f256f7919584c6eb857"
+  },
+  {
+    "file": "cedar-study/bark.jpg",
+    "bytes": 659592,
+    "sha256": "920fa0bed0c9d78c1d530e99795113afd532d7db746de440f4a85d7c83ed0f1a"
+  },
+  {
+    "file": "cedar-study/ground-n.jpg",
+    "bytes": 1428763,
+    "sha256": "32528a7cdee962cc0b248ee4023a74d0df175737ea90e1eb425122351e0bdab4"
+  },
+  {
+    "file": "cedar-study/ground.jpg",
+    "bytes": 833711,
+    "sha256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800"
+  },
+  {
+    "file": "cedar-study/light.hdr",
+    "bytes": 1928894,
+    "sha256": "bd67c263fe6aa7264ecbede9d4078f0d4dff26b2fb4bed1815c471635da4c323"
+  },
+  {
+    "file": "cedar-study/slate-n.jpg",
+    "bytes": 1079683,
+    "sha256": "022000a37cb91457de2e0c738baebbc1b0b8eb864ba99321d07c248d5c0741bc"
+  },
+  {
+    "file": "cedar-study/slate.jpg",
+    "bytes": 998110,
+    "sha256": "e88c9e50109c7f610bc380a00b9bdac5954c392bb02134dedeea3358da57276a"
+  },
+  {
+    "file": "credits.txt",
+    "bytes": 111007,
+    "sha256": "472663a1c1d16c5f6321c92c4347adfa5581760e288f80e75f2c7d3dd8df6fc7"
+  },
+  {
+    "file": "index.html",
+    "bytes": 776,
+    "sha256": "56352da19a938b07fbae58ed16be035ebef697ba7b13ef0eeea1a2db3ab1432d"
+  },
+  {
+    "file": "lessons/tianmu/landmarks/dashuwang-2010.webp",
+    "bytes": 424736,
+    "sha256": "7da57973b157ed21bf3695237bdf2903afc873e0b6fa7602b40373f90c5a9648"
+  },
+  {
+    "file": "story/atlas-cedar.webp",
+    "bytes": 122628,
+    "sha256": "0c9663b43febd058600dad690bd7df40fdeeaf65886cbf0f1bdb9e94f46f8240"
+  },
+  {
+    "file": "story/atlas-oak.webp",
+    "bytes": 159722,
+    "sha256": "af33c70889f043db61a3b3935bb08dfb027330353b9c1466d4e1e1f5922bf3c2"
+  },
+  {
+    "file": "story/atlas-pine.webp",
+    "bytes": 110678,
+    "sha256": "764c34767799ee2393a3769a3fe8dbb4a9e6c86c5d747712e3697f11514f5807"
+  },
+  {
+    "file": "story/atlas-slate.webp",
+    "bytes": 14326,
+    "sha256": "dbe2b54c222f6fc52dd186d8f9a501bdc76482b9534c843c7a3af8add8e855f2"
+  },
+  {
+    "file": "story/tianmu-dawn.webp",
+    "bytes": 265834,
+    "sha256": "211f4ed1b7a476aae8d2aba85c91bdf80e6d7666a0fe856913433c00f6568ed0"
+  },
+  {
+    "file": "trail/art/canopy.webp",
+    "bytes": 73338,
+    "sha256": "bf980f4f332332951693f5cee9af5f3a0be7bcd98967b8ed01df95d115580d96"
+  },
+  {
+    "file": "trail/art/detail.webp",
+    "bytes": 95126,
+    "sha256": "c30f9c239e65bf1c4b925270a917c1a18ad4b9075bce4f829c167a416c2a5015"
+  },
+  {
+    "file": "trail/art/floor.webp",
+    "bytes": 108504,
+    "sha256": "ebc7ac15453b2af3d5e3565fb649c13440cb1aa56e39d25d583191872d202505"
+  },
+  {
+    "file": "trail/art/king-2010.webp",
+    "bytes": 424736,
+    "sha256": "7da57973b157ed21bf3695237bdf2903afc873e0b6fa7602b40373f90c5a9648"
+  },
+  {
+    "file": "trail/assets/atlasWorld-07b1458a9d.js",
+    "bytes": 658246,
+    "sha256": "07b1458a9d3a2063c01f4c1dbb8d2dbc95df0d2cb905be8144affb2c0bf78547"
+  },
+  {
+    "file": "trail/assets/index-HczqwbcJ.css",
+    "bytes": 13920,
+    "sha256": "a771bffee1fca5e0476d51a416ccedf10d247db41cb8314a587cfc182c3fab04"
+  },
+  {
+    "file": "trail/assets/index-c38a546a0d.js",
+    "bytes": 137111,
+    "sha256": "c38a546a0d100df3af9a2fe277834425649733e9491f333f88fe8ce83887e6c5"
+  },
+  {
+    "file": "trail/credits.txt",
+    "bytes": 5550,
+    "sha256": "6725699bb7c0575f5db0881b098b91c5664d8d149a6401ec23621bc5a2dcfa5a"
+  },
+  {
+    "file": "trail/index.html",
+    "bytes": 590,
+    "sha256": "df262bf0ef7ad37eb9e40a635656882ff3ee0d4debf3bee02f3a59b88423757b"
+  },
+  {
+    "file": "trail/story/atlas-cedar.webp",
+    "bytes": 122628,
+    "sha256": "0c9663b43febd058600dad690bd7df40fdeeaf65886cbf0f1bdb9e94f46f8240"
+  },
+  {
+    "file": "trail/story/atlas-floor.webp",
+    "bytes": 40478,
+    "sha256": "2fccee3da369d9e309f71bf7d8ea37f5bab9e7affd288b0963eb4d47a1c3a09d"
+  },
+  {
+    "file": "trail/story/atlas-ginkgo.webp",
+    "bytes": 151520,
+    "sha256": "5e14a5563d8f11ea4cb00e97fa10fad5ef1c1edf1adaec977fd001c6988e392c"
+  },
+  {
+    "file": "trail/story/atlas-oak.webp",
+    "bytes": 159722,
+    "sha256": "af33c70889f043db61a3b3935bb08dfb027330353b9c1466d4e1e1f5922bf3c2"
+  },
+  {
+    "file": "trail/story/atlas-pine.webp",
+    "bytes": 110678,
+    "sha256": "764c34767799ee2393a3769a3fe8dbb4a9e6c86c5d747712e3697f11514f5807"
+  },
+  {
+    "file": "trail/story/atlas-slate.webp",
+    "bytes": 14326,
+    "sha256": "dbe2b54c222f6fc52dd186d8f9a501bdc76482b9534c843c7a3af8add8e855f2"
+  },
+  {
+    "file": "trail/story/atlas-wood.webp",
+    "bytes": 4622,
+    "sha256": "beb3f9ba917ef4dd65291d9d08de217f4105bb14ce60e2504dcee0275cd6b5ec"
+  },
+  {
+    "file": "trail/story/tianmu-dawn.webp",
+    "bytes": 265834,
+    "sha256": "211f4ed1b7a476aae8d2aba85c91bdf80e6d7666a0fe856913433c00f6568ed0"
+  },
+  {
+    "file": "woodland/cedar-rind-arm.webp",
+    "bytes": 101214,
+    "sha256": "290f5f908a3446fcd3d2c91069b75b3e4dd103f5c8cdaf931c8c6c2e928f8430"
+  },
+  {
+    "file": "woodland/cedar-rind-n.webp",
+    "bytes": 766646,
+    "sha256": "e710813015e0d376d1a4326f806e7b4b88de20823eca580d75215e603c9c87e2"
+  },
+  {
+    "file": "woodland/cedar-rind.webp",
+    "bytes": 495044,
+    "sha256": "4dcb9a095b0917f78eeb7917c76822432ff0c1f1bcc4b49d47af60456438f44c"
+  },
+  {
+    "file": "woodland/duff-n.webp",
+    "bytes": 310260,
+    "sha256": "17fff2ab90c89ef757533d8f76cb2473001d00cb5844471223fc761b4e5cc2a0"
+  },
+  {
+    "file": "woodland/duff.webp",
+    "bytes": 447842,
+    "sha256": "e27cf46ecc45aa3a2b80900fc3de410c199afbccdfcaea77957b34072ab96459"
+  },
+  {
+    "file": "woodland/fern.glb",
+    "bytes": 420992,
+    "sha256": "b68c9b95c27af86a4f762ae96e524d1c7a83ab6cd323c68e549fee5c3ed3b7c4"
+  },
+  {
+    "file": "woodland/moss-bank.glb",
+    "bytes": 1481248,
+    "sha256": "b3b86957d34c8b127356fff832db63649a9387d60e15b6aa9a810911f9a751ba"
+  },
+  {
+    "file": "woodland/moss.webp",
+    "bytes": 234568,
+    "sha256": "1ed5705d7884136b5e8ca7041941c3f69ee8bc4b252af5e5e2535f2574978825"
+  },
+  {
+    "file": "woodland/weathered-timber-arm.webp",
+    "bytes": 27366,
+    "sha256": "e5c67ff348781414b0e4bffbdcf6b08961964b9cae8dc6b7e5d253e10286aa85"
+  },
+  {
+    "file": "woodland/weathered-timber-n.webp",
+    "bytes": 354756,
+    "sha256": "81176f49df4cdb9b54833038f11d84c7faae899c8ff84a9eeee61d05b4938fdb"
+  },
+  {
+    "file": "woodland/weathered-timber.webp",
+    "bytes": 373808,
+    "sha256": "f8db07cd672271b4da357ac5bd5ce8204600c0378d970dc4a16c6c0f1d54721d"
+  }
+]

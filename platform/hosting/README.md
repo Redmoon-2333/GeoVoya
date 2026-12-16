@@ -2,7 +2,7 @@
 
 ### 同站展示三维分支
 
-`ui/tianmu-scene-transitions` 的本地入口是 `/?demo=1`。与其他课程首页共用站点时，演示入口为 `/woodland/`。该入口用哈希路由保存研学位置，直接刷新也会进入三维版。构建时设置 `VITE_DEMO_MODE=true` 和 `VITE_SHARED_GUIDE_AI=true`。在这条分支的仓库根目录运行：
+`3d` 的本地入口是 `/?demo=1`。与其他课程首页共用站点时，演示入口为 `/woodland/`。该入口用哈希路由保存研学位置，直接刷新也会进入三维版。构建时设置 `VITE_DEMO_MODE=true` 和 `VITE_SHARED_GUIDE_AI=true`。在这条分支的仓库根目录运行：
 
 ```powershell
 node platform/hosting/mount-woodland.mjs <现有站点源码检出目录>
