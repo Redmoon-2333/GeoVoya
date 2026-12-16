@@ -1,4 +1,5 @@
 import { buildTrail } from '../public-trail/build.mjs'
+import { buildStudio } from './build-studio.mjs'
 // Run from package root. Build an isolated, static chapter. No
 // deployment, authentication, source collection, API or classroom catalog.
 import { createHash } from 'node:crypto'
@@ -123,14 +124,15 @@ for(const [file,data] of trailFiles){
   await fs.mkdir(dirname(join(dist,file)),{recursive:true})
   await fs.writeFile(join(dist,file),data,{flag:'wx'})
 }
+await buildStudio(dist)
 const list=[]
 for(const file of (await fs.readdir(dist,{recursive:true})).sort()){
   const key=file.replaceAll('\\','/'),path=join(dist,key)
   if((await fs.lstat(path)).isDirectory())continue
-  if(!files.includes(key)&&!trailFiles.has(key)&&!['credits.txt','index.html'].includes(key)&&!/^assets\/[\w.-]+\.(?:js|css)$/.test(key))throw Error('Unknown file: '+key)
+  if(!files.includes(key)&&!trailFiles.has(key)&&!['credits.txt','index.html','outdoor-studio.html'].includes(key)&&!/^(?:studio-)?assets\/[\w.-]+\.(?:js|css)$/.test(key))throw Error('Unknown file: '+key)
   const bytes=await fs.readFile(path)
   if(/\.(?:js|css|html|txt|svg)$/.test(key)){
-    const bad=bytes.toString().match(/127\.0\.0\.1|localhost|\/api\/|dashuwang-team|field-bark|\.env\.local|private_key|users[\\/]+[a-z0-9-]+[\\/]|outdoor-studio\.html|(?:valley-title|valley-light|brand-ivory)\.webp|\/media\/forest-/i)
+    const bad=bytes.toString().match(/127\.0\.0\.1|localhost|\/api\/|dashuwang-team|field-bark|\.env\.local|private_key|users[\\/]+[a-z0-9-]+[\\/]|(?:valley-title|valley-light|brand-ivory)\.webp|\/media\/forest-/i)
     if(bad)throw Error('Unsafe output in '+key+': '+bad[0])
   }
   list.push({file:key,bytes:bytes.length,sha256:sha(bytes)})
