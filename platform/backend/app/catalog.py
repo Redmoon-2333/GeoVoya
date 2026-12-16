@@ -1,5 +1,8 @@
 """Course content and explicitly provisional local assets."""
 
+import json
+from pathlib import Path
+
 PHOTOS = [
     {
         "id": "photo-floor",
@@ -195,6 +198,8 @@ KNOWLEDGE_CARDS = [
     },
 ]
 
+KNOWLEDGE_CARDS.extend(json.loads(Path(__file__).with_name("fieldbook.json").read_text("utf-8")))
+
 THEMES = [
     {
         "id": "cryptomeria",
@@ -297,32 +302,16 @@ THEME_BY_ID = {item["id"]: item for item in THEMES}
 QUESTION_IDS = {item["id"] for item in THEMES[0]["questions"]}
 
 
-def answer_guide(question: str) -> dict:
-    """Return an answer from the reviewed local knowledge pack, never an LLM."""
+def match_guide_card(question: str) -> dict | None:
+    """Select the reviewed course card to include in the model context."""
     normalized = question.strip().lower()
-    ranked = sorted(
-        KNOWLEDGE_CARDS,
-        key=lambda item: sum(keyword.lower() in normalized for keyword in item["keywords"]),
-        reverse=True,
-    )
-    best = (
-        ranked[0]
-        if ranked and any(keyword.lower() in normalized for keyword in ranked[0]["keywords"])
-        else None
-    )
-    if best is None:
-        return {
-            "mode": "knowledge_pack",
-            "answer": (
-                "我目前只能依据已审核的本地知识包回答。可以试着问垂直地带性、"
-                "照片观察、柳杉衰退研究路径或二维沙盘的使用方法。"
-            ),
-            "sources": ["本地知识包·待补充问题"],
-            "matched_card_id": None,
-        }
-    return {
-        "mode": "knowledge_pack",
-        "answer": best["answer"],
-        "sources": best["sources"],
-        "matched_card_id": best["id"],
-    }
+    best = None
+    most_matches = 0
+    for card in KNOWLEDGE_CARDS:
+        if card["title"].lower() == normalized:
+            best = card
+            break
+        matches = sum(keyword.lower() in normalized for keyword in card["keywords"])
+        if matches > most_matches:
+            best, most_matches = card, matches
+    return best

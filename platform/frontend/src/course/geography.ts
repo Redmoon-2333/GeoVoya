@@ -1,3 +1,4 @@
+import { recordKey } from '../account'
 import { computed, ref } from 'vue'
 import pages from './geography-pages.json'
 
@@ -28,7 +29,7 @@ export interface GeographyState {
 }
 
 // Version 9 key kept so notes and bookmarks recorded before the V11 import still open.
-const storageKey = 'geovoya:tianmu-causes-v9'
+const storageKey = recordKey('geovoya:tianmu-causes-v9')
 const emptyState: GeographyState = {
   schema_version: 1, module_id: 'tianmu-causes', ui_version: '11.0.0', data_version: '11.0.0',
   saved: [], notes: {}, visited: [], annotations: [], fieldcards: [], knowledge: { placed: [], attempts: 0, mistakes: 0 },

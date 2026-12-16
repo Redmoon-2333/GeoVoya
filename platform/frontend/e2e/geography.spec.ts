@@ -1,9 +1,96 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, studentStorageKey, type Page } from './student'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { analyzeQuadrat } from '../src/course/quadratAnalysis'
+import { checkPlot, horizontalArea, insidePlot } from '../src/course/quadratGeometry'
+
+test('plot boundaries use horizontal metres and include stems on either winding of a valid edge', () => {
+  const points = [{ x: 2, z: 2 }, { x: 7, z: 2 }, { x: 7, z: 7 }, { x: 2, z: 7 }]
+  for (const loop of [points, [...points].reverse()]) {
+    expect(checkPlot(loop)).toBe('')
+    expect(horizontalArea(loop)).toBe(25)
+    expect(insidePlot({ x: 2, z: 5 }, loop)).toBe(true)
+    expect(insidePlot({ x: 1.9, z: 5 }, loop)).toBe(false)
+  }
+  expect(checkPlot([points[0]!, points[2]!, points[1]!, points[3]!])).toContain('交叉')
+  expect(checkPlot([{ x: -3, z: 2 }, ...points.slice(1)])).toContain('林道')
+  expect(checkPlot([{ x: 23, z: 2 }, ...points.slice(1)])).toContain('溪沟')
+})
+
+test('the Sanliting analysis distinguishes an empty cell, an unidentified tree and missing measurements', () => {
+  const grid = analyzeQuadrat.grid().rows
+  expect(grid).toHaveLength(16)
+  expect(grid.reduce((total, cell) => total + cell.ids.length, 0)).toBe(35)
+  expect(grid.find(cell => cell.label === '（4，3）')?.ids).toEqual([])
+  const identified = analyzeQuadrat.dominance().rows.flatMap(row => row.ids)
+  expect(identified).toHaveLength(34)
+  expect(identified).not.toContain(36)
+  expect(analyzeQuadrat.layers().rows.flatMap(row => row.ids)).toHaveLength(32)
+  expect(analyzeQuadrat.crowns().rows).toHaveLength(33)
+})
 
 const lessonPages = JSON.parse(readFileSync(new URL('../src/course/geography-pages.json', import.meta.url), 'utf8')) as { id: string; title: string }[]
+
+test('draw a plot, count stems manually, correct missed records and keep the field note', async ({ page }) => {
+  // The fallback uses the same metre coordinates and business rules without requiring a GPU.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+      value(this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+        return type.includes('webgl') ? null : Reflect.apply(original, this, [type, ...args])
+      },
+    })
+  })
+  await page.goto('/geography/quadrat?demo=1')
+  await expect(page.getByRole('heading', {name:'先认识这一方林地'})).toBeVisible({timeout:30000})
+  await page.getByRole('button', {name:'草本层', exact:true}).click()
+  await expect(page.locator('.briefing-scale')).toContainText('1 × 1 m')
+  await page.getByRole('button', {name:/进入林地，开始划方/}).click()
+  const plan = page.locator('.forest-viewport svg')
+  await plan.scrollIntoViewIfNeeded()
+  for (const [x, z] of [[0.5, 0.5], [3.1, 0.5], [4.8, 4.8], [0.5, 4.8]] as const) {
+    const screen = await plan.evaluate((el, point) => {
+      const matrix = (el as SVGSVGElement).getScreenCTM()!
+      const target = new DOMPoint(point.x, point.z).matrixTransform(matrix)
+      return { x: target.x, y: target.y }
+    }, { x, z })
+    await page.mouse.click(screen.x, screen.y)
+  }
+  const coords = await page.locator('.vertex-register tbody tr').evaluateAll(rows => rows.map(row => {
+    const cells = row.querySelectorAll('td')
+    return {x:Number(cells[0]!.textContent), z:Number(cells[1]!.textContent)}
+  }))
+  await page.getByRole('button', { name: '调整 B 角' }).click()
+  await expect(page.getByRole('button', {name:'闭合样方'})).toBeDisabled()
+  await page.getByText('坐标落桩 · 精确定位角点', {exact:true}).click()
+  await expect(page.getByRole('spinbutton', {name:'Z / m'})).toHaveValue(String(coords[1]!.z))
+  await page.getByRole('spinbutton', {name:'X / m'}).fill('4.8')
+  await page.getByRole('button', {name:'移动 B 角'}).click()
+  coords[1]!.x = 4.8
+  await expect(page.locator('.draw-register')).toContainText(horizontalArea(coords).toFixed(1)+' m²')
+  await page.getByRole('button', { name: '闭合样方', exact: true }).click()
+  const feedback = page.locator('.quad-feedback')
+  await page.getByRole('button', { name: '核对本方计数' }).click()
+  await expect(feedback).toContainText('还有 4 株')
+  await plan.getByRole('button', { name: '调查树木24', exact: true }).click()
+  await expect(feedback).toContainText('样绳外')
+  for (const id of [1, 2, 3, 4, 4]) {
+    await plan.getByRole('button', { name: '调查树木' + id, exact: true }).click()
+  }
+  await expect(feedback).toContainText('重复点选')
+  await expect(page.locator('.draw-register')).toContainText('4 株')
+  await page.getByRole('button', { name: '核对本方计数' }).click()
+  await page.getByLabel('选址与计数依据').fill('沿同一坡向选地，用树干基部判断边界。')
+  await page.getByRole('button', { name: '收录到调查手记', exact: true }).click()
+  await page.reload()
+  await expect(page.locator('.quad-saved')).toContainText('登记 4 株达标乔木')
+  await expect(page.locator('.quad-saved')).toContainText('沿同一坡向选地')
+  await page.getByRole('button', { name: '重新划方', exact: true }).click()
+  await page.getByRole('button', { name: '确认重新划方' }).click()
+  await expect(page.locator('.draw-register')).toContainText('0 / 4')
+  await expect(page.locator('.quad-saved')).toContainText('登记 4 株达标乔木')
+})
 
 async function openLesson(page: Page, id = 'CL01') {
   await page.goto(`/geography/tianmu?demo=1&page=${id}`)
@@ -13,7 +100,7 @@ async function openLesson(page: Page, id = 'CL01') {
 
 async function openAtlas(page: Page, resumeFreeExploration = true) {
   if (resumeFreeExploration) {
-    await page.addInitScript(() => sessionStorage.setItem('earthStudyUnlocked', 'yes'))
+    await page.addInitScript(key => sessionStorage.setItem(key, 'yes'), await studentStorageKey(page, 'earthStudyUnlocked'))
   }
   await page.goto('/geography/atlas?demo=1')
   await expect(page.locator('.atlas-loading')).toHaveCount(0)
@@ -42,7 +129,7 @@ test('all 26 mountain lessons render charts and local media through the course n
   const errors: string[] = [], failed: string[] = [], api: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('response', response => { if (response.url().includes('/lessons/') && response.status() >= 400) failed.push(response.url()) })
-  page.on('request', request => { if (request.url().includes('/api/v1')) api.push(request.url()) })
+  page.on('request', request => { if (request.url().includes('/api/v1') && !new URL(request.url()).pathname.startsWith('/api/v1/auth/')) api.push(request.url()) })
   await openLesson(page)
   for (const [index, lesson] of lessonPages.entries()) {
     await expect(page.locator('.tm-page-heading h2')).toHaveText(lesson.title)
@@ -103,7 +190,7 @@ test('failed lesson loading can retry and failed note persistence keeps the edit
   await page.evaluate(() => {
     const original = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'geovoya:tianmu-causes-v9') throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      if (key === window.geovoyaRecordKey('geovoya:tianmu-causes-v9')) throw new DOMException('Quota exceeded', 'QuotaExceededError')
       original.call(this, key, value)
     }
   })
@@ -111,7 +198,7 @@ test('failed lesson loading can retry and failed note persistence keeps the edit
   await expect(editor).toBeVisible()
   await expect(editor.getByLabel('我的观察', { exact: true })).toHaveValue('这条记录保存失败时应留在编辑框。')
   await expect(page.locator('[data-slot="notice"]')).toContainText('暂未')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('geovoya:tianmu-causes-v9')!).notes.CL01)).toBeUndefined()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:tianmu-causes-v9'))!).notes.CL01)).toBeUndefined()
 })
 
 test('the embedded lesson starts in V11 order and exposes the climate topics and vegetation overview', async ({ page }) => {

@@ -10,9 +10,9 @@ import XiaomuAvatar from './XiaomuAvatar.vue'
 import { reaction, type CompanionMood } from '../companion'
 import { localState } from '../localState'
 import { useLearningContext } from '../useLearningContext'
-import { demoMode } from '../demo'
+import fieldbook from '../../../backend/app/fieldbook.json'
 import GuideAISettings from './GuideAISettings.vue'
-import { guideAIActive, guideConnection, refreshGuideConnection, sharedGuideAI } from '../guideConnection'
+import { guideConnection, refreshGuideConnection, sharedGuideAI } from '../guideConnection'
 import GuideMarkdown from './GuideMarkdown.vue'
 import { beginGuideTurn, completeGuideTurn, failGuideTurn, guideMessages as messages } from '../guideHistory'
 
@@ -21,9 +21,18 @@ const settings = ref(false)
 const question = ref('')
 const asking = ref(false)
 const input = ref<HTMLInputElement>(), launcher = ref<HTMLButtonElement>(), error = ref('')
+const checkingConnection = ref(false)
+const serviceLabel = computed(() => {
+  if (checkingConnection.value && !guideConnection.value) return '正在读取 AI 配置…'
+  if (!guideConnection.value) return 'AI 配置状态未知'
+  return guideConnection.value.configured ? `AI · ${guideConnection.value.model}` : 'AI 未配置'
+})
 async function show() {
   open.value = true; await nextTick(); focusIfActive(input.value)
-  if (!demoMode || guideAIActive.value) void refreshGuideConnection().catch(() => { /* Settings show connection recovery. */ })
+  checkingConnection.value = true
+  try { await refreshGuideConnection() }
+  catch { guideConnection.value = undefined }
+  finally { checkingConnection.value = false }
 }
 async function close() { open.value = false; settings.value = false; await nextTick(); focusIfActive(launcher.value) }
 async function returnToChat() { settings.value = false; await nextTick(); focusIfActive(input.value) }
@@ -62,12 +71,13 @@ watch(contextPath, dismissReaction)
 watch(() => route.fullPath, dismissReaction)
 const hint = computed(() => {
   switch (contextPath.value) {
-    case '/': return '先看课程介绍和西天目山考察导览，再按五个板块依次推进。'
+    case '/': return '从入山序的来信开始。展开信里的研学地图，就能找到每一站的任务。'
     case '/methods': return '望闻问切的入门题可以帮助你练习区分事实与解释。'
     case '/library': return '按植被、土壤、气候或方法筛选，找到与当前问题直接相关的摘要。'
     case '/explore': return '先记录你在画面中能直接看到的内容，再把推测放进“疑问”。'
     case '/inquiry': return '把驱动性问题拆成能观察、能比较、能查证的小问题。'
     case '/geography/tianmu': return '沿山地比较各海拔带的气候、土壤与植被，先描述差异再找依据。'
+    case '/geography/quadrat': return '先判断样框是否跨过林窗或溪沟。扩样时，分别数清新增的树和首次出现的类群。'
     case '/geography/atlas': return '在全球视角里比较纬度与干湿度地带性，注意区分示意与实测。'
     case '/archive': return '收藏是研究的起点。想把资料用作证据，还需要说明它与问题的关系。'
     case '/outcomes': return '把问题、证据、推理和局限连起来，让读者能顺着出处回到原始资料。'
@@ -75,7 +85,15 @@ const hint = computed(() => {
     default: return '从一张实景照片开始，留下你的独立观察。'
   }
 })
-const prompts = computed(() => store.catalog?.guide_prompts || [])
+const prompts = computed(() => {
+  if (contextPath.value === '/geography/quadrat') {
+    return fieldbook.filter(card => ['quadrat-siting', 'tree-diameter', 'species-area', 'survey-quantities'].includes(card.id)).map(card => card.title)
+  }
+  const scene = route.hash.match(/^#(?:experience|scene)-([\dA-Z]+)$/)?.[1]
+  const related = scene && fieldbook.find(card => card.scenes.includes(scene))
+  const defaults = store.catalog?.guide_prompts || []
+  return related ? [related.title, ...defaults.slice(0, 3)] : defaults
+})
 
 async function ask(value = question.value) {
   const text = value.trim()
@@ -89,8 +107,8 @@ async function ask(value = question.value) {
   error.value = ''
   try {
     const reply = await store.askGuide(text, contextPath.value, context, history)
-    if (reply.fallback_reason === 'not_configured' && guideAIActive.value) void refreshGuideConnection().catch(() => {})
-    completeGuideTurn(turnId, reply, reply.mode === 'generative' ? 'AI 导学' : reply.fallback_reason === 'unavailable' ? 'AI 暂不可用 · 已切换规则与课程资料' : reply.mode === 'learning_context' ? '学习记录' : '课程资料')
+    completeGuideTurn(turnId, reply, 'AI 导学')
+    if (open.value) speak(reply.answer)
     await nextTick()
     const chat = document.querySelector('.guide-chat')
     chat?.scrollTo({ top: chat.scrollHeight })
@@ -113,7 +131,7 @@ async function ask(value = question.value) {
   <button v-if="!open" ref="launcher" class="guide-launcher xiaomu-launcher" title="打开小目导学" aria-label="打开小目导学" @click="show"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><span class="xiaomu-name">小目<small>陪你一起考察</small></span></button>
   <section v-else class="guide-panel" aria-label="小目导学助手" role="dialog" @keydown.esc.stop="close">
     <div class="guide-panel-head"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><div><h2>小目</h2><p>你的天目山科考伙伴</p></div><button v-if="speechSupported" class="icon-button" :aria-label="speech ? '关闭小目语音' : '开启小目语音'" :aria-pressed="speech" @click="toggleSpeech"><Volume2 v-if="speech" :size="17" /><VolumeX v-else :size="17" /></button><button class="icon-button" aria-label="收起小目" @click="close"><X :size="19" /></button></div>
-    <div class="guide-service-bar"><span :class="{ connected: guideAIActive }">{{ guideAIActive ? `AI · ${guideConnection?.model || '已连接'}` : '规则与课程资料' }}</span><small v-if="sharedGuideAI">课程统一配置</small><button v-else :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>
+    <div class="guide-service-bar"><span :class="{ connected: guideConnection?.configured }">{{ serviceLabel }}</span><small v-if="sharedGuideAI || guideConnection?.source === 'server'">课程统一配置</small><button v-if="!sharedGuideAI" :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>
     <GuideAISettings v-if="settings" @back="returnToChat" @enabled="error = ''" />
     <template v-else>
     <div class="xiaomu-context"><span>正在{{ summary.title }}</span><small>入门题 {{ summary.completed }} / {{ summary.total }}</small></div>
@@ -126,7 +144,7 @@ async function ask(value = question.value) {
         <small v-if="message.mode" class="guide-answer-mode">{{ message.mode }}</small>
         <small v-if="message.sources?.length">依据：{{ message.sources.join('；') }}</small>
       </div>
-      <div v-if="asking" class="guide-chat-message guide"><LoaderCircle class="spin" :size="15" /><span>正在查阅课程资料与学习记录…</span></div>
+      <div v-if="asking" class="guide-chat-message guide"><LoaderCircle class="spin" :size="15" /><span>正在请小目回答…</span></div>
     </div>
     <div v-if="!messages.length" class="guide-prompts">
       <button class="guide-prompt" @click="ask('我正在做什么，接下来该做什么？')">看看我的学习进度</button>
@@ -138,7 +156,7 @@ async function ask(value = question.value) {
       <button class="icon-button" type="submit" title="发送问题" aria-label="发送问题" :disabled="asking || !question.trim()"><Send :size="16" /></button>
     </form>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p class="xiaomu-data-note">{{ guideAIActive ? 'AI 将结合当前学习记录和草稿回答；判题由程序完成。' : demoMode ? '本地导学：依据本机记录与课程资料。可在 AI 设置中连接 chatECNU。' : '依据学习记录与课程资料回答；可在 AI 设置中连接 chatECNU。' }}</p>
+    <p class="xiaomu-data-note">提问时，小目会将最近的对话、当前学习记录和草稿发给课程 AI。</p>
     </template>
   </section>
 </template>

@@ -1,6 +1,7 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, studentStorageKey, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import type { MethodQuestion } from '../src/course/methods'
 const methods = JSON.parse(readFileSync(new URL('../src/course/identification.json', import.meta.url), 'utf8')) as { questions: MethodQuestion[]; default_route: string[]; case_tabs: { name: string; questions: string[] }[] }
 
@@ -17,6 +18,141 @@ async function correctAnswer(page: Page, q: MethodQuestion) {
   await expect(page.locator('.method-result')).toContainText('回答正确')
 }
 
+async function chooseTask(page:Page,q:MethodQuestion) {
+  const list=page.locator('.method-task-list')
+  if(!await list.evaluate(el=>(el as HTMLDetailsElement).open))await list.locator('summary').click()
+  await list.getByRole('button',{name:new RegExp(q.prompt.replace(/[？。]/g,'.'))}).click()
+}
+
+test('the tenth observation awards a plant scroll with durable illustrated notes and an offline export', async ({page}, info)=>{
+  const reduced = info.project.name.includes('mobile')
+  await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'})
+  await page.goto('/methods?demo=1')
+  const toggle=page.getByRole('button',{name:'研学背包',exact:true})
+  const bag=page.getByRole('dialog',{name:'研学背包',exact:true})
+  await toggle.click()
+  await expect(bag).toContainText('已完成 0 / 10 道')
+  await expect(bag.getByRole('button',{name:'图鉴袋',exact:true})).toBeVisible()
+  await page.screenshot({path:info.outputPath('field-backpack.png')})
+  await bag.getByRole('button',{name:'物产袋'}).click()
+  await expect(bag).toContainText('已收藏 0 / 6 件')
+  await page.keyboard.press('Escape')
+  await expect(toggle).toBeFocused()
+  const key=await studentStorageKey(page,'geovoya:methods-v3')
+  await page.evaluate(({key,ids})=>{
+    localStorage.setItem(key,JSON.stringify({completed_question_ids:ids,attempt_count:{},visited_card_ids:[]}))
+  },{key,ids:methods.default_route.slice(0,-1)})
+  const last=methods.questions.find(q=>q.question_id===methods.default_route.at(-1))!
+  await page.goto('/methods?demo=1&question='+last.question_id)
+  await page.reload()
+  await correctAnswer(page,last)
+  const invitation = page.locator('.reward-stage[open]')
+  const receive = invitation.getByRole('button',{name:'收入研学背包'})
+  await expect(receive).toBeFocused()
+  await page.screenshot({path:info.outputPath('plant-reward.png')})
+  await page.keyboard.press('Escape')
+  await expect(invitation).toHaveCount(0)
+  await page.reload()
+  await toggle.click()
+  await expect(bag).toContainText('通关礼待领取')
+  await bag.getByRole('button',{name:'领取植物图鉴'}).click()
+  await expect(receive).toBeFocused()
+  await expect(invitation.locator('.reward-silk')).toHaveCSS('animation-name',reduced?'none':/open-leaf/)
+  await receive.click()
+  if(!reduced)await expect.poll(()=>page.locator('.reward-object').evaluate(el=>el.getAnimations().some(a=>a.playState==='running'))).toBe(true)
+  await expect(invitation).toHaveCount(0)
+  await expect(bag.getByRole('button',{name:'翻开植物图鉴'})).toBeFocused()
+  await page.reload()
+  const originalURL=page.url()
+  await toggle.click()
+  await bag.getByRole('button',{name:'翻开植物图鉴'}).click()
+  const book=bag.getByRole('region',{name:'天目山植物图鉴'})
+  await expect(book).toBeVisible()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect(page).toHaveURL(originalURL)
+  await expect(book.getByLabel('我的野外记录')).toBeVisible()
+  await page.screenshot({path:info.outputPath('plant-atlas-in-backpack.png')})
+  await book.getByLabel('我的野外记录').fill('在古道观察枝叶的排列。')
+  await book.locator('input[type=file]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEOAF/oe+D+gAAAABJRU5ErkJggg==','base64')})
+  await book.getByRole('button',{name:'保存本页'}).click()
+  await expect(book.getByRole('status')).toContainText('已存入')
+  await book.getByRole('button',{name:'返回图鉴袋'}).click()
+  await expect(bag.getByRole('button',{name:'翻开植物图鉴'})).toBeFocused()
+  await bag.getByRole('button',{name:'合上背包'}).click()
+  // Earlier versions stored personal pages without a receipt.
+  await page.evaluate(async()=>{
+    const key=window.geovoyaRecordKey('plant-scroll')+':received'
+    await new Promise<void>((resolve,reject)=>{
+      const open=indexedDB.open('geovoya-field-notebooks',1)
+      open.onsuccess=()=>{
+        const db=open.result, tx=db.transaction('plants','readwrite')
+        tx.objectStore('plants').delete(key)
+        tx.oncomplete=()=>{db.close();resolve()}
+        tx.onabort=()=>reject(tx.error)
+      }
+    })
+  })
+  await page.goto('/?demo=1#activity-methods')
+  await page.getByRole('button',{name:'展开植物图鉴',exact:true}).click()
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await expect(book.getByLabel('我的野外记录')).toHaveValue('在古道观察枝叶的排列。')
+  const download=page.waitForEvent('download')
+  await book.getByRole('button',{name:'下载整卷图文'}).click()
+  const html=await readFile((await (await download).path())!,'utf8')
+  expect(html).toContain('在古道观察枝叶的排列。')
+  expect(html).toContain('data:image/png;base64,')
+  expect(html).toContain('S. Rae')
+  await book.getByLabel('我的野外记录').fill('已比较两株柳杉的枝叶。')
+  await bag.getByRole('button',{name:'藏卷袋',exact:true}).click()
+  await expect(book).toHaveCount(0)
+  await expect(bag.getByRole('button',{name:'藏卷袋',exact:true})).toHaveAttribute('aria-pressed','true')
+  await bag.getByRole('button',{name:'图鉴袋',exact:true}).click()
+  await bag.getByRole('button',{name:'翻开植物图鉴'}).click()
+  await expect(book.getByLabel('我的野外记录')).toHaveValue('已比较两株柳杉的枝叶。')
+  await book.getByRole('button',{name:'添加植物'}).click()
+  await book.getByLabel('我的野外记录').fill('待鉴定的林下植物')
+  await page.keyboard.press('Escape')
+  await expect(book.getByRole('button',{name:'继续编辑'})).toBeFocused()
+  await book.getByRole('button',{name:'继续编辑'}).click()
+  await expect(book.getByLabel('我的野外记录')).toHaveValue('待鉴定的林下植物')
+  await book.getByRole('button',{name:'柳杉',exact:true}).click()
+  await book.getByRole('button',{name:'舍弃未保存修改并切换页面'}).click()
+  await expect(book.getByLabel('我的野外记录')).toHaveValue('已比较两株柳杉的枝叶。')
+  await book.getByRole('button',{name:'添加植物'}).click()
+  await book.getByLabel('我的野外记录').fill('决定舍弃的草稿')
+  await bag.getByRole('button',{name:'合上背包'}).click()
+  await book.getByRole('button',{name:'舍弃未保存修改并合上背包'}).click()
+  await expect(book).toHaveCount(0)
+  // The same browser retains IndexedDB when another learner signs in.
+  await page.request.post('/api/v1/auth/logout',{data:{}})
+  const account=await page.request.post('/api/v1/auth/register',{data:{username:'student_'+randomUUID().slice(0,8), password:randomUUID()}})
+  expect(account.ok()).toBeTruthy()
+  await page.reload()
+  await toggle.click()
+  await expect(bag).toContainText('已完成 0 / 10 道')
+  await expect(book.getByLabel('我的野外记录')).toHaveCount(0)
+})
+
+test('the backpack displays a product collected from the actual bamboo tray', async ({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('/?demo=1#experience-02')
+  const tray=page.locator('.harvest')
+  await tray.getByRole('button',{name:'天目青顶'}).click()
+  await page.getByRole('button',{name:'收藏这件物产'}).click()
+  await page.getByRole('button',{name:'研学背包',exact:true}).click()
+  const pack=page.getByRole('dialog',{name:'研学背包',exact:true})
+  await pack.getByRole('button',{name:'物产袋'}).click()
+  await expect(pack).toContainText('已收藏 1 / 6 件')
+  await expect(pack.locator('.product-tags li')).toHaveCount(1)
+  await expect(pack.locator('.product-tags li')).toContainText('天目青顶')
+  await expect(pack.locator('.product-tags li')).toContainText('茶树的嫩芽、嫩叶用于制茶。')
+  await expect(page).toHaveURL(/#experience-02$/)
+  await expect(pack.locator('.product-tags svg')).toBeVisible()
+  await pack.getByRole('link',{name:'回到临安竹匾'}).click()
+  await expect(pack).not.toBeVisible()
+  await expect(tray).toBeVisible()
+})
+
 test('all package questions grade correctly, complete the default route and persist', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
   await page.goto('/methods?demo=1')
@@ -24,13 +160,13 @@ test('all package questions grade correctly, complete the default route and pers
   expect(await page.locator('.method-option input').first().evaluate(el => el.getBoundingClientRect().width)).toBe(17)
   expect(await page.locator('.method-option').first().evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(120)
   await expect(page.getByRole('button', { name: /完成入门学习后解锁图鉴/ })).toBeDisabled()
-  if (!await page.locator('.method-task-list').evaluate(el => (el as HTMLDetailsElement).open)) await page.locator('.method-task-list > summary').click()
   for (const id of methods.default_route) {
     const q = methods.questions.find(q => q.question_id === id)!
-    await page.locator('.method-steps').getByRole('button', { name: new RegExp(q.prompt.replace(/[？。]/g, '.')) }).click()
+    await chooseTask(page,q)
     await correctAnswer(page, q)
   }
   await expect(page.locator('.methods-progress')).toContainText('10 / 10')
+  await page.getByRole('button',{name:'稍后领取'}).click()
   await page.getByRole('button', { name: '打开方法图鉴', exact: true }).click()
   await expect(page.locator('.method-atlas')).toBeVisible()
   await page.locator('.method-atlas').getByRole('button', { name: /根系怎么观察/ }).click()
@@ -45,7 +181,7 @@ test('all package questions grade correctly, complete the default route and pers
     await page.locator('.methods-tabs').getByRole('button', { name: route.name, exact: true }).click()
     for (const id of route.questions) {
       const q = methods.questions.find(q => q.question_id === id)!
-      await page.locator('.method-steps').getByRole('button', { name: new RegExp(q.prompt.replace(/[？。]/g, '.')) }).click()
+      await chooseTask(page,q)
       await correctAnswer(page, q)
       for (const img of await page.locator('.method-images img:visible').all()) {
         await expect(img).toHaveJSProperty('complete', true)
@@ -56,7 +192,7 @@ test('all package questions grade correctly, complete the default route and pers
   }
   await page.reload()
   await expect(page.locator('.methods-progress')).toContainText('10 / 10')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('geovoya:methods-v3')!).completed_question_ids.length)).toBe(26)
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:methods-v3'))!).completed_question_ids.length)).toBe(26)
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: '导出学习记录', exact: true }).click()
   expect(await readFile((await (await download).path())!, 'utf8')).toContain('已完成')

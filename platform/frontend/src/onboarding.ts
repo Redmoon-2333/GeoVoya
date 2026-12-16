@@ -1,3 +1,4 @@
+import { recordKey } from './account'
 import { computed, ref } from 'vue'
 
 export type OnboardingStatus = 'new' | 'active' | 'skipped' | 'done'
@@ -18,23 +19,23 @@ export interface OnboardingStep {
 
 export const onboardingSteps: OnboardingStep[] = [
   {
-    route: '/', target: '#current-task',
-    title: '先看当前任务',
-    body: '这里会说明建议完成的动作和本步产出。保存后，入口会根据你的学习记录更新。',
+    route: '/', target: '#field-invitation',
+    title: '拆开考察邀请',
+    body: '点击封印，读完邀请函后选择「启程 · 访山珍」。信里的地图和卷目可以随时回来查看。',
   },
   {
     route: '/', target: '.journey-nav', mobileTarget: '[aria-label="打开研学导航"]',
-    title: '沿着五步路线展开研学',
-    body: '通过顶部导航进入五个研学环节。手机上先打开左上角的导航菜单。每一步都可以自由进入，也可以沿着页面向下学习。',
+    title: '沿卷目进入研学',
+    body: '两侧箭头按学习顺序翻页，顶部卷目可跳转。到第二章时，先在「望闻问切」练习辨树，再进 720 云阳坡全景寻找柳杉。',
   },
   {
-    route: '/', target: '.sidebar-tools', mobileTarget: '#module-tools',
-    title: '需要回看时，打开工具',
-    body: '科考档案馆保存你的观察和发现，课程资料库收录课程摘要。需要帮助时，也可以打开小目导学。',
+    route: '/', target: '#field-bag-trigger',
+    title: '打开你的研学背包',
+    body: '答完「望闻问切」后，点击领取植物图鉴。它就收在背包里，沿途可以翻开添照片、写笔记。',
   },
 ]
 
-export const ONBOARDING_KEY = 'geovoya:onboarding:v1'
+export const ONBOARDING_KEY = recordKey('geovoya:onboarding:v1')
 const STATUSES: OnboardingStatus[] = ['new', 'active', 'skipped', 'done']
 
 export function readOnboarding(): OnboardingState {

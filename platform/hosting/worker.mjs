@@ -1,5 +1,7 @@
 // Sites runs this module on the server. Runtime credentials never reach the browser.
-import { systemPrompt, knowledgeCards, indexHtml } from './course-data.mjs'
+import { currentUser, handleAccount } from './accounts.mjs'
+import { isLoginDocument, isPublicAsset, loginRequired } from './course-access.mjs'
+import { systemPrompt, knowledgeCards, indexHtml, loginHtml } from './course-data.mjs'
 
 const BASE = 'https://chat.ecnu.edu.cn/open/api/v1'
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
@@ -50,8 +52,18 @@ async function readInput(request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname
-    const configured = !!env.GEOVR_AI_API_KEY
+    if (path.startsWith('/api/v1/auth/')) return handleAccount(request, env.DB, env.GEOVR_INTERNAL_TEST_ACCOUNT)
+    const configured = Boolean(env.GEOVR_AI_API_KEY?.trim())
     if (path === '/api/v1/health') return json({ status: 'ok', mode: 'sites', configured })
+    if (isLoginDocument(path)) {
+      if (!['GET','HEAD'].includes(request.method)) return new Response(null,{status:405})
+      return new Response(request.method === 'HEAD' ? null : loginHtml, {headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})
+    }
+    if (isPublicAsset(path)) {
+      const asset = await env.ASSETS?.fetch(request)
+      return asset && !asset.headers.get('Content-Type')?.includes('text/html') ? asset : new Response(null, {status:404})
+    }
+    if (!await currentUser(request, env.DB, env.GEOVR_INTERNAL_TEST_ACCOUNT)) return loginRequired(request)
     if (path === '/api/v1/bootstrap' && request.method === 'GET') return json({ mode: 'browser_local' })
     if (path === '/api/v1/guide/config' && request.method === 'GET') return json({ configured, key_saved: false, source: configured ? 'server' : 'none', provider: 'chatECNU', model: env.GEOVR_AI_MODEL || 'ecnu-plus', base_url: BASE })
     if (path === '/api/v1/guide/ask' && request.method === 'POST') {
@@ -70,7 +82,7 @@ export default {
         const context = object(data.context), focus = tutoringFocus(question, context)
         const ordered = { current: context.current, tutoring_focus: focus, record_counts: context.record_counts, modules: context.modules, draft: context.draft, methods: context.methods, records: context.records, notes: context.notes, research: context.research, record_sources: { records: '当前浏览器提供的本机学习记录', draft: '当前尚未保存的编辑内容' } }
         const ranked = knowledgeCards.map(card => ({ card, score: card.keywords.filter(key => question.toLowerCase().includes(key.toLowerCase())).length })).sort((a, b) => b.score - a.score)
-        const card = ranked[0]?.score ? ranked[0].card : null
+        const card = knowledgeCards.find(item => item.title === question) ?? (ranked[0]?.score ? ranked[0].card : null)
         const history = list(data.history).filter(m => ['user', 'assistant'].includes(m?.role) && typeof m.content === 'string').slice(-6).map(m => ({ role: m.role, content: m.content.slice(0, 4000) }))
         const response = await fetch(`${BASE}/chat/completions`, {
           method: 'POST', headers: { Authorization: `Bearer ${env.GEOVR_AI_API_KEY}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(25000),
@@ -88,9 +100,14 @@ export default {
     if (path.startsWith('/api/')) return json({ message: '此接口未开放。' }, 404)
     if (env.ASSETS) {
       const asset = await env.ASSETS.fetch(request)
-      if (asset.status !== 404) return asset
+      if (asset.status !== 404) {
+        const scoped = new Response(asset.body, asset)
+        scoped.headers.set('Cache-Control', 'private, no-store')
+        scoped.headers.append('Vary', 'Cookie')
+        return scoped
+      }
     }
-    if (request.method === 'GET' && (request.headers.get('accept')?.includes('text/html') || path === '/')) return new Response(indexHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } })
+    if (request.method === 'GET' && (request.headers.get('accept')?.includes('text/html') || path === '/')) return new Response(indexHtml, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', Vary: 'Cookie' } })
     return new Response('Not found', { status: 404 })
   },
 }

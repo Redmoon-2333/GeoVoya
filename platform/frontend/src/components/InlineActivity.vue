@@ -16,6 +16,7 @@ const components = {
   methods: MethodsPage,
   explore: ExplorePage,
   tianmu: defineAsyncComponent(() => import('../pages/GeographyPage.vue')),
+  quadrat: defineAsyncComponent(() => import('../pages/QuadratPage.vue')),
   atlas: defineAsyncComponent(() => import('../pages/GeographyPage.vue')),
   inquiry: InquiryPage,
   outcomes: OutcomesPage,

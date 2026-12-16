@@ -1,3 +1,4 @@
+import { recordKey } from './account'
 import { computed, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useInlineStudy } from './inlineStudy'
@@ -10,7 +11,7 @@ import { useFieldworkStore } from './stores/fieldwork'
 
 function localTextMap(key: string): Record<string, string> {
   try {
-    const value = JSON.parse(localStorage.getItem(`geovoya:${key}`) || '{}')
+    const value = JSON.parse(localStorage.getItem(recordKey(`geovoya:${key}`)) || '{}')
     if (value && typeof value === 'object' && !Array.isArray(value)) return Object.fromEntries(Object.entries(value).filter((item): item is [string, string] => typeof item[1] === 'string').slice(0, 15).map(([k, v]) => [k, v.slice(0, 2000)]))
   } catch { /* Missing browser records are represented explicitly. */ }
   return {}
@@ -33,10 +34,10 @@ export function useLearningContext(path: Ref<string>) {
         knowledge_cards: methods.cards.filter(card => q.card_ids.includes(card.card_id)).map(card => ({ title: card.title, body: card.body.slice(0, 1000), sources: card.source_ids.map(id => methods.references.find(r => r.id === id)?.title || id) })) }
     }
     const module = modules.value.find(m => m.matches(path.value))
-    const titles: Record<string, string> = { '/': '课程入口', '/archive': '科考档案馆', '/library': '课程资料库' }
+    const titles: Record<string, string> = { '/': '课程入口', '/archive': '科考档案馆', '/library': '课程资料库', '/geography/quadrat': '三里亭一号样地调查' }
     return {
       captured_at: new Date().toISOString(),
-      current: { path: path.value, title: module?.title || titles[path.value] || '研学课程', question_id: question?.question_id || null, node_id: typeof query.node === 'string' ? query.node : path.value === '/explore' ? store.lastNode || null : null, lesson_page_id: path.value === '/geography/tianmu' ? String(query.page || 'CL01') : null, theme_id: String(query.theme || 'cryptomeria') },
+      current: { path: path.value, title: titles[path.value] || module?.title || '研学课程', question_id: question?.question_id || null, node_id: typeof query.node === 'string' ? query.node : path.value === '/explore' ? store.lastNode || null : null, lesson_page_id: path.value === '/geography/tianmu' ? String(query.page || 'CL01') : null, theme_id: String(query.theme || 'cryptomeria') },
       modules: modules.value.map(({ id, title, state, task }) => ({ id, title, state, task })),
       methods: { completed: methodCount.value, total: methods.default_route.length, completed_question_ids: [...methodProgress.value.completed_question_ids], attempt_count: { ...methodProgress.value.attempt_count }, visited_card_ids: [...methodProgress.value.visited_card_ids], recent_attempts: answerHistory.value.slice(-30), current_question: question ? describeQuestion(question.question_id) : null, route_questions: path.value === '/methods' ? studyRoute.questions.map(describeQuestion) : [] },
       notes: geographyPages.flatMap(p => geographyState.value.notes[p.id]?.text.trim() ? [{ page_id: p.id, title: p.title, text: geographyState.value.notes[p.id]!.text.slice(0, 2000) }] : []).slice(0, 30),

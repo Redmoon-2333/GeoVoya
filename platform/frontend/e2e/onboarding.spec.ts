@@ -1,21 +1,21 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './student'
 
 const KEY = 'geovoya:onboarding:v1'
 const TOTAL = 3
 const steps = [
-  { selector: '#current-task' },
+  { selector: '#field-invitation' },
   { selector: '.journey-nav', mobileSelector: '[aria-label="打开研学导航"]' },
-  { selector: '.sidebar-tools', mobileSelector: '#module-tools' },
+  { selector: '#field-bag-trigger' },
 ]
 
 async function visit(page: Page, url = '/') {
-  await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1`)
-  await expect(page.locator('.main-content h1').first()).toBeVisible()
+  await page.goto(`${url}${url.includes('?') ? '&' : '?'}demo=1${url === '/' ? '#story-departure' : ''}`)
+  await expect(page.locator('#main-content')).toBeVisible()
 }
 
 async function startTour(page: Page) {
   await page.getByRole('button', { name: '查看引导', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: '先看当前任务' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: '拆开考察邀请' })).toBeVisible()
 }
 
 async function expectStep(page: Page, index: number) {
@@ -52,7 +52,7 @@ async function expectStep(page: Page, index: number) {
 }
 
 async function stored(page: Page) {
-  return page.evaluate(key => localStorage.getItem(key), KEY)
+  return page.evaluate(key => localStorage.getItem(window.geovoyaRecordKey(key)), KEY)
 }
 
 test('three-step tour explains task, route and tools without interrupting the course', async ({ page }) => {
@@ -83,7 +83,7 @@ test('direct start and skipping hide the invitation after reload', async ({ page
   await expect(page.getByRole('heading', { name: '第一次来？三步熟悉研学路线和工具' })).toHaveCount(0)
   expect(JSON.parse((await stored(page))!)).toEqual({ status: 'skipped', step: 0 })
   await page.reload()
-  await expect(page.locator('.main-content h1').first()).toBeVisible()
+  await expect(page.locator('#main-content')).toBeVisible()
   await expect(page.getByRole('heading', { name: '第一次来？三步熟悉研学路线和工具' })).toHaveCount(0)
 })
 
@@ -106,7 +106,6 @@ test('skip button and Escape close the tour and return focus', async ({ page }) 
   await expectRestartFocused(page)
   expect(JSON.parse((await stored(page))!)).toEqual({ status: 'skipped', step: 0 })
 
-  if ((await page.viewportSize())!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('button', { name: '新手引导', exact: true }).click()
   await expect(page.locator('.tour-box')).toBeVisible()
   await page.keyboard.press('Escape')
@@ -125,7 +124,7 @@ test('reload resumes the tour at the same step', async ({ page }) => {
   await page.reload()
   await expect(page.locator('.tour-box')).toBeVisible()
   await expect(page.locator('.tour-progress')).toContainText(`3 / ${TOTAL}`)
-  await expect(page.locator('.tour-box h2')).toHaveText('需要回看时，打开工具')
+  await expect(page.locator('.tour-box h2')).toHaveText('打开你的研学背包')
 })
 
 test('the tour stays read-only and adds only its own storage key', async ({ page }) => {
@@ -138,7 +137,7 @@ test('the tour stays read-only and adds only its own storage key', async ({ page
   await page.waitForTimeout(300)
   const after = await page.evaluate(() => Object.keys(localStorage).sort())
   expect(after.filter(key => !before.includes(key)).sort()).toEqual([KEY].sort())
-  const demo = await page.evaluate(() => JSON.parse(localStorage.getItem('geovoya:demo:v1') || 'null'))
+  const demo = await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:demo:v1')) || 'null'))
   expect(demo?.observations ?? []).toEqual([])
   expect(demo?.analyses ?? []).toEqual([])
   expect(demo?.artifacts ?? []).toEqual([])
@@ -148,7 +147,6 @@ test('the tour stays read-only and adds only its own storage key', async ({ page
 test('the tour restarts from the navigation', async ({ page }) => {
   await visit(page)
   await page.getByRole('button', { name: '直接开始', exact: true }).click()
-  if ((await page.viewportSize())!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('button', { name: '新手引导', exact: true }).click()
   await expect(page.locator('.tour-progress')).toContainText(`1 / ${TOTAL}`)
   await page.getByRole('button', { name: '跳过引导', exact: true }).click()

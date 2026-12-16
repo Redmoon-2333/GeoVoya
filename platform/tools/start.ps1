@@ -76,7 +76,16 @@ $apiUrl = "http://127.0.0.1:$chosenApiPort"
 $started = @()
 $previousApiUrl = $env:GEOVR_API_URL
 try {
-    $backendProcess = Start-Process -FilePath $pythonPath -ArgumentList @('-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', "$chosenApiPort") -WorkingDirectory $backendDirectory -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtimeDirectory 'backend.log') -RedirectStandardError (Join-Path $runtimeDirectory 'backend.error.log')
+    $keyReference = Join-Path $runtimeDirectory 'guide-key.path'
+    $useKeyFile = !$env:GEOVR_AI_API_KEY -and !$env:GEOVR_AI_API_KEY_FILE -and (Test-Path -LiteralPath $keyReference)
+    try {
+        if ($useKeyFile) {
+            $env:GEOVR_AI_API_KEY_FILE = [IO.File]::ReadAllText($keyReference).Trim()
+        }
+        $backendProcess = Start-Process -FilePath $pythonPath -ArgumentList @('-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', "$chosenApiPort") -WorkingDirectory $backendDirectory -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runtimeDirectory 'backend.log') -RedirectStandardError (Join-Path $runtimeDirectory 'backend.error.log')
+    } finally {
+        if ($useKeyFile) { Remove-Item Env:GEOVR_AI_API_KEY_FILE -ErrorAction SilentlyContinue }
+    }
     $started += $backendProcess
     Wait-Ready "$apiUrl/api/v1/health"
     $env:GEOVR_API_URL = $apiUrl

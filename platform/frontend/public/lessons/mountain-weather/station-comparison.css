@@ -1,0 +1,38 @@
+#stations .station-ledger {
+  margin: clamp(20px,3vw,42px) 0;
+  color: #f5e6c4;
+  background: #112c24ed;
+  border: 0;
+  border-block: 1px solid #b7a37288;
+  padding: 0;
+  font-family: var(--narrative-kai);
+}
+#stations .station-ledger summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 20px clamp(16px,3vw,38px); color: inherit; cursor:pointer;
+}
+#stations .station-ledger summary::-webkit-details-marker {display:none}
+#stations .station-ledger summary strong {display:block;font:400 clamp(24px,2.5vw,38px)/1.25 var(--brush)}
+#stations .station-ledger small {font-size:.84rem;color:#dacba7}
+#stations .ledger-invite {font-size:clamp(.86rem,1.4vw,1.1rem)}
+#stations .ledger-invite i {display:inline-block;margin-left:.3em}
+#stations .station-ledger[open] .ledger-invite i {transform:rotate(180deg)}
+#stations .ledger-body {padding:0 clamp(16px,3vw,38px) 26px}
+#stations .ledger-body > p {margin:0 0 18px}
+#stations .ledger-spread {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,44px)}
+#stations .ledger-leaf {display:grid;grid-template-columns:minmax(0,1fr) minmax(7.5rem,1fr);align-items:center;gap:12px 20px;padding:16px 0;border-block:1px solid #ac9b705c}
+#stations .ledger-leaf label {grid-column:1/-1;display:flex;align-items:center;gap:14px;color:#dfd0b4}
+#stations .ledger-leaf select {width:auto;margin:0;padding:6px;color:#fae6b8;background:#19382e;border:1px solid #b09c71;font:inherit}
+#stations .ledger-leaf img {display:block;width:100%;height:clamp(110px,14vw,205px);object-fit:contain;background:#0a201a}
+#stations .ledger-leaf dl {margin:0}
+#stations .ledger-leaf dt {color:#ddcfb4;font-size:.92rem}
+#stations .ledger-leaf dd {margin:0;font:400 clamp(22px,2.4vw,38px)/1.4 Georgia,serif;color:#f2d599}
+#stations .ledger-leaf dl div+div {margin-top:12px}
+#stations .ledger-foot {display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+#stations .ledger-foot strong,#stations .ledger-foot small {display:block}
+#stations .ledger-foot button {padding:9px 18px;background:transparent;border:1px solid #b6a171;color:#fae7ba}
+#stations .ledger-foot button:disabled {opacity:.7}
+#stations .station-ledger :is(button,summary,select):focus-visible {outline:2px solid #f4d493;outline-offset:2px}
+@media(max-width:760px) {#stations .ledger-leaf {grid-template-columns:minmax(0,1fr)} #stations .ledger-leaf label {display:grid;gap:4px}#stations .ledger-foot strong {font-size:1rem}}
+
+#stations .ledger-status:empty{display:none}

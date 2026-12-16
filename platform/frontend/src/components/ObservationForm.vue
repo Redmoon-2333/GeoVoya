@@ -78,6 +78,7 @@ async function continueAnalysis() {
     </fieldset>
     <p v-if="saveError" class="form-error" role="alert">{{ saveError }} 输入已保留，可再次保存。</p>
     <button class="button full" :class="saved && !dirty ? 'secondary' : 'primary'" type="submit" :disabled="saving || !fact.trim()"><Save :size="16" />{{ saving ? '保存中…' : '保存观察' }}</button>
+    <p v-if="!fact.trim()" class="action-hint">填写第 01 项「我观察到了什么」后即可保存。</p>
     <p class="save-caption"><CheckCircle2 :size="14" /><span>{{ saved ? `上次保存 ${formatDate(saved.updated_at)}` : '保存后可在档案馆中回看' }}</span></p>
     <button v-if="saved && !dirty" class="button primary full analysis-next" type="button" :disabled="analyzing" @click="continueAnalysis">
       <Search :size="16" />{{ analyzing ? '正在准备资料…' : '用这份资料分析问题' }}<ArrowRight :size="16" />

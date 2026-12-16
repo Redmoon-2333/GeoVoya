@@ -1,16 +1,16 @@
 import os
-import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlparse
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException
 
+from app import accounts
 from app.ai_connection import (
     ConnectionFailure,
     available_models,
@@ -39,7 +39,6 @@ from app.schemas import (
 )
 from app.store import Store
 
-COOKIE = "tianmu_session"
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp", ".md", ".txt", ".docx", ".pptx"}
 
@@ -49,10 +48,10 @@ def fail(status: int, message: str, code: str = "invalid_request"):
 
 
 def require_session(request: Request) -> str:
-    token = request.cookies.get(COOKIE, "")
-    if not token or not request.app.state.store.has_session(token):
-        fail(401, "请重新打开页面以建立本地研学档案。", "session_required")
-    return token
+    identity = accounts.current_user(request)
+    if not identity:
+        fail(401, "请先登录研学账号。", "session_required")
+    return "course_account:" + identity["id"]
 
 
 Owner = Annotated[str, Depends(require_session)]
@@ -66,19 +65,25 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.store = Store(data_dir / "fieldwork.sqlite3")
+        accounts.setup(app.state.store)
         app.state.uploads = data_dir / "uploads"
         app.state.uploads.mkdir(parents=True, exist_ok=True)
         yield
 
     app = FastAPI(title="天目·寻境 · 本地研学 API", version="0.1.0", lifespan=lifespan)
     app.state.guide_connections = {}
+    app.include_router(accounts.router)
 
     @app.middleware("http")
     async def local_origin(request: Request, call_next):
         if request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
             if origin and (
-                urlparse(origin).hostname not in {"127.0.0.1", "localhost", "::1"}
+                (
+                    origin != str(request.base_url).rstrip("/")
+                    if request.url.path.startswith("/api/v1/auth/")
+                    else urlparse(origin).hostname not in {"127.0.0.1", "localhost", "::1"}
+                )
                 or request.headers.get("sec-fetch-site") == "cross-site"
             ):
                 return JSONResponse(
@@ -220,9 +225,15 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             fail(422, "当前观察节点不存在。")
         if data.theme_id not in THEME_BY_ID:
             fail(422, "当前专题不存在。")
-        answer = answer_with_context(
-            data, app.state.store, owner, effective_connection(app.state.guide_connections, owner)
-        )
+        try:
+            answer = answer_with_context(
+                data,
+                app.state.store,
+                owner,
+                effective_connection(app.state.guide_connections, owner),
+            )
+        except ConnectionFailure as error:
+            fail(error.status, str(error), "ai_connection_failed")
         return {
             **answer,
             "question": data.question,
@@ -262,19 +273,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             fail(error.status, str(error), "ai_connection_failed")
 
     @app.get("/api/v1/bootstrap")
-    def bootstrap(request: Request, response: Response):
-        token = request.cookies.get(COOKIE, "")
-        if not token or not app.state.store.has_session(token):
-            token = secrets.token_urlsafe(32)
-            app.state.store.create_session(token)
-            response.set_cookie(
-                COOKIE,
-                token,
-                httponly=True,
-                samesite="strict",
-                max_age=60 * 60 * 24 * 180,
-                path="/",
-            )
+    def bootstrap(token: Owner):
         store = app.state.store
         return {
             "catalog": {

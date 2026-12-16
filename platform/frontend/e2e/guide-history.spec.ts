@@ -1,10 +1,9 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, studentStorageKey, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 
 const historyKey = 'geovoya:guide-conversations:demo:v1'
 async function mockTeacher(page: Page, answer: string) {
   const inputs: any[] = []
-  await page.addInitScript(() => sessionStorage.setItem('geovoya:guide-ai-active', '1'))
   await page.route('**/api/v1/bootstrap', route => route.fulfill({ json: {} }))
   await page.route('**/api/v1/guide/config', route => route.fulfill({ json: { configured: true, key_saved: true, source: 'session', provider: 'chatECNU', model: 'ecnu-plus' } }))
   await page.route('**/api/v1/guide/ask', async route => {
@@ -19,6 +18,22 @@ async function ask(page: Page, text: string) {
   await page.getByRole('button', { name: '发送问题', exact: true }).click()
   await expect(page.locator('.guide-chat-message.guide').last()).toBeVisible()
 }
+
+test('问候和后续问题均交给模型，第二轮携带第一轮对话', async ({ page }) => {
+  const inputs = await mockTeacher(page, '你好，我是你的考察伙伴。')
+  await page.goto('/methods?demo=1')
+  await ask(page, '小目，你好呀！')
+  await expect(page.locator('.guide-chat-message.guide').last()).toContainText('我是你的考察伙伴')
+  expect(inputs.map(input => input.question)).toEqual(['小目，你好呀！'])
+  await page.getByRole('textbox', { name: '向小目提问' }).fill('你好，怎么测量胸径？')
+  await page.getByRole('button', { name: '发送问题', exact: true }).click()
+  await expect(page.locator('.guide-answer-mode')).toHaveCount(2)
+  expect(inputs[1].question).toBe('你好，怎么测量胸径？')
+  expect(inputs[1].history).toEqual([
+    { role: 'user', content: '小目，你好呀！' },
+    { role: 'assistant', content: '你好，我是你的考察伙伴。' },
+  ])
+})
 
 test('teacher replies render Markdown safely and the fifth displayed question is H1', async ({ page }, info) => {
   const answer = '### 先分清两类信息\n\n**建议： ** 照片保留可见特征。\n\n- 观察叶形\n- 联系真实体验\n\n| 信息 | 来源 |\n| --- | --- |\n| 气味 | 现场感官 |\n\n`观察`\n\n```text\n** 保留代码空格 **\n```\n\n[课程](https://example.org/lesson)\n\n[危险](javascript:alert(1))\n\n<img src=x onerror="window.guideUnsafe=true">\n\n![远程图片](https://example.org/tracker.png)'
@@ -81,11 +96,11 @@ test('failed questions remain distinguishable from answered conversations', asyn
 })
 
 test('all conversations are retained across pagination and service/demo histories stay separate', async ({ page }) => {
-  await page.addInitScript(({ key }) => {
+  await page.addInitScript(({ key, serviceKey }) => {
     const turns = Array.from({ length: 21 }, (_, i) => ({ id: `turn-${i}`, question: `历史提问 ${i + 1}`, answer: `讲解 ${i + 1}`, status: 'complete', created_at: '2026-11-13T00:00:00Z', task_title: '望闻问切', task_label: '', path: '/methods', question_id: null, sources: [] }))
     localStorage.setItem(key, JSON.stringify(turns))
-    localStorage.setItem('geovoya:guide-conversations:service:v1', JSON.stringify([{ ...turns[0], question: '服务模式的另一份对话' }]))
-  }, { key: historyKey })
+    localStorage.setItem(serviceKey, JSON.stringify([{ ...turns[0], question: '服务模式的另一份对话' }]))
+  }, { key: await studentStorageKey(page, historyKey), serviceKey: await studentStorageKey(page, 'geovoya:guide-conversations:service:v1') })
   await page.goto('/feedback?demo=1')
   await expect(page.locator('.guide-history-note')).toContainText('21 次提问')
   await expect(page.locator('.guide-history-turn')).toHaveCount(10)
@@ -95,21 +110,26 @@ test('all conversations are retained across pagination and service/demo historie
   await expect(page.locator('.guide-history-turn')).toHaveCount(1)
   await expect(page.locator('.guide-history-turn > summary')).toContainText('历史提问 1')
   await expect(page.locator('.guide-conversations')).not.toContainText('服务模式的另一份对话')
-  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).length, historyKey)).toBe(21)
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(window.geovoyaRecordKey(key))!).length, historyKey)).toBe(21)
 })
 
-test('local guidance explains the fifth question even while another question is visible', async ({ page }) => {
+test('旧后端的规则回答不能显示为 AI 对话，原问题可重试', async ({ page }) => {
+  await mockTeacher(page, 'unused')
+  await page.route('**/api/v1/guide/ask', route => route.fulfill({ json: {mode:'knowledge_pack',answer:'本地知识卡内容',sources:[]} }))
   await page.goto('/methods?demo=1')
-  await ask(page, '第五题我不会，讲讲相关知识')
-  await expect(page.locator('.guide-chat-message.guide')).toContainText('真实气味')
-  await expect(page.locator('.guide-chat-message.guide')).not.toContainText('L5')
-  await expect(page.locator('.method-task > h2')).toHaveText('先观察哪里？')
+  await page.getByRole('button', {name:'打开小目导学',exact:true}).click()
+  const input=page.getByRole('textbox',{name:'向小目提问'})
+  await input.fill('为什么山上更凉？')
+  await page.getByRole('button',{name:'发送问题',exact:true}).click()
+  await expect(page.locator('.guide-panel [role="alert"]')).toContainText('没有收到实时 AI 回复')
+  await expect(input).toHaveValue('为什么山上更凉？')
+  await expect(page.locator('.guide-answer-mode')).toHaveCount(0)
 })
 
 test('incomplete and damaged stored turns do not prevent feedback from opening', async ({ page }) => {
   await page.addInitScript(key => {
     localStorage.setItem(key, JSON.stringify([null, { id: 'interrupted', question: '刷新前未完成的提问', answer: '', status: 'pending' }]))
-  }, historyKey)
+  }, await studentStorageKey(page, historyKey))
   await page.goto('/feedback?demo=1')
   await expect(page.locator('.guide-history-turn')).toHaveCount(1)
   await page.locator('.guide-history-turn > summary').click()

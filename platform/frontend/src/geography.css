@@ -1,5 +1,5 @@
 .module-subnav { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 16px; }
-.module-subnav > a { display: flex; gap: 8px; align-items: center; padding: 10px 13px; border: 1px solid var(--line); border-radius: 7px; background: var(--paper); font-weight: 600; font-size: 13px; color: var(--muted); }
+.module-subnav > a { display: flex; gap: 8px; align-items: center; padding: 10px 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-weight: 600; font-size: 13px; color: var(--muted); }
 .module-subnav > a:hover { background: var(--pale); }
 .module-subnav > a[aria-current="page"] { background: var(--pale); color: var(--accent); border-color: var(--accent); }
 .module-subnav > a:focus-visible { outline-offset: -3px; }
@@ -70,14 +70,33 @@ body:has(.atlas-workspace) .guide-launcher > span { display: none; }
 .tianmu-lesson[data-tianmu-root] .tm-dialog-body :is(input, textarea) { background: var(--field); color: var(--ink); border-color: var(--line); }
 .tianmu-lesson[data-tianmu-root] .tm-status.tm-pending { background: var(--warning-surface); color: var(--warning); }
 .tianmu-lesson[data-tianmu-root] .tm-plot svg text { fill: var(--muted); }
-/* The preserved mountain illustration has a light background. */
-.tianmu-lesson[data-tianmu-root] .tm-elevation-ruler :is(b, span) { color: #385744; }
+/* The mountain illustration now sits on the dark page (see the cut-out rules at the end of this file). */
+.tianmu-lesson[data-tianmu-root] .tm-elevation-ruler :is(b, span) { color: var(--muted); }
 .tianmu-lesson[data-tianmu-root] :focus-visible { outline-color: var(--accent); }
-.driver-popover.tm-driver-popover { color: var(--ink); background: var(--paper); color-scheme: dark; }
+/* Native charts: the grid recedes, the data carries the light. Colors come from attributes in the preserved lesson script. */
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] :is([stroke="#e5ebdf"], [stroke="#e5ebe2"]) { stroke: rgba(214, 232, 214, .09); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] [stroke="#becdb9"] { stroke: rgba(214, 232, 214, .4); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] [stroke="#b6c9aa"] { stroke: var(--marker); stroke-opacity: .75; }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] path[stroke-width="2.05"] { stroke-width: 2.8; }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] :is([stroke="#598153"], [stroke="#50754e"]) { stroke: var(--chart-1); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] :is([stroke="#608ea1"], [stroke="#578ba0"]) { stroke: var(--chart-2); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] :is([stroke="#9c865e"], [stroke="#aa8a55"]) { stroke: var(--chart-3); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] :is([fill="#598153"], [fill="#50754e"]) { fill: var(--chart-1); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] :is([fill="#608ea1"], [fill="#578ba0"]) { fill: var(--chart-2); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] :is([fill="#9c865e"], [fill="#aa8a55"]) { fill: var(--chart-3); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] circle[fill="#fff"] { fill: var(--canvas); }
+.tianmu-lesson[data-tianmu-root] svg[data-native-dataset] text[fill="#526d49"] { fill: var(--ink); font-weight: 600; }
+/* The lesson's drag-to-fill task gets the same instruction treatment as TaskBrief. */
+.tianmu-lesson[data-tianmu-root] .tm-kg-toolbar p { padding: 11px 14px; border: 1px solid var(--hairline); border-left: 3px solid var(--accent); border-radius: 8px; background: var(--paper); color: var(--ink); font-weight: 600; }
+.tianmu-lesson[data-tianmu-root] .tm-kg-toolbar p::before { content: "填图题"; display: inline-block; margin-right: 10px; padding: 0 9px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; }
+/* Floating lesson layers stay near-opaque. */
+.tianmu-lesson[data-tianmu-root] :is(dialog, .tm-dialog-head, .tm-site-dialog, .tm-selection-toolbar, .tm-local-guide, .tm-tour-card, .tm-notice) { background: var(--overlay); }
+.tianmu-lesson[data-tianmu-root] dialog::backdrop { background: rgba(6, 12, 9, .72); }
+.driver-popover.tm-driver-popover { color: var(--ink); background: var(--overlay); color-scheme: dark; }
 .driver-popover.tm-driver-popover :is(.driver-popover-title, .driver-popover-description, .driver-popover-progress-text) { color: var(--ink) !important; }
 .driver-popover.tm-driver-popover .driver-popover-footer button { color: var(--ink) !important; background: var(--pale) !important; border-color: var(--line) !important; }
 .driver-popover.tm-driver-popover .driver-popover-footer .driver-popover-next-btn { color: var(--on-accent) !important; background: var(--accent) !important; border-color: var(--accent) !important; }
-.driver-popover.tm-driver-popover .driver-popover-arrow { --arrow-color: var(--paper); }
+.driver-popover.tm-driver-popover .driver-popover-arrow { --arrow-color: var(--overlay); }
 .driver-popover.tm-driver-popover .driver-popover-arrow-side-left { border-left-color: var(--arrow-color); }
 .driver-popover.tm-driver-popover .driver-popover-arrow-side-right { border-right-color: var(--arrow-color); }
 .driver-popover.tm-driver-popover .driver-popover-arrow-side-top { border-top-color: var(--arrow-color); }
@@ -103,3 +122,18 @@ body:has(.atlas-workspace) .guide-launcher > span { display: none; }
   .exploration-tasks > strong { width: 100%; flex-direction: row; align-items: baseline; gap: 10px; }
   .tianmu-lesson[data-tianmu-root] .tm-page-footer { flex-wrap: wrap; gap: 8px; }
 }
+
+/* The mountain renders are transparent cut-outs; drop the lesson's pale card so they stand on the forest dusk instead of a white box.
+   A faint ground glow keeps the model from floating. */
+.tianmu-lesson[data-tianmu-root] :is(.tm-mountain, .tm-picture-viewer) { background: radial-gradient(ellipse 60% 45% at 50% 62%, rgba(184, 228, 140, .1), transparent 72%); }
+.tianmu-lesson[data-tianmu-root] .tm-mountain { border: 1px solid var(--hairline); }
+/* Labels drawn over the now-transparent model need their own dark chip to stay legible on busy foliage. */
+.tianmu-lesson[data-tianmu-root] .tm-landmark span { background: rgba(12, 21, 17, .86); color: var(--ink); border: 1px solid var(--hairline); }
+.tianmu-lesson[data-tianmu-root] .tm-landmark small { color: var(--muted); }
+.tianmu-lesson[data-tianmu-root] .tm-landmark i { background: rgba(12, 21, 17, .86); color: var(--marker); border-color: var(--marker); font-weight: 700; }
+.tianmu-lesson[data-tianmu-root] .tm-altitude-axis { border-right-color: rgba(214, 232, 214, .4); }
+.tianmu-lesson[data-tianmu-root] .tm-altitude-axis > span { color: var(--muted); font-size: 10px; }
+.tianmu-lesson[data-tianmu-root] .tm-altitude-axis i { color: var(--muted); background: none; font-variant-numeric: tabular-nums; }
+.tianmu-lesson[data-tianmu-root] .tm-altitude-axis i::after { background: rgba(214, 232, 214, .4); }
+/* Summit marker sits near the right edge; flip its label inward like the lesson already does for marker 3. */
+.tianmu-lesson[data-tianmu-root] .tm-landmark[data-landmark="5"] > span { left: auto; right: 26px; }

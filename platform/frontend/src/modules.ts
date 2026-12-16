@@ -1,3 +1,4 @@
+import { recordKey } from './account'
 import { computed, ref, watch, type Component } from 'vue'
 import { BookOpen, CircleHelp, FileText, FolderOpen, Library, Map, Sprout } from 'lucide-vue-next'
 import { useFieldworkStore } from './stores/fieldwork'
@@ -71,7 +72,7 @@ const emptyMethodProgress: MethodProgress = {
 
 function readMethodProgress(): MethodProgress {
   try {
-    const raw = localStorage.getItem('geovoya:methods-v3')
+    const raw = localStorage.getItem(recordKey('geovoya:methods-v3'))
     if (!raw) return emptyMethodProgress
     const saved = JSON.parse(raw) as Partial<MethodProgress>
     return {
@@ -88,13 +89,13 @@ export const methodProgress = ref<MethodProgress>(readMethodProgress())
 const savedMethodQuestionIds = ref([...methodProgress.value.completed_question_ids])
 watch(methodProgress, value => {
   try {
-    localStorage.setItem('geovoya:methods-v3', JSON.stringify(value))
+    localStorage.setItem(recordKey('geovoya:methods-v3'), JSON.stringify(value))
     savedMethodQuestionIds.value = [...value.completed_question_ids]
   }
   catch { notify('浏览器存储不可用，作答记录未保存。请导出学习记录。', true) }
 }, { deep: true, flush: 'sync' })
 
-const locationKey = `geovoya:study-location:${demoMode ? 'demo' : 'service'}`
+const locationKey = recordKey(`geovoya:study-location:${demoMode ? 'demo' : 'service'}`)
 type StudyLocations = { last: string; paths: Partial<Record<StudyModule['id'], string>> }
 
 function locationModule(path: string) {
