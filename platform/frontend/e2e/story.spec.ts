@@ -247,9 +247,9 @@ test('chapter rail jumps between weather stops and sibling scenes', async ({ pag
   await stops.getByRole('button', {name: '观测仪器'}).click()
   await expect(stops.getByRole('button', {name: '观测仪器'})).toHaveAttribute('aria-current','page')
   await expect(rail.getByRole('combobox')).toHaveCount(0)
-  await rail.locator('a[href="#experience-05A"]').click()
+  await rail.locator('.rail-path a[href="#experience-05A"]').click()
   await expect(rail.locator('a[aria-current="page"]')).toHaveAttribute('href','#experience-05A')
-  await rail.locator('a[href="#experience-05"]').click()
+  await rail.locator('.rail-path a[href="#experience-05"]').click()
   await expect(stops.getByRole('button',{name:'观测仪器'})).toHaveAttribute('aria-current','page')
 })
 
@@ -343,7 +343,7 @@ test('chapter crossings unroll the scroll and sections fade directly to their co
   await expect(page.locator('#experience-02')).toBeVisible()
   await expect(scroll).toHaveCount(0)
 
-  await rail.locator('a[href="#experience-01"]').click()
+  await rail.locator('.rail-path a[href="#experience-01"]').click()
   await expect(fade).toBeAttached()
   await expect(page.locator('.geo-atlas')).toBeVisible()
   await expect(page.locator('.folio-title-page')).toHaveCount(0)
@@ -412,7 +412,12 @@ test('paired fieldwork panels stay aligned when their content changes', async ({
     }
     await checkEdges()
     if (code === '01') {
+      // 山名资料在定位主峰后开放，沿地图逐级进入再比较两侧高度。
+      for (const name of ['杭州市', '临安区', '定位仙人顶']) {
+        await pair.locator('.terrain-map').getByRole('button', { name, exact: true }).click()
+      }
       await pair.getByRole('button', {name:'山名史料',exact:true}).click()
+      await expect(pair.locator('.atlas-entry')).toContainText('元和郡县图志')
       await checkEdges()
     }
   }
