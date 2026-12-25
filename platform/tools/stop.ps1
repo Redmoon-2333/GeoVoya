@@ -10,9 +10,17 @@ $records = @($state.Processes)
 [array]::Reverse($records)
 foreach ($record in $records) {
     $process = Get-Process -Id $record.Id -ErrorAction SilentlyContinue
-    if ($process -and $process.StartTime.ToUniversalTime().Ticks -eq ([datetime]$record.StartTime).ToUniversalTime().Ticks) {
+    if (!$process) { continue }
+    # A child can exit while its parent is stopping. Never match a PID alone.
+    $started = $process.StartTime
+    if (!$started -or $started.ToUniversalTime().Ticks -ne ([datetime]$record.StartTime).ToUniversalTime().Ticks) {
+        continue
+    }
+    try {
         Stop-Process -InputObject $process -Force
         Write-Output "Stopped managed process $($record.Id)."
+    } catch {
+        if (!$process.HasExited) { throw }
     }
 }
 Remove-Item -LiteralPath $statePath
