@@ -37,9 +37,11 @@ test('plant notes accept a drag, taps, keyboard and dropdowns in the same answer
 
   if (hasTouch) {
     await handles.nth(1).tap()
+    await expect(handles.nth(1)).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: '放入图甲' }).tap()
   } else {
     await handles.nth(1).click()
+    await expect(handles.nth(1)).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('button', { name: '放入图甲' }).click()
   }
   await expect(selects.nth(1)).toHaveValue('W-LS-BARK-01')

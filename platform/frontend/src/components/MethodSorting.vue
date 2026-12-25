@@ -15,7 +15,6 @@ const message = ref('')
 const drag = ref<{ pointer: number; item: string; startX: number; startY: number }>()
 const preview = ref<{ x: number; y: number; number: number; over: string }>()
 const assigned = computed(() => props.options.filter(item => answers.value[item.id]).length)
-let skipClick = false
 
 function assignedNumbers(target: string) {
   return props.options.flatMap((item, index) => answers.value[item.id] === target ? [index + 1] : []).join('、')
@@ -30,12 +29,10 @@ function place(item: string, target: string) {
   chosen.value = ''
 }
 
-function choose(item: string, event: MouseEvent) {
-  // 拖放结束后浏览器还会派发一次 click，不能把刚放下的纸条重新选中。
-  if (skipClick && event.detail) return
+function choose(item: string, keyboard = false) {
   chosen.value = chosen.value === item ? '' : item
   message.value = chosen.value ? '已选中笔记，请选择上方的栏目。' : '已取消选择。'
-  if (chosen.value && !event.detail) {
+  if (chosen.value && keyboard) {
     const first = board.value?.querySelector<HTMLButtonElement>('[data-sort-target]')
     first?.focus()
     first?.scrollIntoView({ block: 'nearest' })
@@ -57,7 +54,6 @@ function chooseTarget(target: string, event: MouseEvent) {
 
 function start(event: PointerEvent, item: string) {
   if (!event.isPrimary || event.button !== 0) return
-  skipClick = false
   drag.value = { pointer: event.pointerId, item, startX: event.clientX, startY: event.clientY }
   const handle = event.currentTarget as HTMLElement
   handle.setPointerCapture(event.pointerId)
@@ -74,7 +70,6 @@ function move(event: PointerEvent, number: number) {
   if (!current || current.pointer !== event.pointerId) return
   const { clientX: x, clientY: y } = event
   if (!preview.value && Math.hypot(x - current.startX, y - current.startY) < 5) return
-  skipClick = true
   chosen.value = ''
   preview.value = { x, y, number, over: targetAt(event) }
 }
@@ -85,6 +80,9 @@ function finish(event: PointerEvent) {
     const target = targetAt(event)
     if (target) place(drag.value.item, target)
     else message.value = '没有放入栏目，原来的选择已保留。'
+  } else {
+    // 拖放后紧接着轻点下一条时，浏览器可能省略合成的 click。松手就选中，键盘另走 click。
+    choose(drag.value.item)
   }
   drag.value = undefined
   preview.value = undefined
@@ -111,7 +109,8 @@ function cancel() {
     <div v-for="(item, i) of options" :key="item.id" class="sort-row" :class="{ selected: item.id === chosen }">
       <button type="button" class="sort-handle" :aria-label="`选择第 ${i + 1} 条，${item.text}`" :aria-pressed="chosen === item.id"
         @pointerdown="start($event, item.id)" @pointermove="move($event, i + 1)" @pointerup="finish"
-        @pointercancel="cancel" @lostpointercapture="drag && cancel()" @click="choose(item.id, $event)">
+        @pointercancel="drag?.pointer === $event.pointerId && cancel()"
+        @lostpointercapture="drag?.pointer === $event.pointerId && cancel()" @click="!$event.detail && choose(item.id, true)">
         <GripVertical :size="16" aria-hidden="true"/>{{ i + 1 }}
       </button>
       <label>
