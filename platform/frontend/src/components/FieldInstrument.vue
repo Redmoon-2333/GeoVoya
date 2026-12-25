@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
-import { Map as MapIcon } from 'lucide-vue-next'
+import { computed, nextTick, defineAsyncComponent, ref } from 'vue'
+import { Map as MapIcon, MoveHorizontal } from 'lucide-vue-next'
 import type { StoryScene } from '../course/chapters'
 import { demoCatalog } from '../demoCatalog'
 import { localState } from '../localState'
@@ -12,27 +12,8 @@ const LocalPanorama=defineAsyncComponent(()=>import('./LocalPanorama.vue'))
 const props=defineProps<{scene:StoryScene; entries:[string,string][]}>()
 const emit=defineEmits<{observe:[text:string]}>()
 const pick=ref(-1), flip=ref(false), amount=ref(50), panorama=ref(false), guess=ref(-1)
-const tray = ref<HTMLElement>()
-let trayObserver: IntersectionObserver | undefined
-let turnTimer: number | undefined
-function stopPreview() {
-  trayObserver?.disconnect()
-  window.clearTimeout(turnTimer)
-}
-function turnTray() { stopPreview(); flip.value = !flip.value; pick.value = -1 }
-onMounted(() => {
-  if (!tray.value) return
-  trayObserver = new IntersectionObserver(([entry]) => {
-    window.clearTimeout(turnTimer)
-    if (!entry?.isIntersecting) return
-    turnTimer = window.setTimeout(() => {
-      if (!tray.value?.closest('.story-still')) flip.value = true
-      stopPreview()
-    }, 4000)
-  }, { threshold: .55 })
-  trayObserver.observe(tray.value)
-})
-onBeforeUnmount(stopPreview)
+const turnReady = ref(false)
+function turnTray() { flip.value = !flip.value; pick.value = -1 }
 const active=computed(()=>props.entries[pick.value])
 function select(i:number){pick.value=i;const item=props.entries[i];if(item)emit('observe',item.join(' · '))}
 const productCollection=localState<number[]>('local-products',[])
@@ -63,19 +44,97 @@ const ph=[[400,5.46],[800,5.23],[1000,4.51],[1300,3.94],[1500,3.94]]
 function soil(i:number){soilIndex.value=i;emit('observe','土壤文献样地 '+ph[i]![0]+' m，pH '+ph[i]![1]+'（2022年6月，0–20 cm）')}
 const landmarks='/lessons/tianmu/landmarks/'
 function travel(i:number){pick.value=i;emit('observe',route[i]!.slice(0,2).join(' · '))}
-function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹鞭已越过地表林缘':'竹鞭仍在竹林一侧'))}
+const forestEdge = 245
+const rhizome = ref<SVGPathElement>()
+// 滑杆表示曲线长度的百分比，越界和出笋按鞭尖在剖面中的实际横坐标判断。
+const tip = computed(() => {
+  const path = rhizome.value
+  return path?.getPointAtLength(path.getTotalLength() * amount.value / 100)
+})
+const hasShoot = computed(() => (tip.value?.x ?? 0) >= 320)
+const bambooNote = computed(() => {
+  if ((tip.value?.x ?? 0) <= forestEdge) return '竹鞭仍在竹林一侧。'
+  return hasShoot.value ? '竹鞭已越过地表林缘，林外有新笋破土。' : '竹鞭已越过地表林缘，地面上还看不到新笋。'
+})
+function observePosition() {
+  emit('observe', props.scene.code === '07'
+    ? '两张老大树王照片的拍摄角度不同，可借围栏的位置对照树干。'
+    : '竹鞭生长示意图中，' + bambooNote.value)
+}
+function moveSlider(event: Event) {
+  amount.value = (event.target as HTMLInputElement).valueAsNumber
+  observePosition()
+}
+
+let drag: { id: number; x: number; y: number; horizontal: boolean } | undefined
+let handledTrayGesture = false
+function startDrag(event: PointerEvent) {
+  if (drag || !event.isPrimary || event.button !== 0) return
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false }
+  handledTrayGesture = false
+  // 保留竹匾内按钮的原生点击，拖出图面后仍可继续操作。
+  const target = (event.target as Element).closest('button') ?? event.currentTarget as Element
+  target.setPointerCapture(event.pointerId)
+}
+function moveDrag(event: PointerEvent) {
+  if (drag?.id !== event.pointerId) return
+  const dx = Math.abs(event.clientX - drag.x), dy = Math.abs(event.clientY - drag.y)
+  if (!drag.horizontal) {
+    if (Math.max(dx, dy) < 6) return
+    if (dy > dx) { drag = undefined; return }
+    drag.horizontal = true
+  }
+  if (props.scene.code === '02') {
+    handledTrayGesture = true
+    turnReady.value = dx >= 40 && dx > dy
+    return
+  }
+  if (props.scene.code === '07') {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    amount.value = Math.max(0, Math.min(100, Math.round(100 * (event.clientX - box.left) / box.width)))
+  } else {
+    // SVG 居中缩放后可能留白，先把指针映射回剖面坐标。
+    const matrix = rhizome.value?.getScreenCTM()
+    if (!matrix) return
+    const { x } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+    amount.value = Math.max(5, Math.min(100, Math.round(100 * (x - 14) / (457 - 14))))
+  }
+  observePosition()
+}
+function endDrag(event: PointerEvent) {
+  if (drag?.id !== event.pointerId) return
+  if (event.type === 'pointerup') {
+    moveDrag(event)
+    if (turnReady.value) turnTray()
+    else if (drag && !drag.horizontal && event.pointerType === 'touch') {
+      // 快速轻扫后浏览器可能吞掉下一次 click，短触直接选中并忽略补发的点击。
+      const product = (event.target as Element).closest<HTMLButtonElement>('button[data-product]')
+      if (product) {
+        select(Number(product.dataset.product))
+        handledTrayGesture = true
+      }
+    }
+  }
+  turnReady.value = false
+  drag = undefined
+}
+const gestures = {
+  pointerdown: startDrag, pointermove: moveDrag, pointerup: endDrag,
+  pointercancel: endDrag, lostpointercapture: endDrag,
+}
 </script>
 
 <template>
   <RegionAtlas v-if="scene.code === '01'" @located="emit('observe',$event)"/>
   <div v-else-if="scene.code === '02'" class="folio-work">
     <figure class="specimen-figure">
-      <div ref="tray" class="harvest" :key="String(flip)" @pointerdown="stopPreview" @focusin="stopPreview">
-        <button v-for="i in (flip ? [3,4,5] : [0,1,2])" :key="i" :aria-pressed="pick === i" @click="select(i)">
+      <div class="harvest" :class="{'turn-ready': turnReady}" :key="String(flip)" v-on="gestures">
+        <button v-for="i in (flip ? [3,4,5] : [0,1,2])" :key="i" :aria-pressed="pick === i"
+          :data-product="i" @click="(!$event.detail || !handledTrayGesture) && select(i)">
           <LocalProductMark :index="i"/>{{ entries[i]![0] }}
         </button>
       </div>
-      <figcaption>临安{{ flip ? '新' : '老' }}三宝 · 点选物产</figcaption>
+      <figcaption>临安{{ flip ? '新' : '老' }}三宝 · {{ turnReady ? '松开翻面' : '点选物产，左右轻扫翻面' }}</figcaption>
     </figure>
     <aside class="field-notes">
       <h5>{{ active?.[0] || '临安物产' }}</h5>
@@ -111,8 +170,8 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
           <h6>海拔与土壤酸碱度</h6>
           <div class="ph-bars" aria-label="选择土样海拔"><button v-for="([h,v],i) in ph" :key="h" :aria-pressed="soilIndex === i" @click="soil(i)"><i :style="{height:(v!*10)+'px'}"></i>{{ h }} m</button></div>
           <p aria-live="polite">{{ soilIndex >= 0 ? ph[soilIndex]![0] + ' m · pH ' + ph[soilIndex]![1] : '点选海拔，读取 pH。' }}</p>
-          <small>地理组 V11 · L04 表 2，2022 年 6 月，0–20 cm。样地与照片中的树未建立对应关系。</small>
-          <button :aria-expanded="panorama" @click="panorama=!panorama">{{ panorama ? '收起' : '进入' }}林地全景</button>
+          <small>土样采于 2022 年 6 月，深度 0–20 cm。样地与照片中的树未建立对应关系。数据见地理组研学资料第 11 版（L04 表 2）。</small>
+          <button :aria-expanded="panorama" @click="panorama=!panorama">{{ panorama ? '收起' : '进入' }}本地林地全景</button>
         </template>
       </aside>
     </div>
@@ -131,11 +190,16 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
       <label>沿古道移动<input type="range" min="0" max="3" :value="Math.max(0,pick)" @input="travel(Number(($event.target as HTMLInputElement).value))"></label>
       <div v-if="pick === 3" class="hall-section">
         <h6>老殿建筑观察</h6>
-        <svg viewBox="0 0 360 150" aria-label="老殿建筑观察方法示意"><path d="M15 62Q98 64 178 12Q267 64 345 62L325 78H35Z" fill="#53675a"/><path d="M58 79V141M303 79V141" stroke="#875e42" stroke-width="12"/><g role="button" aria-label="观察梁架" tabindex="0" @click="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'" @keydown.enter="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'"><rect x="52" y="72" width="255" height="17" fill="#b29461"/><text x="150" y="85">观察梁架</text></g><g role="button" tabindex="0" aria-label="查看匾额线索" @click="beam='交接稿记录“大树堂”匾名线索，原匾位置和文字待核。'" @keydown.enter="beam='交接稿记录“大树堂”匾名线索，原匾位置和文字待核。'"><rect x="126" y="96" width="106" height="28" fill="#dbc692"/><text x="143" y="115">匾额线索</text></g></svg>
+        <svg viewBox="0 0 360 150" aria-label="老殿建筑观察方法示意">
+          <path d="M15 62Q98 64 178 12Q267 64 345 62L325 78H35Z" fill="#53675a"/>
+          <path d="M58 79V141M303 79V141" stroke="#875e42" stroke-width="12"/>
+          <g role="button" aria-label="观察梁架" tabindex="0" @click="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'" @keydown.enter="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'"><rect x="52" y="72" width="255" height="17" fill="#b29461"/><text x="150" y="85">观察梁架</text></g>
+          <g role="button" tabindex="0" aria-label="查看匾额线索" @click="beam='地理组资料提到“大树堂”这一匾名，原匾位置和题字仍待查证。'" @keydown.enter="beam='地理组资料提到“大树堂”这一匾名，原匾位置和题字仍待查证。'"><rect x="126" y="96" width="106" height="28" fill="#dbc692"/><text x="143" y="115">匾额线索</text></g>
+        </svg>
         <p aria-live="polite">{{ beam }}</p>
-        <details><summary>翻阅「大树堂」史料线索</summary><p>交接稿将匾名与郁达夫游记相联系。建筑年代、游记引文及匾额照片待核。</p></details>
+        <details><summary>翻阅「大树堂」史料线索</summary><p>地理组资料将匾名与郁达夫的游记相联系。要确认这条线索，还需核对建筑年代、游记原文和匾额照片。</p></details>
       </div>
-      <small>地点顺序与海拔据地理组 V11。三里亭为沿线环境照，老殿使用寺院环境配图。</small>
+      <small>地点顺序与海拔引自地理组研学资料第 11 版。三里亭为沿线环境照，老殿使用寺院环境配图。</small>
     </aside>
   </div>
   <template v-else-if="scene.code === '06'">
@@ -164,19 +228,25 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
     </div>
   </template>
   <div v-else-if="scene.code === '07' && scene.images" class="folio-work">
-    <figure class="specimen-figure"><div class="photo-wipe"><img :src="scene.images[1]!.src" alt="团队拍摄的老大树王"><img :src="scene.images[0]!.src" alt="2010 年老大树王" :style="{clipPath:'inset(0 '+(100-amount)+'% 0 0)'}"><i :style="{left:amount+'%'}"></i></div>
-      <figcaption>左 · 历史影像　右 · 团队影像</figcaption>
+    <figure class="specimen-figure">
+      <div class="photo-wipe" :style="{'--split': amount+'%'}" v-on="gestures">
+        <img :src="scene.images[1]!.src" alt="团队拍摄的老大树王" draggable="false">
+        <img :src="scene.images[0]!.src" alt="2010 年老大树王" draggable="false">
+        <i aria-hidden="true"></i>
+        <MoveHorizontal class="photo-grip" :size="36" aria-hidden="true"/>
+      </div>
+      <figcaption>左为 2010 年历史照片，右为团队记录。左右拖动照片，对照树干与围栏。</figcaption>
     </figure>
     <aside class="field-notes"><h5>老大树王</h5><p>{{ entries[1]![1] }}</p>
       <dl class="image-register"><template v-for="(photo,i) in scene.images" :key="photo.src">
         <dt>{{ i===0 ? '历史影像' : '团队记录' }}</dt>
         <dd>{{ photo.caption }}<small><a v-if="photo.href" :href="photo.href" target="_blank" rel="noopener">{{ photo.credit }}</a><template v-else>{{ photo.credit }}</template></small></dd>
       </template></dl>
-      <label>拖动影像分界线<input v-model.number="amount" type="range" @input="emit('observe','对照老大树王历史影像与团队记录，视角不同。')"></label></aside>
+      <label>拖动影像分界线<input :value="amount" type="range" @input="moveSlider"></label></aside>
   </div>
   <div v-else-if="scene.code === '09'" class="folio-work">
     <figure class="specimen-figure">
-      <svg viewBox="0 0 480 290" class="botany" role="img" aria-label="竹林边界与地下竹鞭生长剖面">
+      <svg viewBox="0 0 480 290" class="botany bamboo" role="img" aria-label="竹林边界与地下竹鞭生长剖面" v-on="gestures">
         <rect width="480" height="290" fill="#e7e3c9"/>
         <path d="M0 163Q67 151 142 164T302 158T480 151V290H0Z" fill="#876649"/>
         <path d="M0 216Q83 196 188 213T380 205T480 201V290H0Z" fill="#77593f"/>
@@ -186,17 +256,22 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
             <path d="M27 102q16 -10 18 -23q-12 4 -18 23M-14 72q-14 -2 -16 -14q11 1 16 14M13 58q15 -9 16 -18q-11 4 -16 18" fill="#698958" stroke="none"/>
           </g>
         </g>
-        <path d="M245 48V242" stroke="#825e3b" stroke-dasharray="3 5"/>
-        <text x="231" y="34" text-anchor="middle">地表林缘</text><text x="341" y="121">阔叶林</text>
-        <path d="M14 211Q85 236 155 212T302 207T457 199" fill="none" stroke="#edd297" stroke-width="7" stroke-linecap="round" pathLength="100" :stroke-dasharray="amount+' 105'"/>
-        <path v-if="amount>69" d="M315 207Q320 184 319 158l7 -19 7 21 -8 6 -5 41" fill="#d6b273"/>
+        <g :transform="'translate('+forestEdge+' 0)'">
+          <path d="M0 48V158" stroke="#825e3b" stroke-dasharray="3 5"/>
+          <path d="M0 158V242" stroke="#f4e6bc" stroke-dasharray="3 5"/>
+          <text y="34" text-anchor="middle">地表林缘</text>
+        </g>
+        <text x="341" y="121">阔叶林</text>
+        <path ref="rhizome" d="M14 211Q85 236 155 212T302 207T457 199" fill="none" stroke="#edd297" stroke-width="7" stroke-linecap="round" pathLength="100" :stroke-dasharray="amount+' 105'"/>
+        <path v-if="hasShoot" d="M315 211Q320 184 319 158l7 -19 7 21 -8 6 -5 45" fill="#d6b273"/>
+        <circle v-if="tip" :cx="tip.x" :cy="tip.y" r="7" fill="#ffedb8" stroke="#35472e" stroke-width="3"/>
         <text x="14" y="268" fill="#f7e4c4">地下竹鞭</text>
       </svg>
-      <figcaption>竹鞭与林缘剖面示意 · 拖动观察延伸方向</figcaption>
+      <figcaption>在土层里左右拖动竹鞭。鞭尖刚越过林缘时，能看见新笋吗？</figcaption>
     </figure>
     <aside class="field-notes"><h5>竹鞭与林缘</h5>
-      <label>拖动观察竹鞭越界<input v-model.number="amount" type="range" min="5" max="100" @input="extend"></label>
-      <p aria-live="polite">{{ amount>54 ? '竹鞭已越过地表林缘。' : '竹鞭仍在竹林一侧。' }}</p>
+      <label>拖动观察竹鞭越界<input :value="amount" type="range" min="5" max="100" @input="moveSlider"></label>
+      <p aria-live="polite">{{ bambooNote }}</p>
       <label>切换林分结构<select v-model.number="stand"><option :value="0">阔叶林</option><option :value="1">竹阔混交林</option><option :value="2">毛竹林</option></select></label>
       <svg class="stand-diagram" viewBox="0 0 400 68" role="img" aria-label="所选林分结构示意"><g v-for="i in 11" :key="i">
         <template v-if="stand===2 || (stand===1 && i%2===0)"><path :d="'M'+(i*33)+' 65l-3 -52m3 37l12 -13m-14 -8l-7 -8'" fill="none" stroke="#afc591" stroke-width="4"/></template>
@@ -262,6 +337,10 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
 .field-notes details {padding-block:12px;border-block-start:1px solid #c1aa7966;margin-top:14px}
 .field-notes summary {cursor:pointer}
 .harvest {min-height:clamp(230px,25vw,355px);display:flex;align-items:center;justify-content:space-evenly;gap:8px;padding:28px 7%;border-radius:48%;border:7px double #ba9b60;background:radial-gradient(ellipse,#eed09555,#916f4266),repeating-linear-gradient(35deg,#b98d54 0 3px,transparent 4px 9px),repeating-linear-gradient(-37deg,#c99f69 0 4px,#a27b4d 5px 10px);box-shadow:inset 0 0 24px #67492f66}
+.harvest,.photo-wipe,.bamboo {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+.harvest {cursor:grab}
+.harvest:active {cursor:grabbing}
+.harvest.turn-ready {border-color:#ffecb4}
 .harvest button {width:29%;max-width:125px;border:1px solid #978261;background:#f2e7cc;color:#3c4431;box-shadow:2px 4px 8px #47331b47;border-radius:48% 49% 6% 5%;padding:12px 3px;font:clamp(15px,1.5vw,22px) var(--kai)}
 .harvest svg {display:block;margin:0 auto 8px;width:clamp(40px,5.8vw,78px);height:auto}
 .harvest button[aria-pressed=true] {background:#2d4a37;color:#fff2cd}
@@ -279,13 +358,25 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
 .ph-bars i {height:3em;width:clamp(11px,1.8vw,27px);background:linear-gradient(#9ea884,#677e62)}
 .ph-bars [aria-pressed=true] i {background:linear-gradient(#ebd3a1,#b99a5c)}
 .photo-wipe,.ginkgo-plate {position:relative;overflow:hidden}
-.photo-wipe img:nth-child(2) {position:absolute;inset:0}
-.photo-wipe i {position:absolute;inset-block:0;border-left:2px solid #fff3bf;pointer-events:none}
+.photo-wipe,.bamboo {cursor:ew-resize}
+.photo-wipe img {object-position:50% 100%}
+.photo-wipe img:nth-child(2) {position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.photo-wipe i {position:absolute;inset-block:0;left:var(--split);border-left:2px solid #fff3bf;box-shadow:0 0 3px #162d26;pointer-events:none}
+.photo-grip {
+  position:absolute;top:50%;left:clamp(20px,var(--split),100% - 20px);transform:translate(-50%,-50%);
+  padding:6px;border-radius:50%;border:2px solid #fff3bf;background:#19392f;color:#fff3bf;
+  box-shadow:0 2px 6px #15291f7a;pointer-events:none
+}
 .botany,.stand-diagram,.hall-section svg {width:100%;display:block}
 .botany text {font:16px var(--kai)}.hall-section [role=button]{cursor:pointer}
 .field-sample {width:min(100%,250px);max-height:180px;object-fit:contain;display:block;margin:1rem 0}
 @media(prefers-reduced-motion:no-preference){.harvest{animation:turn-tray .38s ease-out}@keyframes turn-tray{from{transform:perspective(750px) rotateX(25deg);opacity:.55}}}
 @media(max-width:820px){.folio-work{grid-template-columns:minmax(0,1fr)}.field-notes{padding:18px}.map-mark{max-width:55%}}
+@media(max-width:600px){
+  .specimen-figure > :is(.harvest,.photo-wipe,.bamboo) + figcaption {
+    padding-inline:36px;text-align:center;text-wrap:balance
+  }
+}
 @media(min-width:821px){
   .folio-work {align-items:stretch}
   .folio-work > .specimen-figure {display:flex;flex-direction:column;border-bottom:1px solid #c9b58270;background:#152d25}
