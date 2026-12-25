@@ -19,13 +19,13 @@ export async function serverRequest<T>(path: string, options: RequestInit = {}):
       credentials: 'same-origin',
     })
   } catch {
-    throw new Error('连接中断，内容尚未保存。请检查本地服务后重试。')
+    throw new Error('连接中断，请检查网络后再试。若刚刚提交了记录，请先查看是否已保存。')
   }
   if (!response.ok) {
     const error = await response.json().catch(() => null)
     throw new Error(error?.message || `请求未完成（${response.status}），请稍后重试。`)
   }
-  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('AI 服务尚未连接，请启动项目后端，再重试。')
+  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('暂时无法读取课程内容。请检查网络，稍后再试。')
   return response.json() as Promise<T>
 }
 

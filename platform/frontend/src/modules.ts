@@ -36,27 +36,27 @@ export interface StudyModuleView extends StudyModule {
 export const studyModules: StudyModule[] = [
   {
     id: 'methods', number: '01', title: '望闻问切', path: '/methods',
-    task: '完成 10 道植物观察入门题。', output: '10 道入门题的作答记录',
+    task: '答对 10 道入门题，学会从叶片、树干等特征辨认植物。', output: '10 道入门题的作答记录',
     icon: Sprout, matches: path => path === '/methods',
   },
   {
     id: 'explore', number: '02', title: '空间探索', path: '/explore',
-    task: '保存一条实景观察，并写一条地带性课程笔记。', output: '实景观察 + 课程笔记',
+    task: '保存一条实景观察，并写一条地带性课程笔记。', output: '一条观察记录和一条课程笔记',
     icon: Map, matches: path => path === '/explore' || path.startsWith('/geography'),
   },
   {
     id: 'inquiry', number: '03', title: '专题探究', path: '/inquiry',
-    task: '分析一份资料，并将它加入研究论证板。', output: '一条已归入论证板的证据',
+    task: '在「柳杉衰退」专题分析一张照片，把证据加入研究论证板。', output: '至少一条论证板证据',
     icon: CircleHelp, matches: path => path === '/inquiry',
   },
   {
     id: 'outcomes', number: '04', title: '成果交流', path: '/outcomes',
-    task: '完成并归档一份引用研究证据的成果。', output: '一份已归档的研究成果',
+    task: '写出你的判断，引用至少一条论证板证据，保存并归档。', output: '一份已归档的研究成果',
     icon: FileText, matches: path => path === '/outcomes',
   },
   {
     id: 'feedback', number: '05', title: '学习反馈', path: '/feedback',
-    task: '回看自己的证据与判断，保存一段反思。', output: '一段已保存的学习反思',
+    task: '回想哪条证据影响了你的判断，写下反思并保存。', output: '一段已保存的学习反思',
     icon: BookOpen, matches: path => path === '/feedback',
   },
 ]
@@ -92,7 +92,7 @@ watch(methodProgress, value => {
     localStorage.setItem(recordKey('geovoya:methods-v3'), JSON.stringify(value))
     savedMethodQuestionIds.value = [...value.completed_question_ids]
   }
-  catch { notify('浏览器存储不可用，作答记录未保存。请导出学习记录。', true) }
+  catch { notify('作答记录未保存。请先点「导出学习记录」，再检查浏览器是否允许保存本站数据。', true) }
 }, { deep: true, flush: 'sync' })
 
 const locationKey = recordKey(`geovoya:study-location:${demoMode ? 'demo' : 'service'}`)

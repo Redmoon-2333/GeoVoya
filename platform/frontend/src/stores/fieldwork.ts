@@ -98,7 +98,7 @@ export const useFieldworkStore = defineStore('fieldwork', () => {
       }),
     })
     if (reply.mode !== 'generative' || !reply.answer?.trim()) {
-      throw new Error('小目没有收到实时 AI 回复。请检查课程 AI 配置后重试。')
+      throw new Error('小目暂时无法回答，请稍后再试或联系老师。')
     }
     return reply
   }

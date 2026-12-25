@@ -121,7 +121,7 @@ test('旧后端的规则回答不能显示为 AI 对话，原问题可重试', a
   const input=page.getByRole('textbox',{name:'向小目提问'})
   await input.fill('为什么山上更凉？')
   await page.getByRole('button',{name:'发送问题',exact:true}).click()
-  await expect(page.locator('.guide-panel [role="alert"]')).toContainText('没有收到实时 AI 回复')
+  await expect(page.locator('.guide-panel [role="alert"]')).toContainText('小目暂时无法回答')
   await expect(input).toHaveValue('为什么山上更凉？')
   await expect(page.locator('.guide-answer-mode')).toHaveCount(0)
 })

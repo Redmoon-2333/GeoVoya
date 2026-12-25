@@ -3,6 +3,7 @@ import { nextTick, ref, watch } from 'vue'
 import { ArrowLeft, ChevronRight, RotateCcw, X } from 'lucide-vue-next'
 import { accountDialog, courseUser, logout } from '../account'
 import { demoMode } from '../demo'
+import { failureMessage } from '../notice'
 import { resetStudy, type StudyReset } from '../course/resetStudy'
 
 const modal = ref<HTMLDialogElement>()
@@ -12,13 +13,13 @@ const screen = ref<'account' | 'options' | 'confirm'>('account')
 const selected = ref<StudyReset>('last-question')
 const options = {
   'last-question': {
-    title: '从最后一题体验首次领取', note: '前九道入门题设为已完成，答对最后一题即可重新领取植物图鉴。原有照片、观察笔记和其他课程进度会保留。', action: '确认进入最后一题',
+    title: '重做最后一题，重新领取图鉴', note: '前 9 题会标为已完成，最后一题的作答记录和图鉴领取状态会清除。答对最后一题后可重新领取植物图鉴。照片、观察笔记和其他课程进度都会保留。', action: '确认进入最后一题',
   },
   methods: {
-    title: '重新作答望闻问切', note: '清除望闻问切的作答、读卡记录和图鉴领取状态，从第一题重新开始。原有照片、观察笔记和其他课程进度会保留。', action: '确认重新作答',
+    title: '重新作答望闻问切', note: '从第一题开始重做。系统会清除「望闻问切」的答题记录、知识卡阅读记录和图鉴领取状态。照片、观察笔记和其他课程进度都会保留。', action: '确认重新作答',
   },
   all: {
-    title: '清空本机研学记录', note: '将删除此账号在当前浏览器中的答题、背包藏品、照片、笔记和学习进度。清空后无法恢复。账号、登录状态和已提交到服务器的资料会保留。', action: '确认清空本机记录',
+    title: '清空本机研学记录', note: '当前浏览器里这个账号的答题记录、背包藏品、照片、笔记、对话、学习进度和其他本机研学记录都将删除，无法恢复。请先导出需要保留的记录。账号和登录状态不变，已提交到服务器的资料会保留。', action: '确认清空本机记录',
   },
 }
 watch(accountDialog, async open => {
@@ -47,7 +48,7 @@ async function confirmReset() {
   try {
     await resetStudy(selected.value)
   } catch {
-    error.value = '无法重置本机记录。请确认浏览器允许本站存储数据，然后重试。'
+    error.value = '未能重置研学记录。请确认已登录，并允许浏览器保存本站数据后再试。'
     busy.value = false
   }
 }
@@ -58,7 +59,7 @@ async function submit() {
   try {
     await logout()
   } catch (caught) {
-    error.value = caught instanceof TypeError ? '网络连接中断，请重试。' : caught instanceof Error ? caught.message : '请求未完成，请重试。'
+    error.value = failureMessage(caught, '未能退出登录，请检查网络后重试。')
   } finally { busy.value = false }
 }
 </script>
@@ -66,11 +67,11 @@ async function submit() {
 <template>
   <dialog ref="modal" class="course-account-dialog" aria-labelledby="course-account-title" @close="closed" @cancel="busy && $event.preventDefault()">
     <button type="button" class="account-close" aria-label="关闭账号窗口" :disabled="busy" @click="modal?.close()"><X :size="20"/></button>
-    <h2 id="course-account-title" ref="heading" tabindex="-1">{{ screen === 'account' ? '我的研学账号' : screen === 'options' ? '重置数据' : options[selected].title }}</h2>
+    <h2 id="course-account-title" ref="heading" tabindex="-1">{{ screen === 'account' ? '我的研学账号' : screen === 'options' ? '重置研学记录' : options[selected].title }}</h2>
     <form v-if="screen === 'account'" @submit.prevent="submit">
       <p class="account-name">{{ courseUser?.username }}</p>
-      <p v-if="demoMode" class="account-hint">学习记录按账号保存在当前浏览器。</p>
-      <button class="reset-entry" type="button" :disabled="busy" @click="navigate('options')"><RotateCcw :size="16"/>重置数据<ChevronRight :size="16"/></button>
+      <p v-if="demoMode" class="account-hint">学习记录只保存在当前浏览器，换设备前请先导出。</p>
+      <button class="reset-entry" type="button" :disabled="busy" @click="navigate('options')"><RotateCcw :size="16"/>重置研学记录<ChevronRight :size="16"/></button>
       <button type="submit" class="account-submit" :disabled="busy">{{ busy ? '正在退出…' : '退出登录' }}</button>
     </form>
     <div v-else-if="screen === 'options'">

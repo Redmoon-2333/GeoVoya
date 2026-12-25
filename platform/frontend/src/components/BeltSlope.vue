@@ -57,7 +57,7 @@ function drag(item: number, event: DragEvent) {
           <span><b>{{ labels[i] }}</b><small v-if="placed[i]">{{ belts[i] }}</small></span>
         </button>
       </div>
-      <figcaption>海拔分带示意 · 700–850 m 为地理组资料所列区间之间的过渡段。</figcaption>
+      <figcaption>海拔分带示意 · 700–850 m 为过渡段，按图中标出的四个范围放置林相签。</figcaption>
     </figure>
     <aside class="belt-key">
       <header><h5>林相签</h5><span>{{ count }} / 4 已归位</span></header>

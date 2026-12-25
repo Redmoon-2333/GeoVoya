@@ -58,16 +58,16 @@ async function setup(page: Page) {
 }
 async function choose(page: Page, title: string) {
   await page.getByRole('button', {name:'我的研学账号'}).click()
-  await page.getByRole('button', {name:'重置数据',exact:true}).click()
+  await page.getByRole('button', {name:'重置研学记录',exact:true}).click()
   await page.getByRole('button', {name:title,exact:true}).click()
 }
 
 test('account reset can replay the real final answer and claim while retaining previous observations and photos', async ({page}) => {
   const prefix = await setup(page)
-  await choose(page, '从最后一题体验首次领取')
+  await choose(page, '重做最后一题，重新领取图鉴')
   await page.getByRole('button', {name:'取消',exact:true}).click()
   expect(JSON.parse((await page.evaluate(key => localStorage.getItem(key), prefix + 'geovoya:methods-v3'))!).completed_question_ids).toEqual(route)
-  await page.getByRole('button', {name:'从最后一题体验首次领取'}).click()
+  await page.getByRole('button', {name:'重做最后一题，重新领取图鉴'}).click()
   await page.getByRole('button', {name:'确认进入最后一题'}).click()
   await expect(page.getByRole('heading', {name:last.prompt})).toBeVisible()
   await expect(page.locator('.methods-progress')).toContainText('9 / 10')

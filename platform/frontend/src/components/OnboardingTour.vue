@@ -210,8 +210,12 @@ watch(onboardingActive, async active => {
     target.value = null
     const previous = returnFocus
     returnFocus = null
-    // The invitation card unmounts once the tour is skipped, so fall back to a visible restart control.
-    const restart = mobile.value ? ['[aria-label="打开小目导学"]', '.sidebar-tour'] : ['.sidebar-tour', '[aria-label="打开小目导学"]']
+    // 首次引导关闭后，邀请页的启动按钮会消失。账号和引导共用样式，按控件名称找回焦点。
+    await nextTick()
+    if (onboardingActive.value) return
+    const tour = '[aria-label="新手引导"]'
+    const guide = '[aria-label="打开小目导学"]'
+    const restart = mobile.value ? [guide, tour] : [tour, guide]
     const fallback = restart
       .map(selector => document.querySelector<HTMLElement>(selector))
       .find(element => element && isVisible(element))

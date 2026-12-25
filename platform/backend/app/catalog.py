@@ -41,7 +41,7 @@ NODES = [
         "longitude": None,
         "panorama_url": None,
         "status": "photo_only",
-        "location_status": "待地理组核验采集点",
+        "location_status": "照片的具体拍摄位置不详",
     }
     for index, photo in enumerate(PHOTOS)
 ]
@@ -56,7 +56,7 @@ RESOURCES = [
             f"普通照片-ziyao / {photo['filename']}"
         ),
         "source_version": "local-photo-v1",
-        "scope": "普通实景照片；采集坐标、海拔与物种鉴定尚待核验。",
+        "scope": "可据照片描述树形和林下环境。拍摄地点和海拔不详，辨认树种还需对照叶片等细节。",
     }
     for index, photo in enumerate(PHOTOS)
 ]
@@ -64,12 +64,15 @@ RESOURCES = [
 PANORAMA_SAMPLES = [
     {
         "id": "panorama-sample-01",
-        "title": "天目山全景样例",
+        "title": "天目山林地全景",
         "image": "/media/tianmu-panorama.webp",
         "filename": "CAM_20260818103558_0030_D.JPG",
         "source": "团队提供 / 天目山全景图片-202608 / CAM_001 / CAM_20260818103558_0030_D.JPG",
         "source_version": "local-panorama-v1",
-        "scope": "本地等距柱状全景技术样例；拍摄点、带谱归属和路线位置尚待地理组核验。",
+        "scope": (
+            "转动视角，比较林下和树冠的光照。"
+            "拍摄点不详，不能据此确定海拔、所在植被带或沿途位置。"
+        ),
         "status": "technical_sample",
         "hotspots": [
             {
@@ -107,7 +110,7 @@ VEGETATION_ZONES = [
         "node_ids": [],
         "status": "awaiting_content",
         "prompt": "先从群落外貌、叶片类型和林下环境寻找可观察差异。",
-        "note": "代表节点与典型范围待地理组核验后绑定。",
+        "note": "试着找一找，树冠下还有哪几层植物？仅凭一张照片很难划定林带边界。",
     },
     {
         "id": "evergreen-deciduous-mixed",
@@ -118,7 +121,7 @@ VEGETATION_ZONES = [
         "node_ids": [],
         "status": "awaiting_content",
         "prompt": "关注群落中常绿与落叶成分的共存，以及过渡性的表现。",
-        "note": "不把带界线理解为突然变化；具体节点待内容确认。",
+        "note": "留意常绿树和落叶树的比例怎样随高度改变。两种林带之间往往有一段过渡。",
     },
     {
         "id": "deciduous-broadleaf",
@@ -129,7 +132,7 @@ VEGETATION_ZONES = [
         "node_ids": [],
         "status": "awaiting_content",
         "prompt": "比较林冠季相、叶片类型和林下光照，记录可核查事实。",
-        "note": "季节性材料与代表节点待地理组核验后补充。",
+        "note": "同一处林地在夏季和冬季的光照可能不同，比较时先核对拍摄季节。",
     },
     {
         "id": "deciduous-dwarf",
@@ -140,7 +143,7 @@ VEGETATION_ZONES = [
         "node_ids": [],
         "status": "awaiting_content",
         "prompt": "观察植被高度、风环境线索和群落结构，避免只凭海拔下结论。",
-        "note": "显示名称沿用 V9 课程，原资料称落叶矮林；代表节点、范围和过渡说明待核验。",
+        "note": "部分资料把山顶林地称为“落叶矮林”。比较时先看资料按树木高度还是按树种组成来划分。",
     },
 ]
 
@@ -148,7 +151,7 @@ GUIDE_PROMPTS = [
     "什么是植被垂直地带性？",
     "我应该怎样观察一张照片？",
     "柳杉衰退可以怎样提出研究问题？",
-    "二维沙盘现在可以怎么用？",
+    "怎样用沙盘比较不同海拔的植被？",
 ]
 
 KNOWLEDGE_CARDS = [
@@ -187,14 +190,14 @@ KNOWLEDGE_CARDS = [
     },
     {
         "id": "sandbox-use",
-        "title": "二维沙盘",
+        "title": "山地沙盘",
         "keywords": ["沙盘", "定位点", "导航", "四个植被带", "带谱"],
         "answer": (
-            "当前原型的沙盘是二维垂直带谱示意图。点击带谱可以查看该带的观察提示，"
-            "待地理组交付代表节点后，再把定位点与具体实景场景绑定。"
-            "它不是精确地形测量图，也不代替真实经纬度或 DEM。"
+            "在空间探索中打开沙盘，先找山麓和山顶，再比较两处的地形和植被。"
+            "要读各林带的海拔范围，请切换到山地剖面，查看相应的海拔标记。"
+            "带谱显示的是大致分布，不能用它推算照片的拍摄坐标。"
         ),
-        "sources": ["首版方案·二维垂直带谱沙盘"],
+        "sources": ["课程资料·山地植被带谱"],
     },
 ]
 

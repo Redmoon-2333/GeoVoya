@@ -8,8 +8,8 @@ const { observationDone, noteDone } = useStudyModules()
 </script>
 
 <template>
-  <section class="exploration-tasks" aria-label="山地观察产出">
-    <strong>本步产出<span>两项都要保存</span></strong>
+  <section class="exploration-tasks" aria-label="空间探索任务">
+    <strong>本次任务<span>两项各保存一条</span></strong>
     <StudyLink :to="{ path: '/explore', query: { node: store.lastNode } }">
       <CheckCircle2 v-if="observationDone" :size="17" /><Circle v-else :size="17" />
       <span>实景观察<small>{{ observationDone ? '已保存' : '待记录' }}</small></span><ArrowRight :size="14" />

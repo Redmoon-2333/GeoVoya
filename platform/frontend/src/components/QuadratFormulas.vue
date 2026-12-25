@@ -63,23 +63,23 @@ function submit(){
   if(state.value.first[index.value]===-1) state.value.first[index.value]=right
   pairs.value.forEach((v,i)=>{if(v===i) mastered.value[i]=true})
   active.value=null
-  notice.value=right===deck.value.length?'本轮全部掌握。':'本轮正确 '+right+' / '+deck.value.length+'。请重试未标记的项。'+['注意分母是已查格数还是调查面积。','比较冠叶投影与树干截面积的区别。','先区分乔木层与灌草层。'][index.value]
+  notice.value=right===deck.value.length?'本轮全部配对正确。':'本轮正确 '+right+' / '+deck.value.length+'。带 ✓ 的配对已正确，请调整其余配对。'+['注意分母是已查格数还是调查面积。','注意区分枝叶的投影面积和树干的胸高断面积。','先区分乔木层与灌草层。'][index.value]
 }
 </script>
 
 <template>
   <details class="formula-book">
     <summary>练习 · 名词与公式配对</summary>
-    <p>选一个名词，再选右侧的公式，也可以把公式拖到对应名词。</p>
+    <p>先点名词，再选公式，也可以把公式拖到名词上。拿不准字母的含义时，展开下方的「符号说明」。</p>
     <nav aria-label="公式轮次"><button v-for="(_,i) in rounds" :key="i" :aria-pressed="index===i" @click="changeRound(i)">第 {{ i+1 }} 轮</button></nav>
     <div class="formula-grid">
       <div><div v-for="(card,i) in deck" :key="card[0]" class="term" @dragover.prevent @drop.prevent="drop(i,$event)">
         <button :disabled="mastered[i]" :aria-pressed="active===i" @click="active=i"><b>{{ mastered[i]?'✓ ':'' }}{{ card[0] }}</b><small>{{ card[1] }}</small><span v-if="pairs[i]!>=0">{{ deck[pairs[i]!]![2] }}</span></button>
         <button v-if="pairs[i]!>=0 && !mastered[i]" class="undo" :aria-label="'撤销'+card[0]+'的配对'" @click="pairs[i]=-1">撤销</button>
       </div></div>
-      <div><button v-for="f in state.orders[index]" :key="f" :draggable="!mastered[f]" :disabled="mastered[f]" class="formula" @dragstart="$event.dataTransfer?.setData('text/plain',String(f))" @click="active===null ? notice='先选择左侧名词。' : pair(active,f)">{{ deck[f]![2] }}</button></div>
+      <div><button v-for="f in state.orders[index]" :key="f" :draggable="!mastered[f]" :disabled="mastered[f]" class="formula" @dragstart="$event.dataTransfer?.setData('text/plain',String(f))" @click="active===null ? notice='请先点选一个名词，再选对应的公式。' : pair(active,f)">{{ deck[f]![2] }}</button></div>
     </div>
-    <button @click="submit">核对本轮</button> <span>首次得分 {{ score }} / 11 · 已掌握 {{ progress }} / 11</span>
+    <button @click="submit">核对本轮</button> <span>首次答对 {{ score }} / 11 · 累计答对 {{ progress }} / 11</span>
     <p role="status">{{ notice }}</p>
     <details><summary>符号说明</summary><p>Nᵢ 是类群个体数，Q 是已查分样方总数，qᵢ 是该类群出现的格数，A 是调查总面积，aᵢ 是垂直投影面积，gᵢⱼ 是单株胸高断面积。D、F、C、Do 分别表示密度、频度、盖度、显著度，R 表示相对值，Σ 表示求和。</p></details>
   </details>

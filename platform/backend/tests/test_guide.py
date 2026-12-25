@@ -132,7 +132,7 @@ def test_matched_card_and_greeting_both_require_model_connection(client):
     for question in ["什么是植被垂直地带性？", "你好呀", "我的学习进度怎么样？"]:
         response = ask(client, question=question)
         assert response.status_code == 503
-        assert "尚未配置" in response.json()["message"]
+        assert "小目暂时无法回答" in response.json()["message"]
         assert "answer" not in response.json()
 
 

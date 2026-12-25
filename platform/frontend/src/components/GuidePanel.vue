@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { useInlineStudy } from '../inlineStudy'
 import { Lightbulb, LoaderCircle, Send, Settings2, Volume2, VolumeX, X } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
-import { reportError } from '../notice'
+import { failureMessage, guideErrorText, notify } from '../notice'
 import { focusIfActive } from '../focus'
 import XiaomuAvatar from './XiaomuAvatar.vue'
 import { reaction, type CompanionMood } from '../companion'
@@ -23,9 +23,10 @@ const asking = ref(false)
 const input = ref<HTMLInputElement>(), launcher = ref<HTMLButtonElement>(), error = ref('')
 const checkingConnection = ref(false)
 const serviceLabel = computed(() => {
-  if (checkingConnection.value && !guideConnection.value) return '正在读取 AI 配置…'
-  if (!guideConnection.value) return 'AI 配置状态未知'
-  return guideConnection.value.configured ? `AI · ${guideConnection.value.model}` : 'AI 未配置'
+  if (checkingConnection.value && !guideConnection.value) return '正在连接小目…'
+  if (!guideConnection.value) return '暂时无法确认连接'
+  if (!guideConnection.value.configured) return 'AI 未连接'
+  return guideConnection.value.source === 'session' ? `AI · ${guideConnection.value.model}` : '课程 AI 已启用'
 })
 async function show() {
   open.value = true; await nextTick(); focusIfActive(input.value)
@@ -71,16 +72,16 @@ watch(contextPath, dismissReaction)
 watch(() => route.fullPath, dismissReaction)
 const hint = computed(() => {
   switch (contextPath.value) {
-    case '/': return '从入山序的来信开始。展开信里的研学地图，就能找到每一站的任务。'
-    case '/methods': return '望闻问切的入门题可以帮助你练习区分事实与解释。'
-    case '/library': return '按植被、土壤、气候或方法筛选，找到与当前问题直接相关的摘要。'
-    case '/explore': return '先记录你在画面中能直接看到的内容，再把推测放进“疑问”。'
-    case '/inquiry': return '把驱动性问题拆成能观察、能比较、能查证的小问题。'
+    case '/': return '打开邀请函，看看研学路线图。想知道某一站要做什么，可以直接问我。'
+    case '/methods': return '先说说你从图里看到了什么。拿不准时，可以让我给一点提示。'
+    case '/library': return '试着搜「海拔」，对照土壤带和植被带的分布。哪些高度值得再查一查？'
+    case '/explore': return '先写下照片里能直接看到的细节，再把猜测写到「我的疑问与初步解释」里。'
+    case '/inquiry': return '你的判断需要什么证据？想想要比较哪两个地点，或同一地点的哪两个时段。'
     case '/geography/tianmu': return '沿山地比较各海拔带的气候、土壤与植被，先描述差异再找依据。'
     case '/geography/quadrat': return '先判断样框是否跨过林窗或溪沟。扩样时，分别数清新增的树和首次出现的类群。'
-    case '/geography/atlas': return '在全球视角里比较纬度与干湿度地带性，注意区分示意与实测。'
-    case '/archive': return '收藏是研究的起点。想把资料用作证据，还需要说明它与问题的关系。'
-    case '/outcomes': return '把问题、证据、推理和局限连起来，让读者能顺着出处回到原始资料。'
+    case '/geography/atlas': return '选两处纬度相近的地方，看看干湿条件和植被有什么不同。注意区分示意图和实测资料。'
+    case '/archive': return '在收藏的照片下点「分析资料」，写下它能帮你回答哪个问题。'
+    case '/outcomes': return '先写下你的判断，再从论证板勾选相关证据。它能说明什么，还有什么解释不了？'
     case '/feedback': return '回看一条观察，看看你的解释因哪些资料发生了变化。'
     default: return '从一张实景照片开始，留下你的独立观察。'
   }
@@ -113,10 +114,10 @@ async function ask(value = question.value) {
     const chat = document.querySelector('.guide-chat')
     chat?.scrollTo({ top: chat.scrollHeight })
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : '暂时无法查阅资料，请重试。'
+    error.value = guideErrorText(failureMessage(cause, '暂时没有收到回复，请检查网络后重新发送。'))
     failGuideTurn(turnId, error.value)
     question.value = text
-    reportError(cause)
+    if (!open.value) notify(error.value, true)
   } finally {
     asking.value = false
   }
@@ -131,7 +132,7 @@ async function ask(value = question.value) {
   <button v-if="!open" ref="launcher" class="guide-launcher xiaomu-launcher" title="打开小目导学" aria-label="打开小目导学" @click="show"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><span class="xiaomu-name">小目<small>陪你一起考察</small></span></button>
   <section v-else class="guide-panel" aria-label="小目导学助手" role="dialog" @keydown.esc.stop="close">
     <div class="guide-panel-head"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><div><h2>小目</h2><p>你的天目山科考伙伴</p></div><button v-if="speechSupported" class="icon-button" :aria-label="speech ? '关闭小目语音' : '开启小目语音'" :aria-pressed="speech" @click="toggleSpeech"><Volume2 v-if="speech" :size="17" /><VolumeX v-else :size="17" /></button><button class="icon-button" aria-label="收起小目" @click="close"><X :size="19" /></button></div>
-    <div class="guide-service-bar"><span :class="{ connected: guideConnection?.configured }">{{ serviceLabel }}</span><small v-if="sharedGuideAI || guideConnection?.source === 'server'">课程统一配置</small><button v-if="!sharedGuideAI" :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>
+    <div class="guide-service-bar"><span :class="{ connected: guideConnection?.configured }">{{ serviceLabel }}</span><small v-if="sharedGuideAI && guideConnection && !guideConnection.configured">请稍后再试或联系老师</small><button v-if="!sharedGuideAI" :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>
     <GuideAISettings v-if="settings" @back="returnToChat" @enabled="error = ''" />
     <template v-else>
     <div class="xiaomu-context"><span>正在{{ summary.title }}</span><small>入门题 {{ summary.completed }} / {{ summary.total }}</small></div>
@@ -156,7 +157,7 @@ async function ask(value = question.value) {
       <button class="icon-button" type="submit" title="发送问题" aria-label="发送问题" :disabled="asking || !question.trim()"><Send :size="16" /></button>
     </form>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
-    <p class="xiaomu-data-note">提问时，小目会将最近的对话、当前学习记录和草稿发给课程 AI。</p>
+    <p class="xiaomu-data-note">提问时，小目会把最近的对话、学习记录和当前草稿发给课程 AI。请勿填写个人隐私。</p>
     </template>
   </section>
 </template>

@@ -15,7 +15,7 @@ export const demoCatalog = {
       "longitude": null,
       "panorama_url": null,
       "status": "photo_only",
-      "location_status": "待地理组核验采集点"
+      "location_status": "照片的具体拍摄位置不详"
     },
     {
       "id": "sample-02",
@@ -27,7 +27,7 @@ export const demoCatalog = {
       "longitude": null,
       "panorama_url": null,
       "status": "photo_only",
-      "location_status": "待地理组核验采集点"
+      "location_status": "照片的具体拍摄位置不详"
     },
     {
       "id": "sample-03",
@@ -39,7 +39,7 @@ export const demoCatalog = {
       "longitude": null,
       "panorama_url": null,
       "status": "photo_only",
-      "location_status": "待地理组核验采集点"
+      "location_status": "照片的具体拍摄位置不详"
     }
   ],
   "resources": [
@@ -54,7 +54,7 @@ export const demoCatalog = {
       "node_id": "sample-01",
       "source": "团队提供 / 天目山柳杉照片-2026 / 天目山照片-202608 / 普通照片-ziyao / IMG_20260820_111143.jpg",
       "source_version": "local-photo-v1",
-      "scope": "普通实景照片；采集坐标、海拔与物种鉴定尚待核验。"
+      "scope": "可据照片描述树形和林下环境。拍摄地点和海拔不详，辨认树种还需对照叶片等细节。"
     },
     {
       "id": "photo-detail",
@@ -67,7 +67,7 @@ export const demoCatalog = {
       "node_id": "sample-02",
       "source": "团队提供 / 天目山柳杉照片-2026 / 天目山照片-202608 / 普通照片-ziyao / IMG_20260820_122236.jpg",
       "source_version": "local-photo-v1",
-      "scope": "普通实景照片；采集坐标、海拔与物种鉴定尚待核验。"
+      "scope": "可据照片描述树形和林下环境。拍摄地点和海拔不详，辨认树种还需对照叶片等细节。"
     },
     {
       "id": "photo-canopy",
@@ -80,18 +80,18 @@ export const demoCatalog = {
       "node_id": "sample-03",
       "source": "团队提供 / 天目山柳杉照片-2026 / 天目山照片-202608 / 普通照片-ziyao / IMG_20260820_124918.jpg",
       "source_version": "local-photo-v1",
-      "scope": "普通实景照片；采集坐标、海拔与物种鉴定尚待核验。"
+      "scope": "可据照片描述树形和林下环境。拍摄地点和海拔不详，辨认树种还需对照叶片等细节。"
     }
   ],
   "panorama_samples": [
     {
       "id": "panorama-sample-01",
-      "title": "天目山全景样例",
+      "title": "天目山林地全景",
       "image": "/media/tianmu-panorama.webp",
       "filename": "CAM_20260818103558_0030_D.JPG",
       "source": "团队提供 / 天目山全景图片-202608 / CAM_001 / CAM_20260818103558_0030_D.JPG",
       "source_version": "local-panorama-v1",
-      "scope": "本地等距柱状全景技术样例；拍摄点、带谱归属和路线位置尚待地理组核验。",
+      "scope": "转动视角，比较林下和树冠的光照。拍摄点不详，不能据此确定海拔、所在植被带或沿途位置。",
       "status": "technical_sample",
       "hotspots": [
         {
@@ -128,7 +128,7 @@ export const demoCatalog = {
       "node_ids": [],
       "status": "awaiting_content",
       "prompt": "先从群落外貌、叶片类型和林下环境寻找可观察差异。",
-      "note": "代表节点与典型范围待地理组核验后绑定。"
+      "note": "试着找一找，树冠下还有哪几层植物？仅凭一张照片很难划定林带边界。"
     },
     {
       "id": "evergreen-deciduous-mixed",
@@ -139,7 +139,7 @@ export const demoCatalog = {
       "node_ids": [],
       "status": "awaiting_content",
       "prompt": "关注群落中常绿与落叶成分的共存，以及过渡性的表现。",
-      "note": "不把带界线理解为突然变化；具体节点待内容确认。"
+      "note": "留意常绿树和落叶树的比例怎样随高度改变。两种林带之间往往有一段过渡。"
     },
     {
       "id": "deciduous-broadleaf",
@@ -150,7 +150,7 @@ export const demoCatalog = {
       "node_ids": [],
       "status": "awaiting_content",
       "prompt": "比较林冠季相、叶片类型和林下光照，记录可核查事实。",
-      "note": "季节性材料与代表节点待地理组核验后补充。"
+      "note": "同一处林地在夏季和冬季的光照可能不同，比较时先核对拍摄季节。"
     },
     {
       "id": "deciduous-dwarf",
@@ -161,14 +161,14 @@ export const demoCatalog = {
       "node_ids": [],
       "status": "awaiting_content",
       "prompt": "观察植被高度、风环境线索和群落结构，避免只凭海拔下结论。",
-      "note": "显示名称沿用 V9 课程，原资料称落叶矮林；代表节点、范围和过渡说明待核验。"
+      "note": "部分资料把山顶林地称为“落叶矮林”。比较时先看资料按树木高度还是按树种组成来划分。"
     }
   ],
   "guide_prompts": [
     "什么是植被垂直地带性？",
     "我应该怎样观察一张照片？",
     "柳杉衰退可以怎样提出研究问题？",
-    "二维沙盘现在可以怎么用？"
+    "怎样用沙盘比较不同海拔的植被？"
   ],
   "knowledge_cards": [
     ...fieldbook.map(({ id, title, sources }) => ({ id, title, sources })),
@@ -197,9 +197,9 @@ export const demoCatalog = {
     },
     {
       "id": "sandbox-use",
-      "title": "二维沙盘",
+      "title": "山地沙盘",
       "sources": [
-        "首版方案·二维垂直带谱沙盘"
+        "课程资料·山地植被带谱"
       ]
     }
   ],

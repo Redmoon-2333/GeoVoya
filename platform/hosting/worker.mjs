@@ -79,7 +79,7 @@ export default {
     if (path === '/api/v1/guide/ask' && request.method === 'POST') {
       const origin = request.headers.get('origin')
       if ((origin && origin !== url.origin) || request.headers.get('sec-fetch-site') === 'cross-site') return json({ message: '请在课程网页中提问。' }, 403)
-      if (!configured) return json({ message: '课程 AI 尚未配置，请联系课程老师。' }, 503)
+      if (!configured) return json({ message: '小目暂时无法回答，请稍后再试或联系老师。' }, 503)
       const client = request.headers.get('cf-connecting-ip') || request.headers.get('oai-authenticated-user-id')
       const now = Date.now()
       // Best-effort burst control per isolate, not a quota or durable billing limit.

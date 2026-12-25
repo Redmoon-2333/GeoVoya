@@ -64,7 +64,7 @@ function toggleKeys(open:boolean){
 <template>
 <figure ref="shell" class="quadrat-forest">
   <div class="forest-tools">
-    <div class="forest-views" aria-label="样地相机" v-if="!fallback"><button v-for="v in views" :key="v.id" :aria-pressed="view===v.id" :disabled="canopyPoint!=null" @click="setView(v.id)"><component :is="v.icon" :size="15"/>{{v.text}}</button></div>
+    <div class="forest-views" aria-label="观察视角" v-if="!fallback"><button v-for="v in views" :key="v.id" :aria-pressed="view===v.id" :disabled="canopyPoint!=null" @click="setView(v.id)"><component :is="v.icon" :size="15"/>{{v.text}}</button></div>
     <b v-else>样地平面图</b>
     <button v-if="!fallback" :title="late?'切换晨光':'切换暮光'" :aria-label="late?'切换晨光':'切换暮光'" @click="changeSun"><Sun :size="16"/>{{late?'暮光':'晨光'}}</button>
     <button :aria-label="full?'退出全屏':'全屏观察'" @click="toggleSize"><Camera :size="16"/>{{full?'还原':'全屏'}}</button>
@@ -92,7 +92,7 @@ function toggleKeys(open:boolean){
       <button class="forward" aria-label="前进" @click="scene?.move(0,1)">↑ 前进</button><button aria-label="向左走" @click="scene?.move(-1,0)">← 左移</button><button aria-label="后退" @click="scene?.move(0,-1)">↓ 后退</button><button aria-label="向右走" @click="scene?.move(1,0)">右移 →</button>
     </div>
   </div>
-  <figcaption><span v-if="fallback">当前设备使用可操作的平面图。</span><span v-else-if="canopyPoint!=null">已仰望林冠。拖动观察树冠间隙。</span><span v-else-if="view==='walk'">拖动环顾，W / ↑ 向前，S / ↓ 后退，A / ← 左移，D / → 右移。</span><span v-else-if="view==='plan'">俯视中向右为 X 增大，向下为 Z 增大。滚轮或双指缩放。</span><span v-else>拖动转动视角，滚轮或双指缩放。</span> 树高、胸径和格号来自调查表，格内树位与光影为教学模拟。</figcaption>
+  <figcaption><span v-if="fallback">三维林地暂时无法显示。可在平面图上点选位置，圆点代表树木。</span><span v-else-if="canopyPoint!=null">拖动画面，观察树冠之间露出的天空。</span><span v-else-if="view==='walk'">拖动环顾，W / ↑ 向前，S / ↓ 后退，A / ← 左移，D / → 右移。</span><span v-else-if="view==='plan'">向右，X 增大。向下，Z 增大。可用滚轮或双指缩放。</span><span v-else>拖动切换视角，滚轮或双指缩放。</span> 树高、胸径和格号来自调查表，格内树位与光影为教学模拟。</figcaption>
   <details v-if="mode==='draw'||mode==='count'||mode==='inspect'" class="forest-keyboard" @toggle="toggleKeys(($event.currentTarget as HTMLDetailsElement).open)">
     <summary>{{mode==='draw'?'坐标落桩 · 精确定位角点':'按树号选取'}}</summary>
     <form v-if="keys&&mode==='draw'" class="forest-coordinates" @submit.prevent="emit('ground',{...cursor})">

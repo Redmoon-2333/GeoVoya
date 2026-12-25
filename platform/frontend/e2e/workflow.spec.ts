@@ -2,10 +2,15 @@ import { test, expect, type Page } from './student'
 import { readFile } from 'node:fs/promises'
 
 async function navigate(page: Page, title: string) {
-  if ((await page.viewportSize())!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
-  const moduleLink = page.locator('.journey-nav').getByRole('link', { name: new RegExp(title) })
-  if (await moduleLink.count()) { await moduleLink.click(); return }
-  await page.locator('.sidebar-tools').getByRole('link', { name: title, exact: true }).click()
+  // 手机展开导航后，顶部工具栏会暂时停用。
+  const tool = page.locator('.sidebar-tools').getByRole('link', { name: title, exact: true })
+  if (await tool.isVisible()) {
+    await tool.click()
+    return
+  }
+  const menu = page.getByRole('button', { name: '打开研学导航', exact: true })
+  if (await menu.isVisible()) await menu.click()
+  await page.locator('.journey-nav').getByRole('link', { name: new RegExp(title) }).click()
 }
 
 test('observation to archived outcome persists with real feedback and exports', async ({ page }) => {
@@ -30,7 +35,7 @@ test('observation to archived outcome persists with real feedback and exports', 
   await page.getByRole('button', { name: '关闭放大照片', exact: true }).click()
   await expect(page.locator('.photo-dialog')).not.toBeVisible()
   await page.getByText('资料来源与适用范围', { exact: true }).click()
-  await expect(page.locator('.source-details')).toContainText('IMG_20260820_111143.jpg')
+  await expect(page.locator('.source-details')).toContainText('团队提供 · ziyao')
   await page.getByRole('button', { name: '并排对比照片', exact: true }).click()
   await expect(page.locator('.photo-viewer figure')).toHaveCount(2)
   await page.getByLabel('选择对比照片').selectOption('photo-canopy')
@@ -40,7 +45,7 @@ test('observation to archived outcome persists with real feedback and exports', 
   await expect(page.locator('#analysis-observed')).toBeVisible()
   await navigate(page, '科考档案馆')
   await expect(page.locator('.sidebar-tools a[aria-current="page"]')).toHaveCount(1)
-  await expect(page.locator('.sidebar-tools a[aria-current="page"]')).toContainText('科考档案馆')
+  await expect(page.locator('.sidebar-tools a[aria-current="page"]')).toHaveAccessibleName('科考档案馆')
   await expect(page.locator('.resource-card')).toContainText('等待分析')
   await navigate(page, '专题探究')
   await expect(page).toHaveURL(/\/inquiry\?.*tab=workbench/)
@@ -84,7 +89,7 @@ test('observation to archived outcome persists with real feedback and exports', 
   const exported = await readFile((await download.path())!, 'utf8')
   expect(exported).toContain('测试成果：林下观察与证据')
   expect(exported).toContain('测试事实：画面可见倒木与地表植物。')
-  expect(exported).toContain('IMG_20260820_111143.jpg')
+  expect(exported).toContain('普通照片-ziyao / IMG_20260820_111143.jpg')
   await navigate(page, '学习反馈')
   await expect(page.locator('.feedback-summary')).toContainText('个基础任务')
   await page.locator('#reflection-text').fill('测试反思：我的解释需要时间序列和对照。')
@@ -104,11 +109,11 @@ test('spatial teaching diagrams stay labelled and the guide reports a missing AI
   await expect(page.locator('.photo-viewer img')).toBeVisible()
   await expect(page.locator('.guide-panel')).toHaveCount(0)
   await page.getByRole('button', { name: /打开小目导学/ }).click()
-  await expect(page.locator('.guide-service-bar')).toContainText('AI 未配置')
+  await expect(page.locator('.guide-service-bar')).toContainText('AI 未连接')
   const reply = page.waitForResponse(r => r.url().endsWith('/api/v1/guide/ask') && r.request().method() === 'POST')
   await page.getByRole('button', { name: '什么是植被垂直地带性？', exact: true }).click()
   expect((await reply).status()).toBe(503)
-  await expect(page.locator('.guide-panel [role="alert"]')).toContainText('AI 尚未配置')
+  await expect(page.locator('.guide-panel [role="alert"]')).toContainText('小目暂时无法回答')
   await expect(page.locator('.guide-answer-mode')).toHaveCount(0)
   await page.getByRole('button', { name: '收起小目', exact: true }).click()
   await page.getByRole('tab', { name: '360° 全景', exact: true }).click()

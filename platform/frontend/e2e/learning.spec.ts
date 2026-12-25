@@ -11,6 +11,16 @@ async function visit(page: Page, path: string, info: TestInfo) {
 async function stage(page: Page, title: string, state: string) {
   await expect(page.locator('.journey-nav a').filter({ hasText: title })).toContainText(state)
 }
+async function openInvitation(page: Page) {
+  await page.locator('#field-invitation > summary').click()
+  await expect(page.getByRole('heading', { name: '西天目山研学邀请函' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '继续我的研学', exact: true })).toBeVisible()
+}
+async function openModule(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: '打开研学导航', exact: true })
+  if (await menu.isVisible()) await menu.click()
+  await page.locator('.journey-nav').getByRole('link', { name: new RegExp(name) }).click()
+}
 async function count(page: Page, value: number) {
   await expect(page.locator('.journey-progress strong')).toHaveText(new RegExp(`^${value}\\s*/\\s*5$`))
 }
@@ -32,12 +42,17 @@ test('the existing module pages still complete all five outputs without running 
   test.setTimeout(150000)
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await visit(page, '/', info)
+  // 课程资料库保留五项任务导航，首页展示的是八章卷目。
+  await visit(page, '/library', info)
   await count(page, 0)
   await expect(page.locator('.journey-nav a').filter({ hasText: '未开始' })).toHaveCount(5)
+  await page.getByRole('link', { name: '天目寻境，课程入口', exact: true }).click()
+  await openInvitation(page)
+  await count(page, 0)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveCount(1)
   await expect(page.locator('.intro-videos')).toHaveCount(0)
   await page.getByRole('link', { name: '继续我的研学', exact: true }).click()
+  await expect(page.locator('#activity-methods .method-task h2')).toHaveText(methods.questions.find(q => q.question_id === methods.default_route[0])!.prompt)
   await visit(page, '/methods', info)
   for (const [index, id] of methods.default_route.entries()) {
     await checkAnswer(page, methods.questions.find(item => item.question_id === id)!)
@@ -47,9 +62,12 @@ test('the existing module pages still complete all five outputs without running 
       await page.getByRole('button', { name: '下一题', exact: true }).click()
     }
   }
+  await page.getByRole('button', { name: '收入研学背包', exact: true }).click()
+  await expect(page.locator('.reward-stage')).toBeHidden()
   await stage(page, '望闻问切', '基础任务完成')
   await count(page, 1)
-  await page.locator('.method-pagination').getByRole('link', { name: '开始山地观察', exact: true }).click()
+  await openModule(page, '空间探索')
+  await expect(page).toHaveURL(/\/explore/)
   await page.locator('#observation-fact').fill('树干与地表植物之间可见倒木。')
   await page.getByRole('button', { name: '保存观察', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('观察记录已保存')
@@ -99,16 +117,18 @@ test('the existing module pages still complete all five outputs without running 
   await expect(page.locator('.feedback-summary')).toContainText('已完成 5 / 5')
   await page.reload()
   await count(page, 5)
+  await expect(page.locator('.journey-nav a.complete')).toHaveCount(5)
   await page.getByRole('link', { name: '天目寻境，课程入口', exact: true }).click()
+  await openInvitation(page)
   await expect(page.locator('.journey-progress strong')).toHaveText(/5\s*\/\s*5/)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveAttribute('href', /feedback/)
-  await expect(page.locator('.journey-nav a.complete')).toHaveCount(5)
+  await expect(page.locator('.story-map-task[data-state="complete"]')).toHaveCount(4)
   await expect(page.locator('.tour-box')).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
 test('resume restores valid questions and lesson pages, preserves old records and separates modes', async ({ page }, info) => {
-  await visit(page, '/', info)
+  await visit(page, '/library', info)
   const otherKey = `geovoya:study-location:${isDemo(info) ? 'service' : 'demo'}`
   await page.evaluate(({ otherKey, completed }) => {
     localStorage.setItem(window.geovoyaRecordKey(otherKey), '/inquiry?tab=board')
@@ -122,14 +142,17 @@ test('resume restores valid questions and lesson pages, preserves old records an
   const questionId = methods.default_route[2]!
   await visit(page, `/methods?question=${questionId}`, info)
   await page.getByRole('link', { name: '天目寻境，课程入口', exact: true }).click()
+  await openInvitation(page)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveAttribute('href', new RegExp(`question=${questionId}`))
   await visit(page, '/geography/tianmu?page=SO03', info)
   await expect(page.locator('.tianmu-lesson')).toHaveAttribute('aria-busy', 'false')
+  await expect(page.locator('.journey-nav a').filter({ hasText: '望闻问切' })).toHaveAttribute('href', new RegExp(`question=${questionId}`))
   await page.getByRole('link', { name: '天目寻境，课程入口', exact: true }).click()
+  await openInvitation(page)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveAttribute('href', /explore|tianmu/)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveAttribute('href', /page=SO03/)
-  await expect(page.locator('.journey-nav a').filter({ hasText: '望闻问切' })).toHaveAttribute('href', new RegExp(`question=${questionId}`))
   await page.reload()
+  await openInvitation(page)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveAttribute('href', /page=SO03/)
   expect(await page.evaluate(key => localStorage.getItem(window.geovoyaRecordKey(key)), otherKey)).toBe('/inquiry?tab=board')
   await visit(page, '/feedback', info)
@@ -190,6 +213,7 @@ test('extension topics cannot open cryptomeria evidence and invalid resume param
     paths: { methods: '/methods?question=missing-question', explore: '/explore?node=missing-node' },
   })), key)
   await visit(page, '/', info)
+  await openInvitation(page)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).not.toHaveAttribute('href', /missing-question/)
   await page.getByRole('link', {name:'继续我的研学', exact:true}).click()
   await expect(page.locator('.method-task h2')).toHaveText(methods.questions.find(item => item.question_id === methods.default_route[0])!.prompt)

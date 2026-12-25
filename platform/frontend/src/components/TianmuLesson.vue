@@ -40,8 +40,8 @@ async function open() {
       },
     })
     await instance.ready
-  } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : '课程暂时无法打开。'
+  } catch {
+    error.value = '课程资料暂时打不开，请检查网络后重新加载。'
   } finally { loading.value = false }
 }
 watch(() => route.query.page, () => {

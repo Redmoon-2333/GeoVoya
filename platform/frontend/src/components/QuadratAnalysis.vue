@@ -34,7 +34,7 @@ function selectRows(label: string, items: number[]) {
   selected.value = items
 }
 function invalidate() {
-  if (executed.value) feedback.value = '选择已更改，请重新分析。'
+  if (executed.value) feedback.value = '选择有变化，请再点一次「分析数据」更新结果。'
   executed.value = ''
   selectRows('', [])
 }
@@ -43,9 +43,9 @@ function analyze() {
   if (!q) return
   const d = draft.value
   const missing = q.fields.filter(field => !d.fields.includes(field))
-  if (!d.scope || !d.fields.length || !d.table || !d.chart) feedback.value = '请选齐调查范围、原表字段、统计表和图形。'
-  else if (d.scope !== q.scope) feedback.value = '请核对纳入条件：这个问题需要哪些植株或分样方？'
-  else if (missing.length) feedback.value = '还需要原表字段：'+missing.join('、')+'。'
+  if (!d.scope || !d.fields.length || !d.table || !d.chart) feedback.value = '请选好调查范围、要用的记录项、统计表和图形。'
+  else if (d.scope !== q.scope) feedback.value = '再想想哪些植株或分样方应该计入本次统计，然后重选调查范围。'
+  else if (missing.length) feedback.value = '请再勾选调查表中的'+missing.join('、')+'。'
   else if (d.table !== q.table) feedback.value = '再想想，统计表的每一行应该代表一格、一个类群、一个亚层还是一株树？'
   else if (d.chart !== q.chart) feedback.value = q.id === 'crowns' ? '每株树有一对数值，哪种图能把一株树表示成一个点？' : '这种图能表达你选择的分组和数量关系吗？请再选一次。'
   else {
@@ -64,15 +64,15 @@ const inspected = computed(() => trees.filter(t => selected.value.includes(t.id)
       <select aria-labelledby="analysis-question" :value="current" @change="choose"><option value="">选择调查问题</option><option v-for="q in questions" :key="q.id" :value="q.id">{{ q.title }}</option></select>
     </label>
     <form v-if="question" @change="invalidate" @submit.prevent="analyze">
-      <label><span id="analysis-scope">调查范围</span><select aria-labelledby="analysis-scope" v-model="draft.scope"><option value="">选择纳入条件</option><option v-for="v in ranges" :key="v">{{ v }}</option></select></label>
-      <fieldset><legend>原表字段</legend><label v-for="v in fields" :key="v"><input v-model="draft.fields" type="checkbox" :value="v"> {{ v }}</label></fieldset>
+      <label><span id="analysis-scope">调查范围</span><select aria-labelledby="analysis-scope" v-model="draft.scope"><option value="">选择要统计的树木或样方</option><option v-for="v in ranges" :key="v">{{ v }}</option></select></label>
+      <fieldset><legend>要用到调查表中的哪些记录？</legend><label v-for="v in fields" :key="v"><input v-model="draft.fields" type="checkbox" :value="v"> {{ v }}</label></fieldset>
       <label><span id="analysis-table">统计表</span><select aria-labelledby="analysis-table" v-model="draft.table"><option value="">选择统计表</option><option v-for="v in tables" :key="v">{{ v }}</option></select></label>
       <label><span id="analysis-chart">图形</span><select aria-labelledby="analysis-chart" v-model="draft.chart"><option value="">选择图形</option><option v-for="v in charts" :key="v">{{ v }}</option></select></label>
       <button type="submit">分析数据</button>
     </form>
     <p v-if="feedback" role="status">{{ feedback }}</p>
     <article v-if="result && question" class="analysis-result">
-      <h4>{{ question.chart }}</h4><p>{{ result.caption }}</p>
+      <h4>{{ question.chart }}</h4><p>{{ result.caption }} 点选图中的数据，可核对相应的树号。</p>
       <div v-if="executed==='grid'" class="count-grid" aria-label="格网热力图">
         <button v-for="r in result.rows" :key="r.label" :style="{ background: 'hsl(153 23% '+(93-9*r.a)+'%)' }" @click="selectRows(r.label,r.ids)"><small>{{ r.label }}</small><b>{{ r.a }} 株</b></button>
       </div>

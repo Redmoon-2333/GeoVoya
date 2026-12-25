@@ -23,7 +23,7 @@ const features:Record<string,string>={
 const tools=[
  {label:'激光测高仪',targets:['树基','树梢'],help:'站在能同时看清树基、树梢的位置，先定位树基，再瞄准树梢读垂直高差。'},
  {label:'胸径尺',targets:['上坡侧 1.3 m','胸径读数'],help:'从上坡侧地面向上量 1.3 m。使胸径尺贴紧树干环绕一周，尺面垂直于干轴，读直径刻度。'},
- {label:'冠幅皮尺',targets:['东西向冠缘','南北向冠缘'],help:'两人分别站在东西两端冠缘的垂直投影处，平拉皮尺读宽度；再转向南北重复一次。'},
+ {label:'冠幅皮尺',targets:['东西向冠缘','南北向冠缘'],help:'两人分别站在树冠东西两端的垂直投影处，水平拉直皮尺读宽度。再转到南北两端量一次。'},
 ]
 const currentTool=computed(()=>tools[draft.value.measure])
 const crown=computed(()=>plant.value.crown?.split('×')||[])
@@ -34,11 +34,11 @@ function measure(){
 }
 function record(){
   const r=plant.value,d=draft.value
-  if(d.measure!==3){feedback.value='请完成三件仪器的量测。';return}
+  if(d.measure!==3){feedback.value='请依次测量树高、胸径和冠幅。';return}
   if(d.name!==r.name||Number(d.layer)!==r.layer||d.status!==r.status){
-    feedback.value='请复核'+[d.name!==r.name?'类群':'',Number(d.layer)!==r.layer?'亚层':'',d.status!==r.status?'长势':''].filter(Boolean).join('、')+'。';return
+    feedback.value='请打开「本株图鉴」，核对'+[d.name!==r.name?'类群':'',Number(d.layer)!==r.layer?'亚层':'',d.status!==r.status?'长势':''].filter(Boolean).join('、')+'。';return
   }
-  emit('save',r.id);feedback.value='本株已录入。'
+  emit('save',r.id);feedback.value='本株已录入。可按树号继续调查，或核对这株的读数。'
 }
 </script>
 <template>
@@ -46,8 +46,8 @@ function record(){
   <header><b>（{{plant.x}}，{{plant.y}}）格 · {{plant.id}} 号</b><button @click="guide=!guide">{{guide?'收起图鉴':'本株图鉴'}}</button></header>
   <div v-if="guide" class="tree-guide">
     <h4>{{plant.name}}</h4><p>{{features[plant.name]}}</p>
-    <p>原表观察 · 第{{plant.layer}}亚层，长势「{{plant.status}}」。</p>
-    <button @click="guide=false">开始测量</button>
+    <p>调查表记录在第 {{plant.layer}} 亚层，长势为「{{plant.status}}」。</p>
+    <button @click="guide=false">{{ draft.measure === 3 ? '查看测量结果' : draft.measure || draft.target ? '继续测量' : '开始测量' }}</button>
   </div>
   <template v-else>
     <div v-if="currentTool" class="tool-read">

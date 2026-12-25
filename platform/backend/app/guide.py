@@ -163,7 +163,7 @@ def prepare_context(context, store, owner, local=False):
         "record_sources": {
             "methods": "本机学习记录",
             "notes": "本机课程笔记",
-            "records": "本机演示档案（浏览器提供）" if local else "当前会话服务端已保存记录",
+            "records": "本机研学记录（浏览器提供）" if local else "当前会话服务端已保存记录",
             "draft": "当前编辑内容",
         },
     }
@@ -217,7 +217,7 @@ def tutoring_focus(question, context):
 
 def answer_with_context(data, store, owner, connection):
     if connection is None:
-        raise ConnectionFailure("课程 AI 尚未配置，请联系课程老师。", 503)
+        raise ConnectionFailure("小目暂时无法回答，请稍后再试或联系老师。", 503)
 
     context = prepare_context(data.context, store, owner, local=data.data_mode == "local")
     focus = tutoring_focus(data.question, context)

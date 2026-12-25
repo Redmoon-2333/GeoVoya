@@ -3,9 +3,9 @@ import { ref } from 'vue'
 const emit = defineEmits<{ start: [] }>()
 defineProps<{ returning: boolean }>()
 const layers = [
-  { name: '乔木层', size: '20 × 20 m', note: '标准样地分成 16 个 5 m 方格。按格给胸径达到 5 cm 的乔木编号，记录树种、尺寸与长势。' },
+  { name: '乔木层', size: '20 × 20 m', note: '把标准样地分成 16 个边长 5 m 的方格。按格给胸径达到 5 cm 的乔木编号，记录树种、尺寸与长势。' },
   { name: '灌木层', size: '2 × 2 m', note: '在标准样地内均匀布设 8 个灌木小样方，记录种类、高度、株数和盖度。' },
-  { name: '草本层', size: '1 × 1 m', note: '在样地内均匀布设 8 个草本小样方。逐种记录高度和盖度，难以分清个体的丛生植物按约定口径调查。' },
+  { name: '草本层', size: '1 × 1 m', note: '在样地内均匀布设 8 个草本小样方。逐种记录高度和盖度，遇到难以分清个体的丛生植物，先和同伴约定计数方法。' },
 ]
 const selected = ref(0)
 </script>
@@ -21,7 +21,7 @@ const selected = ref(0)
         <figure class="briefing-grid"><div aria-hidden="true"><i :style="{width:['100%','10%','5%'][selected]}"/></div><figcaption>20 m 标准样地</figcaption></figure>
         <div><strong>{{layers[selected]!.size}}</strong><p>{{layers[selected]!.note}}</p></div>
       </div>
-      <p class="briefing-source">取样尺度据地理组《样方调查》。本次三里亭实测表记录乔木层。</p>
+      <p class="briefing-source">取样尺度见地理组《样方调查》。三里亭的实测表只记录了乔木层。</p>
     </div>
     <div>
       <h3>进林后，量什么？</h3>

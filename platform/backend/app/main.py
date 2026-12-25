@@ -199,9 +199,13 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 {
                     "title": "实践观察",
                     "status": "已有观察记录" if observations else "等待独立观察",
-                    "note": "普通照片观察；现场调查与空间数据待补充",
+                    "note": "写下照片中能直接看到的现象，再列出需要实地核实的问题。",
                 },
-                {"title": "合作探究", "status": "待接入课堂", "note": "个人记录不作为合作表现依据"},
+                {
+                    "title": "合作探究",
+                    "status": "课堂交流",
+                    "note": "请结合小组手记分享你的发现，个人记录不用于评价小组合作。",
+                },
                 {
                     "title": "分析解释",
                     "status": "已有分析草稿" if board else "等待证据分析",
@@ -443,7 +447,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                     f"- 待补充：{analysis['missing']}",
                 ]
             )
-        lines.extend(["", "本地研学原型个人成果；教师尚未评价。"])
+        lines.extend(["", "本页是个人研学成果，未包含教师评价。"])
         return PlainTextResponse(
             "\n".join(lines),
             headers={"Content-Disposition": 'attachment; filename="tianmu-outcome.md"'},
@@ -460,7 +464,12 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
     @app.get("/api/v1/report/export")
     def export_report(owner: Owner):
         report = feedback(owner)
-        lines = ["# 天目·寻境 · 个人研学过程记录", "", "教师评价：待接入课堂", ""]
+        lines = [
+            "# 天目·寻境 · 个人研学过程记录",
+            "",
+            "这份记录汇总了你保存的学习内容，未包含教师评价。",
+            "",
+        ]
         lines.extend(
             f"- {'已记录' if step['done'] else '待补充'}：{step['title']}"
             for step in report["steps"]

@@ -180,7 +180,7 @@ test('sample selection, notes, bookmarks and archive links restore the same less
 test('failed lesson loading can retry and failed note persistence keeps the editor', async ({ page }) => {
   await page.route('**/lessons/tianmu/data.json', route => route.fulfill({ status: 503, body: '' }))
   await page.goto('/geography/tianmu?demo=1')
-  await expect(page.getByRole('alert')).toContainText('课程资料暂时无法加载')
+  await expect(page.getByRole('alert')).toContainText('课程资料暂时打不开')
   await page.unroute('**/lessons/tianmu/data.json')
   await page.getByRole('button', { name: '重新加载课程', exact: true }).click()
   await expect(page.locator('.tm-page-heading h2')).toHaveText('气温')
