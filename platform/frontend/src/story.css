@@ -258,7 +258,6 @@
 .story-scene-thumb-portrait { width: min(200px, 68%); }
 .story-scene-thumb-portrait img { aspect-ratio: 2 / 3; height: auto; }
 .story-scene-source { margin-top: 14px; color: #b6c6ae; font-size: 11px; overflow-wrap: anywhere; }
-.story-scene-pending { display: inline-block; margin-top: 8px; padding: 2px 8px; color: var(--marker); border: 1px solid #d7c49d66; font-size: 11px; }
 .story-products { display: grid; gap: 10px; margin-top: 22px; }
 .story-product-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .story-product-group > strong { width: 4em; color: var(--marker); font-size: 12px; font-weight: 400; }
@@ -406,7 +405,7 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .folio-scene .story-chapters {margin-top:0}
 .folio-scene .scene-cover,.folio-scene .story-task-intro {min-height:calc(100svh - var(--header-height) - 60px)}
 .folio-scene .story-scene-work,.folio-scene .story-activity {border-inline:1px solid #ac9163;background:linear-gradient(90deg,#d2c29d,#f4ecd7 2%,#efe6ce 97%,#cdbb94);color:#273e30}
-.folio-scene .story-scene-work :is(.story-scene-credits,.story-scene-source,.story-scene-pending,.story-scene-note){color:#465541}
+.folio-scene .story-scene-work :is(.story-scene-credits,.story-scene-source,.story-scene-note){color:#465541}
 .folio-scene .story-scene-work .story-button {background:#294835;color:#fff4d6}
 .folio-scene .story-activity {color:var(--ink);background:var(--glass)}
 

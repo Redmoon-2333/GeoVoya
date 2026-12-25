@@ -1,6 +1,4 @@
-// Story chapters and scenes from 《章节总设计》 and 《天目寻境_章节与场景完整版》 (archived 2026-12-04).
-// Scene text is the design's 屏幕科普短文; bracketed site names are kept as source hints only.
-// Items the design marks “核验后上线” are not shown — only their pending status.
+// 章节只收录可供学生阅读的资料。影像和地图能说明的范围随资料一起展示。
 import type { StudyModule } from '../modules'
 
 export interface SceneImage {
@@ -20,7 +18,6 @@ export interface StoryScene {
   note?: string
   source?: string
   images?: SceneImage[]
-  pending?: string
   tasks?: StudyModule['id'][]
   links?: SceneLink[]
 }
@@ -35,18 +32,17 @@ export interface StoryChapter {
 }
 
 const landmark = (file: string) => `/lessons/tianmu/landmarks/${file}`
-const fieldPhoto = '用户实地采集'
+const fieldPhoto = '研学团队实地拍摄'
 
 export const storyChapters: StoryChapter[] = [
   {
     id: 'prologue', label: '序章', name: '入山序 · 云开天目',
-    summary: '穿过云雾，俯瞰群山，接受一份来自西天目山的考察邀请。在AI向导的陪伴下，以青年地理考察者的身份开启山林之旅。',
+    summary: '穿过云雾，俯瞰群山，接受一份来自西天目山的考察邀请。在小目的陪伴下，以青年地理考察者的身份开启山林之旅。',
     focus: '研学情境与考察目标',
     scenes: [{
       code: '00', title: '云深邀客入',
       text: '浮云过岭，万木依山。浙江西北，有一座名为天目的山。山间的一叶、一木、一抔泥土，都藏着自然的故事。今日，不妨循山而行，向林而问。',
       images: [{ src: landmark('xianrending-view-3.webp'), caption: '云雾下的层叠山岭', credit: fieldPhoto }],
-      pending: '航拍待补',
     }],
   },
   {
@@ -62,14 +58,13 @@ export const storyChapters: StoryChapter[] = [
           { src: landmark('xianrending-view-1.webp'), caption: '云层间露出蓝天与远处山脊', credit: fieldPhoto },
           { src: landmark('xianrending-sign.webp'), caption: '刻有“仙人顶”的石质介绍牌', credit: fieldPhoto },
         ],
-        pending: '行政区与峰位供定位练习使用。保护区图示仅供教学，现行界线以最新批复为准。',
+        note: '行政区与峰位供定位练习使用。保护区图示只供教学，现行界线以最新批复为准。',
       },
       {
         code: '02', title: '山家有珍六味鲜',
         text: '沏一盏天目青顶，煮一碗石笋干，再敲开一颗山核桃，便是临安的老三宝。翻过竹匾，还有白果、药枣与猕猴桃。一方水土，孕育一方物华。',
         note: '临安旧三宝是指传统的三种土特产，即“笋干、茶叶、山核桃”。临安新三宝是指“白果、药枣、猕猴桃”。',
         source: 'zjjcmspublic.oss-cn-hangzhou-zwynet-d01-a.internet.cloud.zj.gov.cn',
-        pending: '物产实拍与经济林图鉴待补',
       },
     ],
   },
@@ -86,14 +81,14 @@ export const storyChapters: StoryChapter[] = [
           { src: landmark('chanyuan.webp'), caption: '禅源寺外景', credit: 'Yxh1433 · CC BY-SA 4.0', href: 'https://commons.wikimedia.org/wiki/File:Chanyuan_Temple_Outside.jpg' },
           { src: '/story/geography/forest-stone-steps.webp', caption: '林间石阶（古道场景配图）', credit: '地理组提供', portrait: true },
         ],
-        pending: '阳坡全景可观察柳杉与老殿，栽植故事据地方记述',
+        note: '阳坡全景由地理组提供。栽杉故事出自地方记述，林中的每棵树是否由人工栽植，还要查种植记录。',
         tasks: ['methods'],
       },
       {
         code: '04', title: '一匾犹记旧时山',
         text: '穿过杉林，石阶通向开山老殿。昔日游山者曾在这里留下关于大树的记述。方才在山间仰望的古树，又在殿中的文字里相遇。',
         source: 'www.shidianguji.com',
-        pending: '老殿实拍与“大树堂”史料核验后上线',
+        note: '古道图中的寺院照片用于观察建筑与山势。辨认开山老殿时，请以阳坡全景中的地点标注为准。',
       },
     ],
   },
@@ -107,7 +102,6 @@ export const storyChapters: StoryChapter[] = [
         text: '秋风过岭，有的树冠渐染金黄，有的依然苍翠。循着测线向上走，山坡上的色彩与林相不断变化。且选两处山林，看看它们有何不同。',
         source: 'www.unesco.org',
         images: [{ src: landmark('xianrending-view-2.webp'), caption: '山坡灌木与远处山脊', credit: fieldPhoto }],
-        pending: '秋色全景与实测路线叠加待补',
         links: [
           { label: '打开《山间寒暖录》', href: '/lessons/mountain-weather/index.html' },
           { label: '进入实景观察', to: '/explore' },
@@ -133,8 +127,7 @@ export const storyChapters: StoryChapter[] = [
       code: '06', title: '一盏清茗何处生',
       text: '雾过茶垄，嫩叶含翠。一盏天目青顶的清香，始于山间的一面坡。茶树喜湿，却不耐根部积水；山间的光照、温度与土壤，也都影响着茶叶的生长。若由你来择地种茶，又会选哪一面山坡？',
       source: 'www.cnipa.gov.cn',
-      pending: '真实茶园照片与候选坡地实测资料待补',
-
+      note: '三个候选坡地是课堂练习情境。山谷、山腰和山脊的条件用于比较，不对应具体茶园的实测值。',
     }],
   },
   {
@@ -150,17 +143,17 @@ export const storyChapters: StoryChapter[] = [
           { src: landmark('dashuwang-2010.webp'), caption: '老大树王 · 2010年4月历史照片', credit: 'rheins · CC BY 3.0', href: 'https://commons.wikimedia.org/wiki/File:%E6%AD%BB%E5%8E%BB%E7%9A%84%E5%A4%A7%E6%A0%91%E7%8E%8B_-_King_of_Cryptomeria(Dead)_-_2010.04_-_panoramio.jpg' },
           { src: landmark('dashuwang-team.webp'), caption: '围栏内的树干与“老大树王”标牌', credit: fieldPhoto },
         ],
-        pending: '封王传说、剥皮与枯死年代：史料核验后上线',
+        note: '两张照片的取景位置不同。先找围栏和树干上的共同标记，再判断哪些变化可以比较。',
       },
       {
         code: '08', title: '昔日浓荫今渐疏',
         text: '再抬头，看看那些仍然活着的柳杉。有的树冠渐疏，有的枝干出现异常。研究者也将目光投向了脚下的土壤。这些线索之间，究竟有着怎样的联系？',
         source: 'xblk.ecnu.edu.cn',
         images: [
-          { src: landmark('cedar-12.webp'), caption: '柳杉树干纵向裂隙与凹洞（未据照片推断成因）', credit: fieldPhoto },
+          { src: landmark('cedar-12.webp'), caption: '柳杉树干上的纵向裂隙和凹洞', credit: fieldPhoto },
           { src: '/story/geography/exposed-tree-bark.webp', caption: '树干表面长条状裸露（仅作形态观察）', credit: '地理组提供', portrait: true },
         ],
-        pending: '720云观测点待补',
+        note: '《柳杉衰退》全景由地理组提供，托管于 720 云。照片、全景和土样的采集位置不一定相同，请分别记录。',
         tasks: ['inquiry'],
       },
     ],
@@ -174,15 +167,13 @@ export const storyChapters: StoryChapter[] = [
         code: '09', title: '一笋悄生林界外',
         text: '林缘似有界，竹鞭却无声。地面上，最后一排竹竿仿佛划出了一道边界；地下，竹鞭可能早已伸向林外。待新笋破土，山林的变化才渐渐显露。',
         source: 'zlxb.zafu.edu.cn',
-        pending: '三类林分对照照片及控竹案例待补',
-
+        note: '剖面图用来说明竹鞭如何越过林缘。图上的长度和移动速度不代表实际生长量。',
       },
       {
         code: '10', title: '千秋古杏又生枝',
         text: '一株古杏，数干相依。循着树干向下，便能发现基部萌生的新枝。古树以这样的方式延续自身，而古老植物谱系的长久留存，还需要适宜的生境与种群更新。',
         source: 'paper.people.com.cn',
-        pending: '五世同堂古银杏实景见地理组全景，更新机制见上方示意',
-
+        note: '“五世同堂”古银杏全景由地理组提供。下方示意图用来区分基部萌蘖与种子萌发。',
       },
     ],
   },

@@ -79,15 +79,15 @@ function openGuide() {
 
 // Each backdrop is assigned to its scene, with the source and identification shown in the caption.
 const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
-  '02': {src:'/story/geography/ginkgo-seed.webp',caption:'临安新三宝 · 白果种子及剖面',credit:'Genet · CC BY-SA 3.0 · 交接图鉴转 WebP'},
-  '03': {src:'/story/geography/forest-stone-steps.webp',caption:'古道场景 · 林间石阶',credit:'地理组 12.04'},
-  '04': {src:'/story/geography/temple-context.webp',caption:'寺院环境配图 · 建筑地点待核',credit:'地理组 12.04'},
+  '02': {src:'/story/geography/ginkgo-seed.webp',caption:'临安新三宝 · 白果种子及剖面',credit:'Genet · CC BY-SA 3.0 · 原图转为 WebP'},
+  '03': {src:'/story/geography/forest-stone-steps.webp',caption:'古道场景 · 林间石阶',credit:'地理组提供'},
+  '04': {src:'/story/geography/temple-context.webp',caption:'寺院环境配图 · 拍摄地点不详',credit:'地理组提供'},
   '05': {src:'/lessons/mountain-weather/assets/site1500.jpg',caption:'1500 米站 · 实地安装照片',credit:'山间寒暖录'},
-  '05A': {src:'/lessons/images/a348f4c44bf828a28e42.webp',caption:'林相与植被分异 · 课程图示',credit:'地理组 V11'},
-  '06': {src:'/lessons/images/87844033495189d0f5a3.webp',caption:'坡向与生境 · 教学示意',credit:'地理组 V11'},
-  '08': {src:'/story/geography/exposed-tree-bark.webp',caption:'树干表面裸露 · 形态观察',credit:'地理组 12.04'},
-  '09': {src:'/lessons/images/b167f74f1071464ebb85.webp',caption:'森林剖面 · 地上地下关系示意',credit:'地理组 V11'},
-  '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 交接图鉴转 WebP'},
+  '05A': {src:'/lessons/images/a348f4c44bf828a28e42.webp',caption:'林相与植被分异 · 课程图示',credit:'地理组课程图示'},
+  '06': {src:'/lessons/images/87844033495189d0f5a3.webp',caption:'坡向与生境 · 教学示意',credit:'地理组课程图示'},
+  '08': {src:'/story/geography/exposed-tree-bark.webp',caption:'树干表面裸露 · 形态观察',credit:'地理组提供'},
+  '09': {src:'/lessons/images/b167f74f1071464ebb85.webp',caption:'森林剖面 · 地上地下关系示意',credit:'地理组课程图示'},
+  '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 原图转为 WebP'},
 }
 const destination = computed(() => resolveFolio(route.hash,route.query.study))
 const pageIndex = ref(destination.value)
@@ -149,7 +149,7 @@ onMounted(revealRailNode)
 watch([() => folio.value.id, () => weatherLesson.value?.current], revealRailNode, { flush: 'post' })
 const transition = ref<InstanceType<typeof VolumeTransition>>()
 function turnWeatherPage(reveal: () => void) {
-  // The outgoing weather frame can still receive input during a section fade.
+  // 淡出中的旧页面仍可能收到一次翻页事件，不能让它改变新章节的位置。
   if (!isPage('experience-05') || destination.value !== pageIndex.value) return
   if (motion.value && transition.value) transition.value.play('fade', reveal)
   else reveal()
@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
         <article v-show="scene === folio.scene" v-for="scene in chapter.scenes" :id="isPage('scene-'+scene.code) ? undefined : 'scene-'+scene.code" :key="scene.code" class="story-chapter story-scene-article" :data-scene="scene.code">
           <div v-if="visited.has('experience-'+scene.code)" v-show="isPage('experience-'+scene.code)" :id="`experience-${scene.code}`" class="story-scene-work">
               <MountainWeatherLesson v-if="scene.code === '05'" :active="isPage('experience-05')" :turn="turnWeatherPage" :ref="el => { weatherLesson = el as InstanceType<typeof MountainWeatherLesson> }" />
-              <GeographyTour v-if="isPage('experience-'+scene.code) && (scene.code === '03' || scene.code === '10')" :scene="scene.code" />
+              <GeographyTour v-if="isPage('experience-'+scene.code) && (scene.code === '03' || scene.code === '08' || scene.code === '10')" :scene="scene.code" />
               <SceneFieldwork :scene="scene" :notes="fieldNotes" @record="(code, text) => fieldNotes[code] = text" />
               <div v-if="scene.code !== '05' && scene.links?.length" class="story-scene-links">
                 <template v-for="link in scene.links" :key="link.label">
@@ -324,14 +324,14 @@ onBeforeUnmount(() => {
                   <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
                 </template>
               </div>
-              <details v-if="scene.code !== '05' && (scene.note || scene.images?.length || scene.source || scene.pending)" class="scene-references"><summary>影像与资料出处</summary>
+              <details v-if="scene.code !== '05' && (scene.note || scene.images?.length || scene.source)" class="scene-references"><summary>影像与资料出处</summary>
                 <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
               <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
               <p v-if="scene.images?.length" class="story-scene-credits">
                 <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
               </p>
-              <p v-if="scene.source" class="story-scene-source">来源线索：{{ scene.source }}</p>
-              <p v-if="scene.pending" class="story-scene-pending">{{ scene.pending }}</p>
+              <p v-if="scene.source" class="story-scene-source">参考资料：{{ scene.source }}</p>
+
               </details>
           </div>
 

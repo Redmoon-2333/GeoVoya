@@ -2,7 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { ArrowUpRight, Compass, X } from 'lucide-vue-next'
 
-const props = defineProps<{ scene: '03' | '10' }>()
+const props = defineProps<{ scene: '03' | '08' | '10' }>()
 const tours = {
   '03': {
     title: '遇见·西天目山（阳坡）',
@@ -10,6 +10,13 @@ const tours = {
     poster: '/story/geography/forest-stone-steps.webp',
     caption: '导览配图 · 地理组提供的林间石阶',
     url: 'https://www.720yun.com/vr/267jezhavO4',
+  },
+  '08': {
+    title: '柳杉衰退',
+    prompt: '先看「初入杉林」，再到「亭畔枯杉」。沿树干向上看，哪些枝头还有绿叶？换个角度，比较树冠的空隙。',
+    poster: '/lessons/tianmu/landmarks/cedar-12.webp',
+    caption: '封面为研学团队拍摄的柳杉树干 · 全景由地理组提供',
+    url: 'https://www.720yun.com/vr/316jegtasf1',
   },
   '10': {
     title: '孑遗植物保护',
@@ -42,7 +49,7 @@ async function toggle() {
         <div class="tour-actions">
           <button ref="enterButton" type="button" :aria-expanded="open" @click="toggle"><Compass :size="20" aria-hidden="true" />进入全景</button>
           <StudyLink v-if="scene==='03'" to="/geography/quadrat">开始样方调查 <ArrowUpRight :size="16"/></StudyLink>
-          <a :href="tour.url" target="_blank" rel="noopener">单独打开 <ArrowUpRight :size="16" aria-hidden="true" /></a>
+          <a :href="tour.url" target="_blank" rel="noopener noreferrer">单独打开 <ArrowUpRight :size="16" aria-hidden="true" /></a>
         </div>
       </div>
       <small class="tour-credit">{{ tour.caption }}</small>
@@ -50,10 +57,12 @@ async function toggle() {
     <div v-else class="tour-player">
       <div class="tour-toolbar">
         <span>{{ tour.title }}</span>
-        <a :href="tour.url" target="_blank" rel="noopener">单独打开 <ArrowUpRight :size="15" aria-hidden="true" /></a>
+        <a :href="tour.url" target="_blank" rel="noopener noreferrer">单独打开 <ArrowUpRight :size="15" aria-hidden="true" /></a>
         <button ref="closeButton" type="button" :aria-expanded="open" @click="toggle"><X :size="16" aria-hidden="true" />收起全景</button>
       </div>
-      <iframe :src="tour.url" :title="tour.title" allow="fullscreen; gyroscope; accelerometer" allowfullscreen></iframe>
+      <!-- 学生主动进入后再连接 720 云，收起或离开当前场景时随播放器一起卸载。 -->
+      <iframe :src="tour.url" :title="tour.title" allow="fullscreen; gyroscope; accelerometer; xr-spatial-tracking" allowfullscreen></iframe>
+      <p class="tour-help">画面没有显示？可用「单独打开」浏览全景，或收起后继续观察本页图像。</p>
     </div>
   </section>
 </template>
@@ -82,11 +91,14 @@ async function toggle() {
 .tour-toolbar span {margin-right:auto;font:clamp(17px,1.5vw,23px) var(--kai)}
 .tour-toolbar button {padding:7px 10px;min-height:40px;border:1px solid #a89571;background:transparent;color:inherit;cursor:pointer}
 .geography-tour :is(button,a):focus-visible {outline:2px solid #f9e29a;outline-offset:3px}
+.tour-help {margin:0;padding:8px 16px 12px;font:15px/1.5 var(--kai);color:#efdfbe}
 .tour-player iframe {display:block;width:100%;height:calc(var(--view-height) - 50px);min-height:300px;border:0}
 @media(max-width:700px){
-  .tour-copy {max-width:100%;padding:34px 20px 46px}
+  .tour-copy {max-width:100%;padding:34px 26px 54px}
+  .tour-actions {gap:8px 18px;padding-inline:6px}
   .tour-poster {width:100%}
   .tour-cover::before {background:linear-gradient(90deg,#0e251aec 5%,#0e251acb 52%,#122c2290)}
   .tour-toolbar {flex-wrap:wrap;gap:4px 12px}
+  .tour-credit {left:18px;text-align:right;line-height:1.3}
 }
 </style>
