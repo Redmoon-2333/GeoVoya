@@ -62,7 +62,7 @@ export const storyChapters: StoryChapter[] = [
           { src: landmark('xianrending-view-1.webp'), caption: '云层间露出蓝天与远处山脊', credit: fieldPhoto },
           { src: landmark('xianrending-sign.webp'), caption: '刻有“仙人顶”的石质介绍牌', credit: fieldPhoto },
         ],
-        pending: '地图展示行政区轮廓与保护区公开经纬范围，精确保护边界待补',
+        pending: '行政区与峰位供定位练习使用。保护区图示仅供教学，现行界线以最新批复为准。',
       },
       {
         code: '02', title: '山家有珍六味鲜',

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { recordKey } from '../account'
 import { ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIcon, NotebookPen, Sparkles } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
+import { studiedReserveKey } from '../course/fieldMaps'
 import { introVideos } from '../course/introVideos'
 import { adjacentFolio, folios, isChapterOpening, isTitleFolio, resolveFolio } from '../course/folios'
 import { storyChapters, type StoryScene } from '../course/chapters'
@@ -19,6 +20,7 @@ import SceneFieldwork from '../components/SceneFieldwork.vue'
 import { localState } from '../localState'
 import InlineChapter from '../components/InlineChapter.vue'
 
+provide(studiedReserveKey, ref(false))
 const fieldNotes = localState<Record<string, string>>('scene-field-notes', {})
 const store = useFieldworkStore()
 const route = useRoute()
@@ -205,7 +207,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05') }">
+  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05'), 'map-page': isPage('experience-01') || isPage('experience-06') }">
     <h1 v-if="!isTitle" class="sr-only">{{ folio.chapter.label }} · {{ folio.title }}</h1>
     <nav class="folio-bar chapter-rail" aria-label="卷页导航">
       <a class="index-link" href="#route-paper">卷目</a>
@@ -412,6 +414,12 @@ onBeforeUnmount(() => {
 .mountain-book .rail-items [aria-current] {color:#ffe2a1;border-bottom-color:#dfbd7f}
 .mountain-book .rail-items :is(a,button):hover {color:#fff4d9}
 .mountain-book .rail-items :focus-visible {outline-offset:-3px}
+/* Keep navigation clear of the map and slope choices on small screens. */
+@media(max-width:1100px) {
+  .mountain-book.map-page .chapter-rail {padding-right:102px}
+  .map-page .folio-steps {position:absolute;top:var(--header-height);right:7px;z-index:3;display:flex}
+  .map-page .folio-steps :deep(:is(a,button)) {position:static;transform:none;background:none;border:0;border-radius:0;box-shadow:none}
+}
 @media(max-width:600px) {
   .mountain-book .chapter-rail {gap:10px;padding-inline:12px}
 }

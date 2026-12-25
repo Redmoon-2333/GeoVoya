@@ -2,6 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import StudyMap from './StudyMap.vue'
+import { fieldMap } from '../course/fieldMaps'
 import atlas from '../course/atlas.json'
 import relief from '../course/terrain.json'
 
@@ -12,12 +14,28 @@ const feedback = ref('')
 const topic = ref('')
 const era = ref(0)
 const reserve = ref(false)
+const reachedPeak = ref(false)
+const readingReserve = ref(false)
+const reserveButton = ref<HTMLButtonElement>()
+const hasSurvey = !!fieldMap('reserve')
+const trail = ref<HTMLElement>()
+const topics = ['仙人顶', '地质时间轴', '山名史料']
+async function returnToPeak() {
+  readingReserve.value = false
+  await nextTick()
+  map.invalidateSize({animate: false})
+  reserveButton.value?.focus({preventScroll: true})
+  if (trail.value && trail.value.getBoundingClientRect().top < 90) trail.value.scrollIntoView({block: 'start'})
+}
 const levels = ['浙江', '杭州', '临安']
 const readingSteps = [
   { title: '浙江省域', target: '杭州市', hint: '在浙江省域图上找到杭州。' },
   { title: '杭州市域', target: '临安区', hint: '在杭州市域图上找到临安区。' },
   { title: '临安山地', target: '仙人顶', hint: '点选仙人顶，沿明暗交界辨认山脊与沟谷。' },
 ] as const
+const arrivalHint = hasSurvey
+  ? '已到达西天目山。点击「保护区范围」，观察边界与山脊、沟谷的关系。'
+  : '已到达西天目山。点击「保护区范围」，查看公开经纬范围示意框。'
 const reading = computed(() => readingSteps[level.value]!)
 const plate = computed(() => {
   if (topic.value === '保护区范围' || topic.value === '地质时间轴')
@@ -34,15 +52,6 @@ const periods = [
   ['新生代至今', '长期风化与流水侵蚀继续切割地表。沿明暗相间的坡面，可以辨认山脊与沟谷。'],
 ]
 let map: L.Map
-const streets = ref(false)
-const networkHint = ref('')
-let streetLayer: L.TileLayer
-function switchBasemap() {
-  networkHint.value = ''
-  streets.value = !streets.value
-  if (streets.value) streetLayer.addTo(map)
-  else streetLayer.remove()
-}
 let symbols: L.LayerGroup
 let outline: L.Rectangle
 let observer: ResizeObserver
@@ -60,17 +69,23 @@ function toggleRange(value: boolean) {
   if (value) outline.addTo(map)
   else outline.remove()
 }
-function selectTopic(name: string) {
+function showMountain(name: string) {
+  if (level.value !== 2 || (name !== '仙人顶' && !reachedPeak.value)) return
+  if (name === '保护区范围' && hasSurvey) {
+    readingReserve.value = true
+    return
+  }
   topic.value = name
   if (name === '保护区范围') toggleRange(true)
-  if (name === '仙人顶') emit('located','浙江 → 杭州 → 临安 → 仙人顶（约 30.3495°N，119.4240°E）')
-}
-function showMountain(name = '') {
-  if (level.value !== 2) draw(2)
-  map.fitBounds([[30.287,119.36],[30.44,119.53]], { animate:false, padding:[8,8] })
-  selectTopic(name)
+  if (name === '仙人顶') {
+    reachedPeak.value = true
+    feedback.value = ''
+    map.fitBounds([[30.287,119.36],[30.44,119.53]], { animate:false, padding:[8,8] })
+    emit('located','浙江 → 杭州 → 临安 → 仙人顶（约 30.3495°N，119.4240°E）')
+  }
 }
 function draw(index: number) {
+  reachedPeak.value = false
   level.value = index
   feedback.value = ''
   topic.value = ''
@@ -93,7 +108,6 @@ function draw(index: number) {
   map.fitBounds(bounds,{animate:false,padding:[15,15]})
   if (index === 2) {
     label(peak,'仙人顶',()=>showMountain('仙人顶'),true,'定位仙人顶')
-    label([30+25/60,119+29/60],'保护区范围',()=>showMountain('保护区范围'),true)
   }
 }
 onMounted(async () => {
@@ -102,36 +116,34 @@ onMounted(async () => {
   map = L.map(canvas.value,{zoomSnap:.1,minZoom:6,maxZoom:14,scrollWheelZoom:false,zoomAnimation:false,attributionControl:false})
   map.setMaxBounds([[24,115],[34,126]])
   for (const item of relief) L.imageOverlay('/story/terrain/'+item.name+'.webp',item.bounds as L.LatLngBoundsExpression).addTo(map)
-  map.createPane('street-detail').style.zIndex = '410'
   map.createPane('course-boundaries').style.zIndex = '420'
-  streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    pane:'street-detail', maxZoom:14, opacity:.93,
-  })
-  streetLayer.on('tileerror', () => {
-    if (!streets.value) return
-    streetLayer.remove()
-    streets.value = false
-    networkHint.value = '在线街道图未能加载，已显示本地地形图。'
-  })
   symbols = L.layerGroup().addTo(map)
   outline = L.rectangle(extent,{pane:'course-boundaries',color:'#975221',weight:2,dashArray:'6 4',fillOpacity:.1,interactive:false})
   L.control.scale({imperial:false}).addTo(map)
   draw(0)
-  observer = new ResizeObserver(()=>map.invalidateSize())
+  // A hidden field page has zero size. Measuring it would move the peak offscreen on return.
+  observer = new ResizeObserver(() => {
+    if (canvas.value?.clientWidth && canvas.value.clientHeight) map.invalidateSize({animate:false})
+  })
   observer.observe(canvas.value)
 })
 onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
 </script>
 <template>
-<section class="geo-atlas">
+<StudyMap v-if="readingReserve" sheet="reserve" @close="returnToPeak" @observe="emit('located',$event)" />
+<section v-show="!readingReserve" ref="trail" class="geo-atlas">
 <div class="atlas-plate">
-  <nav aria-label="地图层级"><button v-for="(name,i) in levels" :key="name" :aria-current="i===level?'step':undefined" @click="draw(i)">{{ name }}</button></nav>
+  <nav aria-label="地图层级">
+    <button v-for="(name,i) in levels" :key="name" :disabled="i>level"
+      :aria-current="i===level && !reachedPeak ? 'step' : undefined" @click="draw(i)">{{ name }}</button>
+    <span v-if="reachedPeak" aria-current="step">西天目山</span>
+  </nav>
+  <p class="wayfinding" role="status">{{ reachedPeak ? arrivalHint : feedback || reading.hint }}</p>
   <div ref="canvas" class="terrain-map" aria-label="浙江至西天目山地形地图"></div>
-  <div class="basemap-switch"><button :aria-pressed="streets" @click="switchBasemap">{{ streets ? '切回地形晕渲' : '叠加道路与水系（联网）' }}</button><a v-if="streets" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><small role="status">{{ networkHint }}</small></div>
-  <small>地形晕渲 · <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>｜行政区轮廓 · DataV｜<a href="https://www.peakwiki.org/peak.php?pid=468" target="_blank" rel="noopener">近似峰位</a></small>
+  <small class="map-credit">地形晕渲 · Mapzen Terrain Tiles / USGS　行政区轮廓 · DataV　峰位参考 · PeakWiki</small>
 </div>
 <aside class="atlas-marginalia">
-  <header class="reading-head"><span>{{ reading.title }} · 地图判读</span><h5>{{ topic || '寻找'+reading.target }}</h5></header>
+  <header class="reading-head"><span>{{ reachedPeak ? '西天目山' : reading.title }} · 地图判读</span><h5>{{ topic || '寻找'+reading.target }}</h5></header>
   <figure class="reading-plate">
     <img :src="plate.src" :alt="plate.alt">
     <figcaption>{{ plate.caption }}</figcaption>
@@ -139,7 +151,7 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
   <div v-if="!topic" class="reading-route">
     <h6>定位路线</h6>
     <ol><li v-for="(step,i) in readingSteps" :key="step.title" :aria-current="i===level?'step':undefined">{{ step.title }}<b>{{ step.target }}</b></li></ol>
-    <p aria-live="polite">{{ feedback || reading.hint }}</p>
+    <p>在地图上点选地名，逐级找到西天目山。</p>
   </div>
   <div v-if="topic" class="atlas-entry" aria-live="polite">
     <small>判读资料</small>
@@ -152,16 +164,20 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
     </template>
     <p v-else>唐代李吉甫《元和郡县图志》记述，两峰峰顶各有一池，左右相对，故称“天目”。<a href="https://www.zimc.cn/__local/F/F2/08/0EE205040F20B04AA41819C8483_D686FBE1_55AF23.pdf#page=16" target="_blank" rel="noopener">查看地名考释与引文</a></p>
   </div>
-  <label v-if="level===2"><input type="checkbox" :checked="reserve" @change="toggleRange(($event.target as HTMLInputElement).checked)"> 显示公开经纬范围（示意外框）</label>
+  <label v-if="reachedPeak && !hasSurvey"><input type="checkbox" :checked="reserve" @change="toggleRange(($event.target as HTMLInputElement).checked)"> 显示公开经纬范围（示意外框）</label>
 
-  <footer class="reading-tools"><h6>探索地图热点</h6>
-<nav class="atlas-topics" aria-label="自由探索地图热点"><button v-for="name in ['仙人顶','保护区范围','地质时间轴','山名史料']" :key="name" :aria-pressed="topic===name" @click="showMountain(name)">{{ name }}</button></nav>
+  <footer v-if="reachedPeak" class="reading-tools">
+    <h6>探索西天目山</h6>
+    <nav class="atlas-topics" aria-label="自由探索地图热点">
+      <button ref="reserveButton" class="reserve-action" :aria-pressed="topic==='保护区范围'" @click="showMountain('保护区范围')">保护区范围</button>
+      <button v-for="name in topics" :key="name" :aria-pressed="topic===name" @click="showMountain(name)">{{ name }}</button>
+    </nav>
   </footer>
 </aside>
 </section>
 </template>
 <style scoped>
-.basemap-switch{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}.terrain-map{position:relative;isolation:isolate;z-index:0;height:clamp(330px,40vw,510px);background:#c5d6c5}
+.terrain-map{position:relative;isolation:isolate;z-index:0;height:clamp(330px,40vw,510px);background:#b3cbd0}
 .geo-atlas nav{display:flex;gap:6px;flex-wrap:wrap}.atlas-topics{margin-top:12px}
 .geo-atlas [aria-current=step]{box-shadow:inset 0 -3px #885a38}
 .atlas-entry{border-inline-start:3px solid #947b4c;margin-top:12px;padding:8px 16px;background:#fff8e8}
@@ -175,8 +191,21 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
 .atlas-plate nav button {border:0;background:transparent;border-radius:0;font:18px var(--kai);color:#405344}
 .atlas-plate nav button + button::before {content:'›';margin-right:1em;color:#8f815f}
 .atlas-plate [aria-current=step] {box-shadow:inset 0 -2px #995842}
-.atlas-plate .basemap-switch {margin:8px 0 0}
-.atlas-plate .basemap-switch button {background:transparent;color:#334b39;border:1px solid #8b896d}
+.geo-atlas {scroll-margin-top:100px}
+.atlas-plate nav button:disabled {color:#797968;cursor:default;opacity:1}
+.atlas-plate nav span {padding:5px 0;font:18px var(--kai);color:#234633}
+.atlas-plate nav span::before {content:'›';margin:0 .7em;color:#8f815f}
+.atlas-plate .wayfinding {margin:0 0 10px;font:17px/1.5 var(--kai);color:#294132}
+.atlas-plate .map-credit {display:block;margin-top:9px;font-size:12px;line-height:1.6}
+.atlas-topics button.reserve-action {color:#173e32;background:#eadab1;border-color:#eadab1}
+.atlas-topics button.reserve-action:hover {color:#132e26;background:#fff2cb}
+@media(max-width:840px){
+  .atlas-plate nav {gap:1px}
+  .atlas-plate nav button {padding:5px;font-size:16px;min-height:38px}
+  .atlas-plate nav button + button::before {margin-right:.4em}
+  .atlas-plate nav span {font-size:16px}
+  .reading-tools {order:-1}
+}
 .geo-atlas .atlas-plate :is(small,a) {color:#46533d}
 .atlas-marginalia {padding:clamp(18px,2.4vw,34px);background:linear-gradient(120deg,#19352efc,#142e25eb);border-block:1px solid var(--volume-rule);color:var(--volume-cream)}
 .atlas-marginalia h5 {margin:0;font:400 clamp(25px,2.4vw,38px) var(--brush)}
@@ -202,6 +231,7 @@ onBeforeUnmount(()=>{observer?.disconnect();map?.remove()})
 .atlas-marginalia .atlas-entry {margin:0}
 .atlas-marginalia .atlas-entry small {color:#755c34}
 .atlas-marginalia .atlas-entry p {margin:4px 0}
+.atlas-entry a {white-space:nowrap}
 .reading-tools {margin-top:auto}
 .atlas-marginalia .atlas-topics {margin:6px 0 0}
 </style>

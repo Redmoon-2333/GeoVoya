@@ -1,5 +1,9 @@
 import { expect, test } from './student'
 import { randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
+
+const hasSheet = (name: 'reserve' | 'tea') =>
+  existsSync(new URL('../.runtime/field-maps/' + name + '.html', import.meta.url))
 
 const sceneCodes = ['01', '02', '03', '04', '05', '05A', '06', '07', '08', '09', '10', '11']
 const taskScenes = [
@@ -440,7 +444,9 @@ test('spatial scene controls work from the map to the field notebook', async ({ 
   await map.getByRole('button', { name:'临安区', exact:true }).press('Enter')
   await map.getByRole('button', { name:'定位仙人顶' }).click()
   await expect(map).toContainText('1506')
-  await map.getByRole('checkbox').check()
+  const range = map.getByRole('checkbox')
+  if (hasSheet('reserve')) await expect(range).toHaveCount(0)
+  else await range.check()
   await page.locator('#scene-01').getByRole('button',{name:'记入手记',exact:true}).click()
   await page.goto('/?demo=1#experience-11')
   await expect(page.locator('#scene-11')).toContainText('仙人顶（约')
@@ -449,8 +455,31 @@ test('spatial scene controls work from the map to the field notebook', async ({ 
   await page.locator('#scene-02 .harvest').getByRole('button',{name:/白果/}).click()
   await expect(page.locator('#scene-02')).toContainText('银杏的种子')
   await page.goto('/?demo=1#experience-06')
-  await page.locator('#scene-06 .slope-map').getByRole('button',{name:'山腰缓坡'}).click()
-  await page.locator('#scene-06').getByRole('button',{name:'在这里种茶'}).click()
+  const slope = page.locator('#scene-06 .slope-map')
+  const teaMap = slope.getByRole('button', {name:'查看茶园分布'})
+  const hillside = slope.getByRole('button', {name:'山腰缓坡'})
+  const plant = page.locator('#scene-06').getByRole('button',{name:'在这里种茶'})
+  async function consultTeaMap() {
+    await teaMap.click()
+    const tea = page.frameLocator('#scene-06 iframe.map-study')
+    await expect(tea.locator('#map.leaflet-container')).toBeVisible()
+    await expect(tea.locator('#zoning')).toHaveCount(0)
+    await page.getByRole('button', {name:'返回坡地选址'}).click()
+    await expect(teaMap).toBeFocused()
+  }
+  if (hasSheet('tea')) {
+    await expect(teaMap).toBeInViewport()
+    await consultTeaMap()
+    await expect(plant).toHaveCount(0)
+    await expect(slope.locator('[aria-pressed="true"]')).toHaveCount(0)
+  }
+  await hillside.click()
+  if (hasSheet('tea')) {
+    await consultTeaMap()
+    await expect(hillside).toHaveAttribute('aria-pressed','true')
+  }
+  await plant.click()
+  if (hasSheet('tea')) await consultTeaMap()
   await expect(page.locator('#scene-06')).toContainText('较合适')
   await page.goto('/?demo=1#experience-08')
   await page.locator('#scene-08 .ph-bars').getByRole('button',{name:'1000 m'}).click()
@@ -474,6 +503,16 @@ test('open the invitation, follow the itinerary and explore the mountain terrain
   await expect(page.locator('.volume-turn')).toHaveCount(0)
   await page.locator('.folio-title-page[data-folio="scene-01"] .title-enter').click()
   const atlas = page.locator('.geo-atlas')
+  const terrain = atlas.locator('.terrain-map')
+  const range = atlas.getByRole('button', { name:'保护区范围' })
+  const trail = atlas.getByRole('navigation', { name:'地图层级' })
+  await expect(trail.getByRole('button', { name:/临安/ })).toBeDisabled()
+  for (const label of ['杭州市','临安区','定位仙人顶']) {
+    await expect(range).toHaveCount(0)
+    await expect(atlas.getByRole('checkbox')).toHaveCount(0)
+    await terrain.getByRole('button', { name: label, exact:true }).click()
+  }
+  await expect(range).toBeVisible()
   const topics = atlas.getByRole('navigation', { name: '自由探索地图热点' })
   await topics.getByRole('button', { name: '地质时间轴' }).click()
   const slider = atlas.getByRole('slider')
@@ -483,7 +522,16 @@ test('open the invitation, follow the itinerary and explore the mountain terrain
   await topics.getByRole('button', { name: '山名史料' }).click()
   await expect(atlas.locator('.atlas-entry')).toContainText('元和郡县图志')
   await topics.getByRole('button', { name: '保护区范围' }).click()
-  await expect(atlas.getByRole('checkbox')).toBeChecked()
+  const sheet = page.locator('#experience-01 iframe.map-study')
+  if (hasSheet('reserve')) {
+    await expect(sheet.contentFrame().locator('#map.leaflet-container')).toBeVisible()
+    await expect(sheet.contentFrame().getByRole('checkbox',{name:/茶园/})).toHaveCount(0)
+    await page.getByRole('button', { name:'返回地形图' }).click()
+    await expect(range).toBeVisible()
+    await expect(terrain.getByRole('button',{name:'定位仙人顶'})).toBeInViewport()
+  } else {
+    await expect(atlas.getByRole('checkbox')).toBeChecked()
+  }
   for (const image of await atlas.locator('.leaflet-image-layer').all()) {
     expect(await image.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, defineAsyncComponent, onMounted, onBeforeUnmount, ref } from 'vue'
+import { Map as MapIcon } from 'lucide-vue-next'
 import type { StoryScene } from '../course/chapters'
 import { demoCatalog } from '../demoCatalog'
 import { localState } from '../localState'
+import StudyMap from './StudyMap.vue'
+import { fieldMap, useStudiedReserve } from '../course/fieldMaps'
 import RegionAtlas from './RegionAtlas.vue'
 import LocalProductMark from './LocalProductMark.vue'
 const LocalPanorama=defineAsyncComponent(()=>import('./LocalPanorama.vue'))
@@ -40,6 +43,21 @@ const route=[
  ['禅源寺','约 325–350 m','chanyuan.webp'],['三里亭','约 640 m','tianmu-forest-1.webp'],['七里亭','约 960 m','qili.webp'],['开山老殿','约 1020–1100 m','']]
 const site=computed(()=>route[Math.max(0,pick.value)]!)
 const slopes=[['谷底','易积水','风弱','黏重'],['山腰缓坡','排水通畅','避强风','土层疏松'],['山脊','易干燥','迎风','土层薄']]
+const studiedReserve = useStudiedReserve()
+const teaSheet = ref<'tea' | 'comparison'>()
+const teaButton = ref<HTMLButtonElement>()
+const hasTea = !!fieldMap('tea')
+function viewTea() {
+  if (!hasTea) return
+  teaSheet.value = studiedReserve.value && fieldMap('comparison') ? 'comparison' : 'tea'
+}
+async function returnToSlope() {
+  teaSheet.value = undefined
+  await nextTick()
+  teaButton.value?.focus({preventScroll:true})
+  const slope = teaButton.value?.closest('.folio-work')
+  if (slope && slope.getBoundingClientRect().top < 90) slope.scrollIntoView({block:'start'})
+}
 const soilIndex=ref(-1)
 const ph=[[400,5.46],[800,5.23],[1000,4.51],[1300,3.94],[1500,3.94]]
 function soil(i:number){soilIndex.value=i;emit('observe','土壤文献样地 '+ph[i]![0]+' m，pH '+ph[i]![1]+'（2022年6月，0–20 cm）')}
@@ -120,25 +138,31 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
       <small>地点顺序与海拔据地理组 V11。三里亭为沿线环境照，老殿使用寺院环境配图。</small>
     </aside>
   </div>
-  <div v-else-if="scene.code === '06'" class="folio-work">
-    <figure class="slope-map">
-      <button v-for="(s,i) in slopes" :key="s[0]" class="map-mark" :aria-pressed="pick === i" :style="{left:[17,51,81][i]+'%',top:[74,53,28][i]+'%'}" @click="pick=i;guess=-1">{{ s[0] }}</button>
-      <figcaption>候选坡地示意 · 山水画作底图</figcaption>
-    </figure>
-    <aside class="field-notes">
-      <h5>{{ slopes[pick]?.[0] || '选择候选坡地' }}</h5>
-      <template v-if="pick >= 0">
-        <dl class="slope-readings"><template v-for="(name,i) in ['排水','风况','土壤']" :key="name"><dt>{{ name }}</dt><dd>{{ slopes[pick]![i+1] }}</dd></template></dl>
-        <button @click="guess=pick;select(pick)">在这里种茶</button>
-      </template>
-      <template v-else>
-        <p>比较三处坡地的水分条件，再到图上查风况与土壤。</p>
-        <dl class="slope-readings"><template v-for="s in slopes" :key="s[0]"><dt>{{ s[0] }}</dt><dd>{{ s[1] }}</dd></template></dl>
-      </template>
-      <p v-if="guess >= 0" aria-live="polite">{{ entries[guess]![1] }}</p>
-      <a href="#experience-02">返回物产图鉴 ↗</a>
-    </aside>
-  </div>
+  <template v-else-if="scene.code === '06'">
+    <StudyMap v-if="teaSheet" :sheet="teaSheet" @close="returnToSlope" @observe="emit('observe',$event)" />
+    <div v-else class="folio-work slope-work">
+      <figure class="slope-map">
+        <button v-if="hasTea" ref="teaButton" type="button" class="tea-map-button" @click="viewTea">
+          <MapIcon :size="18" aria-hidden="true" />查看茶园分布
+        </button>
+        <button v-for="(s,i) in slopes" :key="s[0]" class="map-mark" :aria-pressed="pick === i" :style="{left:[17,51,81][i]+'%',top:[74,53,28][i]+'%'}" @click="pick=i;guess=-1">{{ s[0] }}</button>
+        <figcaption>候选坡地示意 · 山水画作底图</figcaption>
+      </figure>
+      <aside class="field-notes">
+        <h5>{{ slopes[pick]?.[0] || '选择候选坡地' }}</h5>
+        <template v-if="pick >= 0">
+          <dl class="slope-readings"><template v-for="(name,i) in ['排水','风况','土壤']" :key="name"><dt>{{ name }}</dt><dd>{{ slopes[pick]![i+1] }}</dd></template></dl>
+          <button @click="guess=pick;select(pick)">在这里种茶</button>
+        </template>
+        <template v-else>
+          <p>比较三处坡地的水分条件，再到图上查风况与土壤。</p>
+          <dl class="slope-readings"><template v-for="s in slopes" :key="s[0]"><dt>{{ s[0] }}</dt><dd>{{ s[1] }}</dd></template></dl>
+        </template>
+        <p v-if="guess >= 0" aria-live="polite">{{ entries[guess]![1] }}</p>
+        <a href="#experience-02">返回物产图鉴 ↗</a>
+      </aside>
+    </div>
+  </template>
   <div v-else-if="scene.code === '07' && scene.images" class="folio-work">
     <figure class="specimen-figure"><div class="photo-wipe"><img :src="scene.images[1]!.src" alt="团队拍摄的老大树王"><img :src="scene.images[0]!.src" alt="2010 年老大树王" :style="{clipPath:'inset(0 '+(100-amount)+'% 0 0)'}"><i :style="{left:amount+'%'}"></i></div>
       <figcaption>左 · 历史影像　右 · 团队影像</figcaption>
@@ -209,6 +233,15 @@ function extend(){emit('observe','竹鞭机制示意：'+(amount.value>54?'竹�
   </div>
 </template>
 <style scoped>
+.slope-work {scroll-margin-top:100px}
+.slope-map .map-mark {white-space:nowrap}
+.tea-map-button {
+  position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:8px;
+  min-height:44px;padding:6px 14px;border:1px solid #c3ab75;border-radius:3px;
+  background:#f2e6c6;color:#17382c;font:17px var(--kai)
+}
+.tea-map-button:hover {background:#fff9e1}
+.tea-map-button:focus-visible {outline:2px solid #fadd99;outline-offset:4px}
 .folio-work {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(248px,.85fr);align-items:start;gap:clamp(18px,3vw,50px);color:#f5edd5}
 .folio-work figure {position:relative;min-width:0;margin:0}
 .folio-work figcaption {padding:9px 0 0;font:14px/1.6 var(--kai);color:#d3d3ba}

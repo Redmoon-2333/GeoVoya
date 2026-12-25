@@ -8,6 +8,8 @@ const json = (body, status = 200) => Response.json(body, { status, headers: { 'C
 const object = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 const list = value => Array.isArray(value) ? value : []
 const requests = new Map()
+// Populated by prepare.mjs for the Sites course build only.
+const courseMaps = {}
 
 export function tutoringFocus(question, context) {
   const methods = object(context.methods), route = list(methods.route_questions)
@@ -64,6 +66,14 @@ export default {
       return asset && !asset.headers.get('Content-Type')?.includes('text/html') ? asset : new Response(null, {status:404})
     }
     if (!await currentUser(request, env.DB, env.GEOVR_INTERNAL_TEST_ACCOUNT)) return loginRequired(request)
+    if (path.startsWith('/api/v1/field-maps/')) {
+      const name = path.slice('/api/v1/field-maps/'.length)
+      if (request.method !== 'GET' || !Object.hasOwn(courseMaps, name)) return json({ message: '地图不存在。' }, 404)
+      return new Response(courseMaps[name](), { headers: {
+        'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff', Vary: 'Cookie',
+      } })
+    }
     if (path === '/api/v1/bootstrap' && request.method === 'GET') return json({ mode: 'browser_local' })
     if (path === '/api/v1/guide/config' && request.method === 'GET') return json({ configured, key_saved: false, source: configured ? 'server' : 'none', provider: 'chatECNU', model: env.GEOVR_AI_MODEL || 'ecnu-plus', base_url: BASE })
     if (path === '/api/v1/guide/ask' && request.method === 'POST') {

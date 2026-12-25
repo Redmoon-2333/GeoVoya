@@ -118,7 +118,7 @@ test('login is independent, and deep links, data and course assets require a rea
     assert.equal(next.status,302)
     assert.equal(new URL(next.headers.get('location'),'https://course.example').searchParams.get('next'),path)
   }
-  for (const path of ['/api/v1/bootstrap','/api/v1/guide/config','/assets/course.js','/lessons/mountain-weather/teaching-data.js']) {
+  for (const path of ['/api/v1/bootstrap','/api/v1/guide/config','/api/v1/field-maps/reserve','/api/v1/field-maps/tea','/api/v1/field-maps/comparison','/assets/course.js','/lessons/mountain-weather/teaching-data.js']) {
     assert.equal((await worker.fetch(guest(path),env)).status,401)
   }
   const denied = await worker.fetch(req('/api/v1/bootstrap',null,{cookie:'tianmu_session=oldguest'}),env)
