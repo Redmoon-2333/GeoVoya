@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { ArrowUpRight, Download, Feather } from 'lucide-vue-next'
+import { entriesAt } from '../course/fieldNotes'
 import { storyScenes } from '../course/chapters'
 import { downloadText } from '../curriculum'
 
@@ -15,14 +16,29 @@ const initialTopic = topics.find(topic => saved.startsWith(topic.name + ' · '))
 const group = ref(initialTopic || topics[0]!)
 const reflection = ref(initialTopic ? saved.slice(initialTopic.name.length + 3) : saved)
 const draft = computed(() => group.value.name + ' · ' + reflection.value.trim())
-function sceneNotes(code: string) {
-  // 全景观察和土样读数来自不同地点，分开收录，避免后来记下的读数覆盖学生原话。
-  const tour = props.notes['tour-' + code]
-  return [tour && '全景观察 · ' + tour, props.notes[code], props.notes['topic-' + code], props.notes['quadrat-' + code]].filter(Boolean)
+const writing = ref<HTMLTextAreaElement>()
+const entries = computed(() => storyScenes
+  .filter(scene => scene.code !== '11')
+  .map(scene => ({ ...scene, list: entriesAt(props.notes, scene.code) }))
+  .filter(scene => scene.list.length))
+
+// 保留引用时的原话，重访样地再改手记时，旧结论不会跟着变化。
+function cite(code: string, label: string, text: string, use: '依据' | '疑点') {
+  const quote = '〔' + code + ' · ' + label + '〕' + text
+  if (reflection.value.includes(quote)) return
+  reflection.value = [reflection.value.trimEnd(), use + ' ' + quote].filter(Boolean).join('\n') + '\n'
+  nextTick(() => {
+    const field = writing.value
+    if (!field) return
+    field.focus({ preventScroll: true })
+    field.setSelectionRange(field.value.length, field.value.length)
+    field.scrollTop = field.scrollHeight
+    field.scrollIntoView({ block: 'nearest' })
+  })
 }
-const entries = computed(() => storyScenes.filter(scene => scene.code !== '11' && sceneNotes(scene.code).length))
 function exportJournal() {
-  const rows = storyScenes.flatMap(scene => sceneNotes(scene.code).map(text => scene.title + ' · ' + text))
+  const rows = storyScenes.flatMap(scene => entriesAt(props.notes, scene.code).map(item =>
+    scene.title + ' · ' + (item.key === scene.code ? '' : item.label + ' · ') + item.text))
   downloadText('天目山科考手记.md', rows.join('\n\n'))
 }
 </script>
@@ -37,13 +53,17 @@ function exportJournal() {
       <ol v-if="entries.length" class="evidence-list">
         <li v-for="s in entries" :key="s.code">
           <a :href="'#experience-' + s.code"><span>{{ s.code }}</span> {{ s.title }} <ArrowUpRight :size="14"/></a>
-          <p v-if="notes['tour-'+s.code]" class="tour-entry"><b>全景观察</b> {{ notes['tour-'+s.code] }}</p>
-          <p v-if="notes[s.code]">{{ notes[s.code] }}</p>
-          <p v-if="notes['topic-'+s.code]"><b>专题草记</b> {{ notes['topic-'+s.code] }}</p>
-          <p v-if="notes['quadrat-'+s.code]"><b>自主样方</b> {{ notes['quadrat-'+s.code] }}</p>
+          <div v-for="item in s.list" :key="item.key" class="evidence-clip">
+            <p><b>{{ item.label }}</b> {{ item.text }}</p>
+            <span v-if="reflection.includes('〔'+s.code+' · '+item.label+'〕'+item.text)">已摘入结论</span>
+            <div v-else role="group" :aria-label="s.title + item.label">
+              <button type="button" @click="cite(s.code,item.label,item.text,'依据')">用作依据</button>
+              <button type="button" @click="cite(s.code,item.label,item.text,'疑点')">列为疑点</button>
+            </div>
+          </div>
         </li>
       </ol>
-      <p v-else class="empty-observations">沿途点击「记入手记」，即可在这里回看观察与证据。</p>
+      <p v-else class="empty-observations">从一处观察开始。回到专题，选择「记入手记」，就能把发现带回这里。</p>
       <details class="journal-route">
         <summary>回看山行足迹</summary>
         <nav aria-label="我的山行足迹">
@@ -63,8 +83,9 @@ function exportJournal() {
         </label>
       </fieldset>
       <a class="revisit" :href="'#experience-'+group.code">回到该专题 <ArrowUpRight :size="14"/></a>
+      <p class="journal-prompt" v-if="entries.length">哪条记录支持你们的解释？哪一条值得再查？把它摘进结论，写下理由。</p>
       <label class="writing-area">小组结论与证据
-        <textarea v-model="reflection" rows="4" placeholder="根据哪项观察，你们怎样解释？还缺什么证据？"></textarea>
+        <textarea ref="writing" v-model="reflection" rows="6" placeholder="根据哪项观察，你们怎样解释？还缺什么证据？"></textarea>
       </label>
       <div class="journal-actions">
         <button type="button" :disabled="!reflection.trim() || draft === notes['11']" @click="emit('record', draft)">
@@ -80,15 +101,22 @@ function exportJournal() {
 </template>
 
 <style scoped>
-.tour-entry {white-space:pre-wrap;overflow-wrap:anywhere}
+.evidence-clip {margin:8px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.evidence-clip b,.evidence-clip span {font-weight:400;color:#80522a;font-size:15px}
+.evidence-clip button {border-bottom:1px solid #bfb292;margin:4px 16px 0 0;padding:5px 0;font:16px/1.6 var(--kai);min-height:40px;color:var(--accent)}
+.evidence-clip button:hover {border-color:currentColor}
+.evidence-clip button+button {color:#855521}
+.field-journal p.journal-prompt {margin:4px 0 18px;color:#415544}
+.field-journal .saved-conclusion {margin-top:14px;white-space:pre-wrap}
+.writing-leaf textarea {scroll-margin-bottom:30px}
 .field-journal {
   display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   background:#efe6cf;color:#293d31;border-block:3px double #a99169;
-  box-shadow:0 12px 25px #09160e44;font-family:var(--kai);
+  box-shadow:0 5px 18px #09160e18;font-family:var(--kai);
 }
 .journal-leaf {min-width:0;padding:clamp(22px,3vw,46px)}
-.evidence-leaf {background:linear-gradient(90deg,#ece0c3,#f5ecd7 88%,#d5c7aa);border-inline-end:1px solid #b5a282}
-.writing-leaf {background:linear-gradient(90deg,#dbcdb3,#f6eedb 6%,#f3ebd7)}
+.evidence-leaf {background:linear-gradient(90deg,#f6f1df,#fcf9ed 93%,#e3dac0);border-inline-end:1px solid #b5a282}
+.writing-leaf {background:linear-gradient(90deg,#e4dbc5,#fcf9ef 4%,#f9f5e9)}
 .journal-leaf header {display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #baab8d;padding-bottom:14px;margin-bottom:18px;color:#5e5946}
 .journal-leaf h5 {margin:0;color:#2f493b;font:400 clamp(25px,2.15vw,38px)/1.2 var(--brush)}
 .journal-leaf header span,.journal-topics legend,.writing-area,.field-journal .journal-route summary {font-size:15px}

@@ -5,7 +5,9 @@ import { ArrowRight, Bookmark, Check, ChevronDown, CircleHelp, Compass, FileStac
 import { useFieldworkStore } from '../stores/fieldwork'
 import { notify, reportError } from '../notice'
 import { topicDrafts, downloadText, photoCredit } from '../curriculum'
+import { useFieldNotes, entriesAt, studySites } from '../course/fieldNotes'
 import { localState } from '../localState'
+import FieldCitation from '../components/FieldCitation.vue'
 import EvidenceWorkbench from '../components/EvidenceWorkbench.vue'
 import ArgumentBoard from '../components/ArgumentBoard.vue'
 
@@ -19,6 +21,17 @@ const draft = computed(() => topicDrafts[themeId.value]!)
 const draftIndex = ref(0)
 const plans = localState<Record<string, string>>('research-plans', {})
 const ideas = localState<Record<string, string>>('question-ideas', {})
+const fieldNotes = useFieldNotes()
+const site = computed(() => studySites[themeId.value])
+const citation = computed(() => site.value
+  ? entriesAt(fieldNotes.value, site.value).map(item => item.label + ' · ' + item.text).join('\n')
+  : '')
+const ideaKey = computed(() => themeId.value + ':' + (theme.value.status === 'prototype' ? question.value?.id : draftIndex.value))
+const nextIdea = computed(() => [ideas.value[ideaKey.value], citation.value].filter(Boolean).join('\n'))
+function citeObservation() {
+  if (!citation.value || nextIdea.value.length > 2000 || ideas.value[ideaKey.value]?.includes(citation.value)) return
+  ideas.value[ideaKey.value] = nextIdea.value
+}
 const plan = ref<HTMLDialogElement>()
 const question = computed(() => theme.value.questions.find(item => item.id === route.query.question) || theme.value.questions[0])
 const questionIndex = computed(() => Math.max(0, theme.value.questions.findIndex(item => item.id === question.value?.id)))
@@ -54,14 +67,16 @@ async function collect(id: string) {
         </ol>
         <div class="question-note">
           <label class="field-label" for="question-idea"><Lightbulb :size="17" />我的初步想法</label>
-          <textarea id="question-idea" v-model="ideas[`${themeId}:${question?.id}`]" rows="7" maxlength="2000" placeholder="我看到了……&#10;我猜测可能是因为……&#10;还需要哪些证据来检验？"/>
+          <FieldCitation v-if="citation" :text="citation" :included="!!ideas[ideaKey]?.includes(citation)" :full="nextIdea.length > 2000" @cite="citeObservation" />
+          <textarea id="question-idea" v-model="ideas[ideaKey]" rows="7" maxlength="2000" placeholder="我看到了……&#10;我猜测可能是因为……&#10;还需要哪些证据来检验？"/>
           <p class="save-caption">每个问题的想法分别保存在当前浏览器。</p>
         </div>
       </div>
     </section></div>
     <section class="section-band"><div class="section-heading"><div><h2>选择要分析的照片</h2></div><span class="muted small">{{ theme.resource_ids.length }} 张实景照片</span></div><div class="resource-grid"><article v-for="id in theme.resource_ids" :key="id" class="resource-card"><StudyLink :to="`/explore?node=${store.resource(id).node_id}`" class="resource-image"><img :src="store.resource(id).thumbnail" :alt="store.resource(id).title" loading="lazy" /><span class="media-tag">实景照片</span></StudyLink><div class="resource-content"><h3>{{ store.resource(id).title }}</h3><p>{{ store.resource(id).focus }}</p><span class="resource-source">{{ photoCredit(store.resource(id).source) }}</span><div class="resource-actions"><StudyLink :to="`/explore?node=${store.resource(id).node_id}`" class="text-link">观察照片<ArrowRight :size="14" /></StudyLink><button class="icon-button" :title="store.isFavorite(id) ? '已收藏' : '收藏资料'" :aria-label="`${store.isFavorite(id) ? '已收藏' : '收藏'}${store.resource(id).title}`" :disabled="!!collecting || store.isFavorite(id)" @click="collect(id)"><Check v-if="store.isFavorite(id)" :size="18" /><Bookmark v-else :size="18" /></button></div></div></article></div></section>
   </template>
-  <section v-else class="draft-inquiry"><div class="inquiry-layout"><aside class="question-list"><h2>问题链</h2><button v-for="(title, index) in draft.questions" :key="title" :class="{ active: draftIndex === index }" @click="draftIndex = index"><span>0{{ index + 1 }}</span><strong>{{ title }}</strong><ArrowRight :size="15"/></button></aside><section class="question-content"><h2>{{ draft.questions[draftIndex] }}</h2><div class="method-note"><Lightbulb :size="21"/><p>可以查找{{ draft.needs }}。你准备比较哪些地点或时间？</p></div><label class="field-label" for="draft-idea">我的调查思路</label><textarea id="draft-idea" v-model="ideas[`${themeId}:${draftIndex}`]" rows="5" maxlength="2000" placeholder="我打算比较……&#10;我还需要找到……"/><p class="save-caption">每个问题的想法分别保存在当前浏览器。</p><div class="form-actions"><StudyLink to="/library" class="button primary"><Search :size="16"/>查阅课程资料</StudyLink><button class="button secondary" @click="plan?.showModal()">制定研究计划<ArrowRight :size="16"/></button></div><p class="source-line">建议成果形式：{{ draft.product }}。</p></section></div></section>
+  <section v-else class="draft-inquiry"><div class="inquiry-layout"><aside class="question-list"><h2>问题链</h2><button v-for="(title, index) in draft.questions" :key="title" :class="{ active: draftIndex === index }" @click="draftIndex = index"><span>0{{ index + 1 }}</span><strong>{{ title }}</strong><ArrowRight :size="15"/></button></aside><section class="question-content"><h2>{{ draft.questions[draftIndex] }}</h2><div class="method-note"><Lightbulb :size="21"/><p>可以查找{{ draft.needs }}。你准备比较哪些地点或时间？</p></div><FieldCitation v-if="citation" :text="citation" :included="!!ideas[ideaKey]?.includes(citation)" :full="nextIdea.length > 2000" @cite="citeObservation" />
+      <label class="field-label" for="draft-idea">我的调查思路</label><textarea id="draft-idea" v-model="ideas[ideaKey]" rows="5" maxlength="2000" placeholder="我打算比较……&#10;我还需要找到……"/><p class="save-caption">每个问题的想法分别保存在当前浏览器。</p><div class="form-actions"><StudyLink to="/library" class="button primary"><Search :size="16"/>查阅课程资料</StudyLink><button class="button secondary" @click="plan?.showModal()">制定研究计划<ArrowRight :size="16"/></button></div><p class="source-line">建议成果形式：{{ draft.product }}。</p></section></div></section>
   </template>
   <EvidenceWorkbench v-else-if="tab === 'workbench'" />
   <ArgumentBoard v-else @workbench="setTab('workbench')" @edit="resourceId => router.replace({ query: { ...route.query, tab: 'workbench', resource: resourceId } })" />

@@ -52,3 +52,158 @@ html.pocket-reader,.pocket-reader body { margin:0; padding:0; min-height:0; over
 .pocket-reader #archive .figures img { display:block; width:100%; max-height:140px; object-fit:contain }
 .pocket-reader #archive .figures button[aria-expanded=true] img { max-height:none }
 .pocket-reader #archive .figures span { display:block; padding:2px 4px; font-size:.88rem }
+
+/* 画卷和现场照片为底，纸面留给读数与操作。修改此文件时保持气象公开资源清单不变。 */
+:root {
+  --book-paper: #f7f4e8;
+  --book-ink: #203d32;
+  --book-forest: #163e32;
+  --book-ochre: #976628;
+  --book-line: #d7d3bf;
+  --book-leaf: #e7eee5;
+  --book-chart: #142f27;
+  --book-gold: #ebd29d;
+}
+body > header { background: var(--book-forest); color: var(--book-paper); padding-block: 9px; }
+body > header .brand { line-height: 1.4; }
+body > header .brand small { font-size: 12px; letter-spacing: .12em; }
+body > footer { background: var(--book-forest); color: var(--book-paper); font-size: 14px; }
+body :is(a,button,select,textarea,summary,input):focus-visible { outline: 2px solid #d99c43; outline-offset: 3px; }
+#intro.hero h1 { font-size: clamp(42px,9.5vw,128px); }
+#intro .hero-copy p { margin-inline: 0; }
+#intro .hero-copy p:not(.eyebrow,.subtitle), main > section:not(.hero) > h2 + p {
+  font-size: clamp(17px,1.35vw,22px);
+  line-height: 1.8;
+  max-width: 35em;
+}
+main > section:not(.hero) h2 { font-size: clamp(35px,4.2vw,64px); letter-spacing: .055em; }
+main section .eyebrow { font-size: clamp(13px,1.05vw,16px); letter-spacing: .1em; }
+main .chapter-step a:first-child, main .chapter-step a:last-child { font-size: clamp(17px,1.8vw,27px); letter-spacing: .04em; }
+main :is(#stations,#warm,#forest)::after {
+  background: linear-gradient(90deg,#0c251de6 0%,#0e291f99 42%,#0b211b22 84%),linear-gradient(0deg,#0c251dbf,transparent 35%);
+}
+#stations #mount .pin { background: #102e26e6 !important; border-radius: 3px; font-size: clamp(15px,1.45vw,22px); padding: 6px 10px; }
+#stations #mount .pin.visited { outline: 1px solid var(--book-gold); }
+#stations #stationInfo, #stations .station-ledger, #day .day-console, #cold .paper, #wet .wet-ballot {
+  --ink: var(--book-ink);
+  --muted: #52685a;
+  background: var(--book-paper);
+  border: 0;
+  border-top: 3px solid var(--book-ochre);
+  border-radius: 2px;
+  box-shadow: none;
+  color: var(--book-ink);
+}
+#stations #stationInfo { padding: clamp(15px,2vw,28px); }
+#stations #stationInfo .station-photo, #stations .ledger-leaf img { background: var(--book-leaf); }
+#stations #stationInfo .eyebrow { color: var(--book-ochre) !important; }
+#stations #stationInfo :is(h3, summary, p, small), #stations .station-ledger :is(strong, p, label, dt, .ledger-invite) { color: var(--book-ink); }
+#stations #stationInfo details, #stations .ledger-leaf { border-color: var(--book-line); }
+#stations .station-ledger small { color: #506352; }
+#stations .ledger-leaf dd { color: var(--book-forest); font-variant-numeric: tabular-nums; }
+#stations .station-ledger :is(button,summary,select):focus-visible { outline-color: var(--book-ochre); }
+#instrument .instrument, #day .dayScene, #cold .plant, #forest .flora-scroll { box-shadow: none; border-radius: 2px; }
+#day .dayRead, #wet .wet-pending { background: #102e26ee; color: var(--book-paper); }
+#day .day-console .controls label, #cold .paper label { font-size: 16px; color: var(--book-ink); }
+#cold .numbers :is(#coldHours,#coldMin), #cold #thresholdVal { color: var(--book-ochre); font-variant-numeric: tabular-nums; }
+#cold #coldChart { margin-bottom: 14px; }
+#cold #gddBox { margin-top: 14px; }
+#cold .paper .numbers { color: var(--book-ink); }
+#cold #gddBox small { color: #52685a !important; }
+#wet .wet-ballot { padding: clamp(14px,2vw,24px); }
+#wet .wet-ballot h3, #wet #wetCommit, #wet #wetGuessNote { color: var(--book-ink); }
+#wet #choices button { color: var(--book-ink); background: transparent; border-color: var(--book-line); font-size: clamp(17px,1.4vw,22px); }
+#wet #choices button span { color: var(--book-ochre); }
+#wet #choices button:hover { background: var(--book-leaf); }
+#wet #choices button:is([aria-pressed=true],.selected) { background: var(--book-forest); color: var(--book-paper); }
+#wet #choices button:is([aria-pressed=true],.selected) span { color: inherit; }
+#forest .flora-study { background: var(--book-paper); }
+#forest .flora-notebook textarea { color: var(--book-ink); border: 1px solid #819685; border-radius: 2px; padding-inline: 10px; font-size: 16px; }
+#forest .flora-notebook textarea::placeholder { color: #5a695c; }
+#archive .archive-volume { box-shadow: none; border-width: 1px; }
+#archive .scroll-title { white-space: nowrap; }
+#archive .atlas-lab .controls label { font-size: 15px; }
+#stations .ledger-leaf label select, #day .day-console select, #cold .paper select, #archive .atlas-lab .controls :is(select,input[type=date]) {
+  color-scheme: light;
+  background: #fffdf5;
+  border: 1px solid #879883;
+  border-radius: 3px;
+  color: var(--book-ink);
+  font-size: 16px;
+  min-height: 38px;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+#day #hour, #cold #threshold, #forest input[type=checkbox] { accent-color: var(--book-forest); }
+#intro .hero-copy .button, #instrument .split button, #stations .ledger-foot button, #day .day-console #play,
+#warm .thermal-journey button, #warm .paper button, #wet #wetReveal, #cold .paper button,
+#forest .flora-notebook button, #archive .collect-weather-volume, #archive .archive-volume .close-volume, #archive > button {
+  background: var(--book-forest);
+  border: 1px solid #bdab79;
+  border-radius: 3px;
+  color: var(--book-paper);
+  padding: 9px 16px;
+  min-height: 42px;
+  line-height: 1.4;
+  font-size: clamp(16px,1.3vw,20px);
+  letter-spacing: .035em;
+  box-shadow: none;
+}
+main section :is(#play, #wetReveal, .collect-weather-volume, .close-volume, .ledger-foot button, .thermal-journey button, .flora-notebook button, .paper button, .split button):hover:enabled,
+#intro .hero-copy a.button:hover { color: var(--book-paper); background: #285843; border-color: var(--book-gold); }
+#stations .ledger-foot button:disabled { color: var(--book-ink); background: var(--book-leaf); border-color: #b6bda9; opacity: 1; }
+#archive .collect-weather-volume:disabled { color: #ddd8be; border-color: #958c6d; background: transparent; }
+#warm .thermal-choices label { background: var(--book-paper); border: 1px solid var(--book-line); border-radius: 2px; color: var(--book-ink); }
+#warm .thermal-choices label:has(input:checked) { background: var(--book-leaf); border-color: var(--book-ochre); }
+#warm .thermal-choices small { color: #455b4a; font-size: 14px; }
+
+/* 维持原有曲线、图例与温湿度色标。窄屏时横向滚动绘图区，避免挤小刻度。 */
+#day #dayChart, #cold :is(#coldChart,#gddChart) { background: var(--book-chart); color: var(--book-paper); padding: 10px; border-radius: 2px; }
+#day #dayChart .chart, #cold .paper .chart { margin: 0; }
+#wet #wetResult, #warm #tempChartBox, html:not(.pocket-reader) #archive .archive-volume {
+  background: var(--book-chart);
+  box-shadow: none;
+  border: 1px solid #baa778;
+}
+@media (max-width: 760px) {
+  body > header { padding-inline: 12px; gap: 5px; }
+  body > header .brand { font-size: 18px; }
+  body > header .brand small { font-size: 11px; }
+  main :is(#stations,#warm,#forest)::after {
+    background: linear-gradient(180deg,#0b241dde, #0a261d77 320px,transparent 55%,#082119bd);
+  }
+  #intro.hero .hero-copy { padding-inline: 6px; }
+  #intro.hero h1 { font-size: clamp(40px,13vw,66px); }
+  #stations .station-ledger summary { padding-inline: 12px; }
+  #stations .ledger-body { padding-inline: 12px; }
+  #stations .ledger-invite { max-width: 45%; }
+  #stations .ledger-leaf { min-width: 0; }
+  #stations .ledger-leaf label { min-width: 0; }
+  #stations #mount .pin { gap: 8px; padding-inline: 6px; }
+  #day .day-console .controls { justify-content: flex-start; }
+  #day .day-console .controls label { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  #archive .scroll-shelf { gap: 14px 10px; padding-inline: 0; }
+  #archive .scroll-title { font-size: clamp(20px,5vw,26px); }
+  #archive .atlas-lab .controls label { max-width: 100%; }
+  #archive .atlas-lab .controls { justify-content: flex-start; }
+  main .chapter-step a:first-child,main .chapter-step a:last-child { gap: 4px; font-size: 17px; }
+  #day #dayChart, #cold :is(#coldChart,#gddChart), #wet #wetChart, #warm #tempChart, #archive #labChart {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #d6c7a6 #35544a;
+  }
+  #day #dayChart .chart, #cold .paper .chart, #wet #wetChart .chart, #warm #tempChart .chart, #archive #labChart .chart { min-width: 460px; max-height: none; }
+  main .chart text { font-size: 16px; }
+  main .chart text[text-anchor=end] { font-size: 14px; }
+}
+@media (max-width: 440px) {
+  #intro.hero .hero-copy p:not(.eyebrow,.subtitle) { font-size: 16px; }
+  main .chapter-step { gap: 7px; }
+  main .chapter-step .step-verse { letter-spacing: 0; }
+  #warm .thermal-choices { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  #warm .thermal-choices label, #stations #mount .pin, #archive .archive-scroll { transition: none; }
+}

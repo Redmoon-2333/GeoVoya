@@ -5,6 +5,8 @@ import { recordKey } from '../account'
 import { ArrowRight, BookOpenCheck, Compass, FileStack, FolderOpen, Map as MapIcon, NotebookPen, Sparkles } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { formatDate } from '../api'
+import { createMail, mailKey } from '../course/mountainMail'
+import { fieldNotesKey } from '../course/fieldNotes'
 import { studiedReserveKey } from '../course/fieldMaps'
 import { introVideos } from '../course/introVideos'
 import { adjacentFolio, folios, isChapterOpening, isTitleFolio, resolveFolio } from '../course/folios'
@@ -22,7 +24,9 @@ import { localState } from '../localState'
 import InlineChapter from '../components/InlineChapter.vue'
 
 provide(studiedReserveKey, ref(false))
+provide(mailKey, createMail())
 const fieldNotes = localState<Record<string, string>>('scene-field-notes', {})
+provide(fieldNotesKey, fieldNotes)
 const store = useFieldworkStore()
 const route = useRoute()
 const { modules, completed, currentTask } = useStudyModules()
@@ -479,10 +483,10 @@ onBeforeUnmount(() => {
 .mountain-book .rail-items :is(a,button):hover {color:#fff4d9}
 .mountain-book .rail-items :focus-visible {outline-offset:-3px}
 .mountain-book :deep(:is([id],input,textarea,select,button,a)) {scroll-margin-top:calc(var(--header-height) + 60px)}
-.mountain-book:not(.weather-open) .folio-steps {margin-left:auto}
+.mountain-book .folio-steps {margin-left:auto}
 @media(max-width:1100px) {
-  .mountain-book:not(.weather-open) .folio-steps {display:flex;flex:none}
-  .mountain-book:not(.weather-open) .folio-steps :deep(:is(a,button)) {
+  .mountain-book .folio-steps {display:flex;flex:none}
+  .mountain-book .folio-steps :deep(:is(a,button)) {
     position:static;transform:none;background:none;border:0;border-radius:0;box-shadow:none;
   }
 }
@@ -499,17 +503,17 @@ onBeforeUnmount(() => {
   .mountain-book .rail-items :is(a,button) {font-size:14px}
   .mountain-book .rail-items .rail-caption {font-size:14px}
 }
-/* 小屏把小目收进导航栏，照片分界线、观察框和翻页键都能直接碰到。 */
+/* 小目与翻页键共用导航栏，避免盖住观察框和手记的收录按钮。 */
 :global(body:has(.chapter-opening) .xiaomu-launcher .xiaomu-name),
 :global(body:has(.chapter-opening) .xiaomu-launcher .xiaomu-name small) {color:#1b4637}
-@media(max-width:1100px) {
-  .mountain-book.reading-page:not(.weather-open) .chapter-rail {padding-right:56px}
-  :global(body:has(.reading-page:not(.weather-open)) .guide-launcher.xiaomu-launcher) {
+@media screen {
+  .mountain-book.reading-page .chapter-rail {padding-right:56px}
+  :global(body:has(.reading-page) .guide-launcher.xiaomu-launcher) {
     top:var(--header-height);right:6px;bottom:auto;width:44px;height:44px;min-height:44px;padding:0;
   }
-  :global(body:has(.reading-page:not(.weather-open)) .xiaomu-launcher .xiaomu-avatar) {width:44px;height:44px}
-  :global(body:has(.reading-page:not(.weather-open)) .xiaomu-launcher .xiaomu-name) {display:none}
-  :global(body:has(.reading-page:not(.weather-open)) .xiaomu-reaction) {top:calc(var(--header-height) + 52px);bottom:auto}
+  :global(body:has(.reading-page) .xiaomu-launcher .xiaomu-avatar) {width:44px;height:44px}
+  :global(body:has(.reading-page) .xiaomu-launcher .xiaomu-name) {display:none}
+  :global(body:has(.reading-page) .xiaomu-reaction) {top:calc(var(--header-height) + 52px);bottom:auto}
 }
 @media(max-width:360px) {
   .mountain-book.reading-page .chapter-rail {gap:3px;padding-left:4px}

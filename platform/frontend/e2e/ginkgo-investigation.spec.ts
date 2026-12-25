@@ -1,0 +1,92 @@
+import { test, expect } from './student'
+
+test('第十站轻拂查看两处连接，按证据改判并把手记保存到本科考账号', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?demo=1#experience-10')
+  const scene = page.locator('#scene-10')
+  const study = scene.locator('.ginkgo-study')
+  const plate = study.locator('.ginkgo-section')
+  const strip = scene.locator('.field-note-strip')
+  const action = (name: string) => study.getByRole('button', { name, exact: true })
+  await expect(study).toBeVisible()
+  await expect(study.locator('.ginkgo-photos img')).toHaveCount(2)
+  await action('种子更新').press('Enter')
+  await expect(study).toContainText('种子萌发形成幼苗')
+  await expect(strip.getByRole('button')).toBeDisabled()
+  await plate.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.screenshot({ path: info.outputPath('ginkgo-start.png') })
+
+  async function brush(from: [number, number], to: [number, number]) {
+    const box = (await plate.boundingBox())!
+    const at = ([x, y]: [number, number]) => [box.x + x * box.width / 780, box.y + y * box.height / 465] as const
+    if (info.project.name.startsWith('mobile')) {
+      // 手机模式使用连续触摸事件，桌面保留鼠标拖动路径。
+      const session = await page.context().newCDPSession(page)
+      for (let i = 0; i <= 12; i++) {
+        const [x, y] = at([from[0] + (to[0] - from[0]) * i / 12, from[1] + (to[1] - from[1]) * i / 12])
+        await session.send('Input.dispatchTouchEvent', { type: i ? 'touchMove' : 'touchStart', touchPoints: [{ x, y }] })
+      }
+      await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await session.detach()
+      return
+    }
+    await page.mouse.move(...at(from))
+    await page.mouse.down()
+    await page.mouse.move(...at(to), { steps: 12 })
+    await page.mouse.up()
+  }
+
+  await brush([307, 269], [203, 321])
+  await expect(action('查看甲处剖面')).toHaveAttribute('aria-pressed', 'true')
+  await action('与母株分开').click()
+  await expect(study.locator('[role=status]')).toContainText('空隙')
+  await action('与母株相连').click()
+  await expect(study.locator('[role=status]')).toContainText('不一致')
+  await action('基部萌蘖').click()
+  await expect(strip).toContainText('甲处新干')
+  await expect(strip).not.toContainText('乙处')
+  await plate.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await brush([595, 271], [610, 395])
+  await expect(action('查看乙处剖面')).toHaveAttribute('aria-pressed', 'true')
+  await action('与母株分开').click()
+  await action('种子更新').click()
+  await expect(strip).toContainText('种群能否延续')
+  await action('基部萌蘖').click()
+  await expect(strip).not.toContainText('乙处幼苗')
+  await action('种子更新').click()
+  await expect(strip).toContainText('乙处幼苗')
+  await strip.getByRole('button', { name: '记入手记', exact: true }).click()
+  await expect(strip.getByRole('button')).toBeDisabled()
+  await page.reload()
+  await expect(strip).toContainText('支持种子更新')
+  await expect(plate.locator('.ginkgo-trace')).toHaveCount(2)
+  await plate.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.screenshot({ path: info.outputPath('ginkgo-found.png') })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('第十站可完全使用键盘，清空草稿不改写已保存手记', async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  if (info.project.name.startsWith('mobile')) await page.setViewportSize({ width: 320, height: 760 })
+  await page.goto('/?demo=1#experience-10')
+  const scene = page.locator('#scene-10')
+  const study = scene.locator('.ginkgo-study')
+  const strip = scene.locator('.field-note-strip')
+  const press = (name: string) => study.getByRole('button', { name, exact: true }).press('Enter')
+  await press('拂开乙处落叶')
+  await press('与母株分开')
+  await press('种子更新')
+  await strip.getByRole('button', { name: '记入手记', exact: true }).press('Enter')
+  await press('拂开甲处落叶')
+  await press('与母株相连')
+  await press('基部萌蘖')
+  await expect(strip).toContainText('甲处新干')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await study.screenshot({ path: info.outputPath('ginkgo-comparison.png') })
+  await press('重新观察')
+  await expect(study.locator('.ginkgo-trace')).toHaveCount(0)
+  await expect(strip).toContainText('乙处幼苗')
+  await expect(strip).not.toContainText('甲处新干')
+  await study.getByRole('link', { name: /返回山货簿/ }).click()
+  await expect(page).toHaveURL(/#experience-02$/)
+})

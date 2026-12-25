@@ -1,0 +1,157 @@
+/* 沿用邀请函的松绿、纸白和赭色。照片只在扉页作背景，读数和填写记录用实底。 */
+:root {
+  color-scheme: light;
+  --ink: #1c392f;
+  --muted: #53665a;
+  --accent: #19533e;
+  --accent-hover: #103c2e;
+  --on-accent: #fffdf5;
+  --marker: #875520;
+  --line: #b5bfac;
+  --hairline: #d6d8c8;
+  --pale: #e4ecdf;
+  --canvas: #f0eee3;
+  --paper: #fffdf6;
+  --field: #fffef9;
+  --glass: #f9f7ee;
+  --overlay: #fdfbf2;
+  --success: #245c3f;
+  --success-surface: #e2eeda;
+  --warning: #85501d;
+  --warning-surface: #faf0d8;
+  --error: #963b27;
+  --error-surface: #f7e3db;
+  --chart-1: #457956;
+  --chart-2: #206d82;
+  --chart-3: #a06f25;
+  --guide-type: TianmuReading, STKaiti, KaiTi, "华文楷体", serif;
+}
+.app-header, .app-header.home-header {
+  --marker: #edcf91;
+  --accent: #edcf91;
+  --on-accent: #14382b;
+  background: #102e25;
+  box-shadow: inset 0 -1px #e6d4aa2b;
+}
+.app-header::before, body:has(.learning-workspace)::before { content: none }
+.mountain-book .chapter-rail, .story-departure {
+  --accent: #f1d69c;
+  --marker: #e9c68b;
+  --on-accent: #133728;
+}
+.mountain-book.reading-page:not(.weather-open,.chapter-opening) {
+  background: var(--canvas);
+  --volume-rule: #cfc8b0;
+}
+.mountain-book.reading-page:not(.weather-open,.chapter-opening)::before {
+  background: linear-gradient(180deg,#e0e6da 0, #f4f2e8 30rem, #f3f0e6 100%);
+}
+.mountain-book .folio-scene .story-scene-work:not(#experience-05),
+.mountain-book .folio-scene .field-scroll,
+.mountain-book .folio-scene .field-scroll h4 { color: var(--ink) }
+.mountain-book .field-heading { margin-bottom: 18px; padding-bottom: 14px }
+.mountain-book .field-heading span { color: var(--marker); font: 17px var(--kai) }
+.mountain-book .field-heading h4 { font-size: clamp(27px,2.8vw,44px); letter-spacing: .04em }
+.mountain-book .folio-scene .field-scroll small:not(.mountain-post small),
+.mountain-book .folio-scene .scene-references :is(p,span),
+.mountain-book .folio-scene .field-scroll .fieldbook-text small { color: var(--muted) }
+.mountain-book .folio-scene .scene-references,
+.mountain-book .folio-scene .field-scroll a:not(.post-tools a),
+.mountain-book .folio-scene .scene-references a { color: var(--accent) }
+.mountain-book .folio-scene .scene-references summary,
+.mountain-book .folio-scene .topic-leaf summary { font: 19px/1.6 var(--kai); color: var(--ink) }
+.mountain-book .folio-scene .topic-leaf[open] { background: var(--glass) }
+.mountain-book .field-note-strip {
+  background: #e4eadd;
+  border-inline-start: 3px solid var(--accent);
+  color: var(--ink);
+}
+.field-note-strip > div, .field-citation { min-width: 0; overflow-wrap: anywhere }
+.mountain-book .field-note-strip strong { color: var(--accent) }
+.mountain-book .field-note-strip button, .mountain-book .topic-work button,
+.mountain-book .folio-scene .story-scene-work .story-button {
+  padding: 10px 20px;
+  margin-inline-end: 0;
+  min-height: 44px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border: 0;
+  border-radius: 4px;
+  font: 17px/1.45 var(--kai);
+}
+.mountain-book .field-note-strip button:disabled, .mountain-book .topic-work button:disabled {
+  color: #465647;
+  background: transparent;
+  border: 1px solid #a9b7a2;
+  opacity: 1;
+}
+.mountain-book .folio-work .field-notes {
+  color: var(--ink);
+  border: 1px solid var(--volume-rule);
+  background: var(--glass);
+}
+.mountain-book .folio-work .field-notes :is(h5,h6) { color: var(--ink) }
+.mountain-book .folio-work .field-notes :is(dt,figcaption) { color: var(--marker) }
+.mountain-book .folio-work .field-notes :is(input,select) {
+  color: var(--ink);
+  background: var(--paper);
+  accent-color: var(--accent);
+}
+.mountain-book .folio-work .field-notes .route-stops button { color: var(--ink) }
+.mountain-book .folio-work .field-notes .route-stops button:is([aria-pressed=true],:hover) {
+  color: var(--accent);
+  background: var(--pale);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.mountain-book .folio-work .field-notes .route-stops button { padding-inline: 12px }
+.mountain-book .folio-work .field-notes .route-stops button:hover small { color: var(--ink) }
+/* 学习活动从卷目与个人档案打开时共享一套版心。 */
+.mountain-book .folio-scene .story-activity {
+  width: min(92%,1600px);
+  margin-block: clamp(15px,2vw,32px) 56px;
+  border: 1px solid #cfcebb;
+  background: var(--glass);
+  box-shadow: 0 5px 20px #192d1a07;
+}
+.learning-workspace .page-heading, .inline-activity .page-heading {
+  color: var(--ink); min-height: 0;
+  padding-block: 12px 20px; border-bottom-color: #c9c7b2;
+}
+.learning-workspace .page-heading::before { content: none }
+:is(.learning-workspace,.inline-activity) .page-heading :is(h1,h2) { font: 400 clamp(27px,2.7vw,42px)/1.35 var(--guide-type) }
+:is(.learning-workspace,.inline-activity) .page-heading p { color: var(--muted); font-size: 14px }
+.learning-workspace .page-heading .button { color: var(--accent); border-color: var(--line); background: var(--paper) }
+.learning-workspace .page-heading .button:hover { background: var(--pale) }
+:is(.learning-workspace,.inline-activity) :is(.method-task,.question-content,.task-brief,.resource-item,.scope-notice,.panel) {
+  border-radius: 4px;
+  box-shadow: none;
+}
+:is(.learning-workspace,.inline-activity) :is(.task-how,.task-state,.tiny-label,.resource-source) {font-size:13px}
+.field-citation { background: var(--success-surface); padding: 16px 19px; margin: 14px 0; border-left: 3px solid var(--accent) }
+.field-citation p { margin-block: .4rem; white-space: pre-line }
+.field-citation button { min-height: 40px; color: var(--accent); text-decoration: underline; text-underline-offset: 4px }
+.guide-panel, .guide-panel-head, .guide-panel .xiaomu-name, .toast-notice { color: var(--ink) }
+@media(max-width:760px) {
+  .mountain-book .folio-scene .story-activity { width: calc(100% - 20px); padding: 15px 12px }
+  .mountain-book .field-heading span { font-size: 14px; padding-top: 7px }
+  .mountain-book .field-heading { margin-bottom: 12px; padding-bottom: 10px }
+  .mountain-book .field-note-strip { gap: 8px }
+}
+@media(min-width:1101px) {
+  .mountain-book .folio-scene .story-scene-work:not(#experience-05), .mountain-book .folio-scene .story-activity { width: min(100% - 144px,1600px) }
+}
+.module-progress-list .status-tag:not(.green,.amber) {color:#4c6557}
+.mountain-book .folio-scene .field-scroll .goods-item.needs-review small {color:#892f22}
+.mountain-book .harvest-desk .goods-route button:disabled {opacity:1;color:#716d5c}
+.mountain-book .field-scroll .harvest-desk .basket-target:disabled {opacity:1}
+.mountain-book .harvest-desk .goods-next:disabled {background:#e3e7da;color:#54624f;opacity:1}
+.mountain-book .folio-work .field-notes input[type=range] {accent-color:var(--accent);color-scheme:light}
+.mountain-book .folio-work .field-notes :is(input[type=range],select) {cursor:pointer}
+.mountain-book .folio-scene .field-scroll .basket-contents small {color:var(--ink)}
+.field-citation small {display:block;color:var(--muted)}
+@media(min-width:761px){
+  body:has(.learning-workspace) .guide-launcher.xiaomu-launcher {right:6px;bottom:20px;width:56px;min-height:60px;padding:0}
+  body:has(.learning-workspace) .guide-launcher .xiaomu-avatar {width:55px;height:55px}
+  body:has(.learning-workspace) .guide-launcher .xiaomu-name {display:none}
+  .main-content.learning-workspace {padding-inline:clamp(68px,5vw,88px)}
+}

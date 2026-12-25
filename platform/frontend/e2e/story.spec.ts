@@ -50,8 +50,13 @@ test('the story follows the prologue, six chapters and finale with the five task
     await expect(page.locator(`#scene-${scene} #chapter-${task} #activity-${task}`)).toBeVisible()
   }
   await page.goto('/?demo=1#experience-02')
-  await expect(page.locator('#scene-02 a.story-product', { hasText: '天目青顶' })).toHaveAttribute('href', '#experience-06')
-  await expect(page.locator('#scene-02 a.story-product', { hasText: '白果' })).toHaveAttribute('href', '#experience-10')
+  const harvest = page.locator('#experience-02 .harvest-desk')
+  // 找出原料后才出现该物产对应的研学地点。
+  for (const [tree, part, route] of [['茶树', '嫩芽或嫩笋', '06'], ['银杏', '种子或种仁', '10'], ['竹', '嫩芽或嫩笋', '09']]) {
+    await harvest.getByRole('button', { name: tree, exact:true }).click()
+    await harvest.getByRole('button', { name: part, exact:true }).click()
+    await expect(harvest.locator('a[href^="#experience-"]')).toHaveAttribute('href', '#experience-' + route)
+  }
 
   for (const code of sceneCodes) {
     await page.goto(`/?demo=1#scene-${code}`)
@@ -167,7 +172,20 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await expect(previous).toBeInViewport()
   await expect(next).toBeInViewport()
   const bounds = await next.boundingBox()
-  expect(Math.abs(bounds!.y + bounds!.height/2 - page.viewportSize()!.height/2)).toBeLessThan(2)
+  if (page.viewportSize()!.width <= 1100) {
+    // 窄屏把翻页键收在卷页栏，避免挡住气象站和读数。
+    const rail = (await page.locator('.chapter-rail').boundingBox())!
+    const guide = (await page.locator('.xiaomu-launcher').boundingBox())!
+    const first = (await previous.boundingBox())!
+    for (const box of [first, bounds!]) {
+      expect(box.y).toBeGreaterThanOrEqual(rail.y - 1)
+      expect(box.y + box.height).toBeLessThanOrEqual(rail.y + rail.height + 1)
+    }
+    expect(first.x + first.width).toBeLessThanOrEqual(bounds!.x + 1)
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(guide.x)
+  } else {
+    expect(Math.abs(bounds!.y + bounds!.height/2 - page.viewportSize()!.height/2)).toBeLessThan(2)
+  }
   await next.click()
   await expect(lesson.locator('#warm')).toBeVisible()
   await nav.getByRole('button', { name: '一日寒暑' }).click()
@@ -399,7 +417,7 @@ test('daylight artwork fits the viewport and humidity predictions reveal their d
 test('paired fieldwork panels stay aligned when their content changes', async ({ page }) => {
   await page.setViewportSize({width: 1440, height: 900})
   await page.emulateMedia({reducedMotion:'reduce'})
-  for (const [code, selector] of [['01','.geo-atlas'], ['05A','.belt-lab'], ['06','.folio-work'], ['11','.field-journal']] as const) {
+  for (const [code, selector] of [['01','.geo-atlas'], ['05A','.belt-lab'], ['06','.tea-work'], ['11','.field-journal']] as const) {
     await page.goto('/?demo=1#experience-'+code)
     const pair = page.locator('#experience-'+code+' '+selector).first()
     await expect(pair).toBeVisible()
@@ -456,14 +474,17 @@ test('spatial scene controls work from the map to the field notebook', async ({ 
   await page.goto('/?demo=1#experience-11')
   await expect(page.locator('#scene-11')).toContainText('仙人顶（约')
   await page.goto('/?demo=1#experience-02')
-  await page.locator('#scene-02').getByRole('button',{name:/翻转竹匾/}).click()
-  await page.locator('#scene-02 .harvest').getByRole('button',{name:/白果/}).click()
-  await expect(page.locator('#scene-02')).toContainText('银杏的种子')
+  const harvest = page.locator('#experience-02 .harvest-desk')
+  await harvest.getByRole('button',{name:'银杏',exact:true}).click()
+  await harvest.getByRole('button',{name:'种子或种仁'}).click()
+  await expect(harvest.getByRole('button',{name:'白果'})).toHaveAttribute('aria-pressed','true')
+  await expect(page.locator('#scene-02 .field-note-strip')).toContainText('银杏的种子')
   await page.goto('/?demo=1#experience-06')
   const slope = page.locator('#scene-06 .slope-map')
   const teaMap = slope.getByRole('button', {name:'查看茶园分布'})
   const hillside = slope.getByRole('button', {name:'山腰缓坡'})
-  const plant = page.locator('#scene-06').getByRole('button',{name:'在这里种茶'})
+  const teaAction = (name:string) => page.locator('#scene-06 .tea-work').getByRole('button',{name,exact:true})
+  const plant = teaAction('初选这面坡')
   async function consultTeaMap() {
     await teaMap.click()
     const tea = page.frameLocator('#scene-06 iframe.map-study')
@@ -484,8 +505,15 @@ test('spatial scene controls work from the map to the field notebook', async ({ 
     await expect(hillside).toHaveAttribute('aria-pressed','true')
   }
   await plant.click()
+  await teaAction('谷底').click()
+  await teaAction('模拟连雨').click()
+  await teaAction('再看晴风天').click()
+  await teaAction('山脊').click()
+  await teaAction('模拟晴风').click()
+  await hillside.click()
   if (hasSheet('tea')) await consultTeaMap()
-  await expect(page.locator('#scene-06')).toContainText('较合适')
+  await expect(page.locator('#scene-06 .tea-decision')).toContainText('较合适')
+  await expect(page.locator('#scene-06 .field-note-strip')).toContainText('我仍选山腰缓坡')
   await page.goto('/?demo=1#experience-08')
   await page.locator('#scene-08 .ph-bars').getByRole('button',{name:'1000 m'}).click()
   await expect(page.locator('#scene-08')).toContainText('pH 4.51')

@@ -1,66 +1,236 @@
-/* Adapt the supplied full-screen atlas to the course workspace. */
-* { letter-spacing: 0 !important; }
-button { border-radius: 6px; }
-.top { top: 14px; left: 16px; right: 16px; }
-.top > div:first-child, .leftStatement, .leftBottom, .notes { display: none; }
-.headerActions { width: 100%; justify-content: flex-start; gap: 6px; }
-.headerActions { max-width: none; }
-.headerActions button { font-size: 12px; }
-.headerActions button.active { color: #09241e; background: #b2edca; border-color: #b2edca; }
-.side { top: 76px; right: 16px; bottom: 150px; width: 248px; padding: 14px; border-radius: 8px; }
-.side .small { font-size: 11px; }
-.biomeBtn { min-width: 0; padding: 8px; }
+@import url("/story/fonts/type.css");
+
+/* 图鉴的独立页面和平台内嵌共用此文件。保留球体、气候图例、生态区矢量层的原始配色。 */
+:root {
+  --forest: #163e32;
+  --ink: #203d32;
+  --paper: #f7f4e8;
+  --leaf: #e7eee5;
+  --rule: #d7d3bf;
+  --ochre: #976628;
+  --secondary: #536557;
+  --kai: TianmuReading, STKaiti, KaiTi, serif;
+  --night: #102d26f5;
+  --cream: var(--paper);
+  --muted: #c6d5cb;
+  --line: #a5baa87a;
+  --glass: var(--night);
+  --a: #f2dfae;
+}
+button { border-radius: 3px; line-height: 1.4; }
+button:focus-visible, a:focus-visible { outline: 2px solid #d79b3f; outline-offset: 1px; }
+#boot span, #guideStepBadge strong, #learningGuide h2, .side h2, .kbHeader h2, .kbTitle, #tourCard h2,
+#referencePanel h3, body.refCompare #referencePanel h3, .mapLightHead h2 { font-family: var(--kai); font-weight: 400; }
+#boot p { color: var(--muted); font-size: 13px; }
+.top > div:first-child, .leftStatement, .leftBottom, .notes, .dockSub { display: none; }
+.sources { display: block; left: 14px; right: 14px; bottom: 4px; font-size: 11px; line-height: 1.45; color: #c4d2cb; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.error { top: 60px; max-width: calc(100% - 24px); }
+
+/* 探究引导和知识图鉴使用纸张底色。答题正误仍以绿色、红色和反馈文字区分。 */
+body.guided #stage { transform: translateX(-5%); }
+body.guided #guideStepBadge { left: 3.2vw; top: 16%; color: var(--paper); }
+#guideStepBadge strong { font-size: clamp(28px,3vw,40px); }
+#guideStepBadge span { color: #e6d3a1; font-size: 13px; }
+#learningGuide { position: absolute; padding: 16px 18px 28px; }
+#learningGuide .guidePanel, #knowledgeDialog .kbShell, #tourCard {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--ochre);
+  border-radius: 3px;
+  box-shadow: 0 8px 24px #04161047;
+  backdrop-filter: none;
+  scrollbar-width: thin;
+  scrollbar-color: #829987 transparent;
+}
+#learningGuide .guidePanel { width: clamp(328px,32vw,440px); padding: clamp(16px,1.8vw,26px); max-height: 100%; }
+#learningGuide .guideProgress { height: 3px; background: var(--rule); margin: 0 0 14px; }
+#learningGuide #guideFill { background: var(--forest); }
+#learningGuide .guideNumber, .tourEyebrow { color: var(--ochre); font-size: 12px; letter-spacing: .04em; }
+#learningGuide h2 { color: var(--forest); font-size: clamp(24px,2vw,30px); margin: 8px 0; }
+#learningGuide p, #tourCard p { color: var(--ink); line-height: 1.75; font-size: 15px; }
+#learningGuide .guidePrompt, .kbQuestion { font-size: 14px; color: var(--ink); line-height: 1.7; background: var(--leaf); border-left: 2px solid var(--ochre); border-radius: 0; margin: 12px 0; }
+#learningGuide :is(.guideOpts, .guideFeedback):empty { display: none; }
+#learningGuide .guideOpts { margin: 12px 0; gap: 6px; }
+#learningGuide .guideOption { padding: 8px 10px; color: var(--ink); font-size: 14px; border-color: #a4afa1; background: #fffcf4; }
+#learningGuide .guideOption:hover { border-color: var(--forest); }
+#learningGuide .guideOption.chosen { color: #13492d; border-color: #477458; background: #dcecd9; }
+#learningGuide .guideOption.wrong { color: #883516; border-color: #b86c4d; background: #fae5d7; }
+#learningGuide .guideFeedback { min-height: 0; color: #165438; font-size: 14px; }
+#learningGuide .guideFeedback.bad { color: #8d3e25; }
+#learningGuide .guideFoot { color: var(--secondary); font-size: 12px; line-height: 1.65; }
+#learningGuide .guideActions { display: grid; grid-template-columns: auto 1fr; gap: 6px; }
+#learningGuide .guideActions :is(#guideBack,#guideToggle,#guideRestore,#guideNext), #tourCard button, .kbClose {
+  border: 1px solid #869886;
+  background: #fffdf5;
+  color: var(--ink);
+  margin: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+  min-height: 36px;
+}
+#learningGuide .guideActions :is(#guideBack,#guideRestore,#guideToggle):hover:enabled, #tourCard button:hover:enabled, .kbClose:hover { background: var(--leaf); }
+#learningGuide .guideActions #guideToggle { grid-area: 2/1; }
+#learningGuide .guideActions #guideNext, #tourCard #tourNext, .kbAction a {
+  background: var(--forest);
+  color: var(--paper);
+  border-color: var(--forest);
+  min-width: 0;
+  font-weight: 600;
+}
+#learningGuide .guideActions #guideNext:hover:enabled, #tourCard #tourNext:hover:enabled, .kbAction a:hover { background: #285843; }
+#learningGuide .guideActions :is(#guideBack,#guideNext):disabled, #tourCard button:disabled { opacity: 1; cursor: default; color: #68766a; background: #e6e7da; border-color: #c8cbbd; }
+#tourCard { padding: 16px; overflow: auto; max-height: min(68vh,320px); }
+#tourCard h2 { font-size: 24px; margin: 8px 0; }
+#tourCard p { margin-bottom: 12px; }
+#knowledgeDialog, #mapLightbox, #freeTour { position: absolute; }
+#knowledgeDialog { padding: 14px; }
+#knowledgeDialog .kbShell { max-height: min(100%,860px); }
+.kbHeader, .kbNav, .kbFooter { border-color: var(--rule); }
+.kbHeader { padding: 14px 20px; }
+.kbHeader h2 { margin: 0; }
+.kbHeader p { margin: 3px 0 0; }
+.kbNavLabel, .kbItem small, .kbHeader p, .kbFooter, .kbEnglish { color: var(--secondary); font-size: 12px; }
+.kbItem, .kbLead, .kbFact span { color: var(--ink); font-size: 14px; }
+.kbItem { border-radius: 2px; padding: 8px 10px; }
+.kbItem:hover { background: var(--leaf); }
+.kbItem.active { color: var(--paper); background: var(--forest); }
+.kbItem.active small { color: var(--leaf); }
+.kbBody { padding: clamp(14px,2vw,28px); min-height: 0; }
+.kbPill { border: 0; padding: 0; font-size: 13px; color: var(--ochre); }
+.kbTitle, .kbFooter a { color: var(--forest); }
+.kbTitle { margin-top: 6px; font-size: clamp(24px,2.5vw,34px); }
+.kbFact { border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding-inline: 0; }
+.kbFact b, .kbQuestion b { color: var(--ochre); font-size: 13px; }
+.kbAction :is(button,a) { border-radius: 3px; font-size: 14px; }
+#knowledgeDialog .kbAction button { color: var(--paper) !important; background: var(--forest) !important; }
+
+/* 自由探索保留连续的暗色地图背景和色标，工具栏让出球体区域。 */
+.top { top: 10px; left: 14px; right: 14px; }
+.headerActions { width: 100%; max-width: none; justify-content: flex-start; gap: 5px; }
+.top .headerActions button {
+  font-size: 13px;
+  padding: 7px 10px;
+  color: var(--paper) !important;
+  background: var(--night) !important;
+  border: 1px solid var(--line) !important;
+}
+.top .headerActions :is(button,#tourOpen,#referenceBtn):is(.active,:hover,:focus-visible) {
+  color: var(--forest) !important;
+  background: var(--paper) !important;
+  border-color: var(--paper) !important;
+}
+#biomeMenu { display: none; }
+.side, .dock, .legend, .popup, body.refCompare #referencePanel, .mapLightInner {
+  color: var(--paper);
+  background: var(--night);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: none;
+  scrollbar-width: thin;
+}
+.side, body.refCompare .side { top: 64px; right: 14px; bottom: 95px; width: clamp(214px,21vw,286px); padding: 12px; height: auto; }
+.side h2, body.refCompare #referencePanel h3 { font-size: 21px; margin: 0; }
+.side .small, .focus p, .popup p, .biomeBtn small, .focus small { font-size: 12px; color: var(--muted); }
+.biomeBtn { min-width: 0; padding: 8px; background: transparent; }
 .biomeBtn > span:nth-child(2) { min-width: 0; }
 .biomeBtn strong { overflow-wrap: anywhere; }
+.swatch { box-shadow: none; }
 .focus { grid-template-columns: 62px 1fr; }
 .focus canvas { width: 62px; height: 62px; }
-.dock { bottom: 28px; width: calc(100% - 32px); max-width: 850px; border-radius: 8px; padding: 10px; }
-/* The tour highlight uses relative positioning for ordinary controls. */
+.dock { bottom: 25px; width: min(850px,calc(100% - 28px)); padding: 7px; }
 .dock.tourFocus { position: absolute; }
-.dockSub { display: none; }
 .modes button { min-height: 38px; padding: 7px; }
-.sources { left: 16px; right: 16px; bottom: 5px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.legend { left: 16px; bottom: 118px; padding: 9px; }
-.popup { left: 16px; bottom: 220px; width: min(330px, calc(100% - 32px)); }
+.modes button.active { background: var(--paper); color: var(--forest); }
+.legend { left: 14px; bottom: 92px; padding: 9px; font-size: 12px; }
+.popup { left: 14px; bottom: 92px; width: min(330px,calc(100% - 28px)); overflow: auto; max-height: calc(100% - 166px); }
+.popup button { font-size: 13px; min-height: 34px; }
 #referencePanel {
-  top: 66px !important;
-  bottom: 108px !important;
+  position: absolute !important;
+  top: 64px !important;
+  bottom: 92px !important;
+  left: 14px !important;
   height: auto !important;
-  width: min(360px, calc(100% - 32px)) !important;
+  width: min(350px,calc(100% - 28px)) !important;
   overflow-y: auto !important;
+  border-radius: 3px;
 }
-#referencePanel #ecoLegendDock { flex: 0 0 auto; max-height: 140px; }
-#learningGuide { padding: 14px 16px; }
-#learningGuide .guidePanel { max-height: calc(100% - 8px); }
-.error { top: 65px; max-width: calc(100% - 30px); }
-#biomeMenu { display: none; }
+#referencePanel #ecoLegendDock { flex: 0 0 auto; max-height: 168px; }
+#referencePanel #ecoState, #referencePanel p.refSource { font-size: 12px !important; }
+#referencePanel .ecoLegend button { font-size: 12px !important; }
+#referencePanel .ecoMiniHost, .mapPan, .ecoFullLegendSlot { border-radius: 2px; }
+#mapLightbox { padding: 10px; }
+.mapLightInner { width: min(100%,1300px); height: min(94vh,920px); padding: 12px; }
+.mapLightFooter { gap: 6px; }
+.mapLightFooter button { padding-inline: 9px; }
+
+@media (min-width: 701px) {
+  #learningGuide .guideActions {
+    position: sticky;
+    bottom: -1px;
+    background: var(--paper);
+    padding-block: 6px;
+  }
+}
+@media (max-width: 1040px) {
+  .top .headerActions button { font-size: 12px; padding-inline: 6px; }
+  .side, body.refCompare .side { top: 102px; }
+  #referencePanel { top: 102px !important; width: min(300px,calc(100% - 28px)) !important; }
+  body.guided #guideStepBadge { display: none; }
+  body.guided #stage { transform: translateX(-15%); }
+  #learningGuide { align-items: center; }
+}
+@media (max-width: 810px) {
+  .modes button { flex-basis: 18%; }
+  .mapLightFooter small { display: none; }
+}
 @media (max-width: 700px) {
-  .top { left: 10px; right: 10px; top: 10px; }
-  .headerActions { gap: 5px; }
-  .headerActions button { font-size: 11px; padding: 7px 8px; min-height: 34px; }
+  /* 球体仍由课件绘制。只移动整个观察区，保留拖动和点击坐标。 */
+  body.guided #stage { transform: translateY(-29%); }
+  #learningGuide { padding: 8px 10px 24px; justify-content: center; align-items: flex-end; }
+  #learningGuide .guidePanel { max-height: 58vh; padding: 9px 12px; width: 100%; }
+  #learningGuide .guideProgress { margin-bottom: 6px; }
+  #learningGuide h2 { margin: 4px 0; font-size: 22px; }
+  #learningGuide p { margin: 4px 0; font-size: 14px; line-height: 1.6; }
+  #learningGuide .guidePrompt { padding: 5px 9px; margin-block: 6px; line-height: 1.55; }
+  #learningGuide .guideActions { margin-top: 6px; gap: 4px; }
+  #learningGuide .guideFoot { margin-top: 8px; }
+  .top { top: 8px; left: 8px; right: 8px; }
+  .headerActions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
+  .top .headerActions button { padding: 5px 2px; font-size: 12px; min-height: 35px; }
   #biomeMenu { display: inline-block; }
-  .side { top: 94px; right: 10px; left: 10px; bottom: auto; width: auto; height: auto; max-height: 260px; z-index: 8; padding: 10px; }
+  .side, body.refCompare .side { inset: 133px 8px auto; width: auto; max-height: min(300px,calc(100% - 260px)); z-index: 10; padding: 10px; }
   .side .small, .focus { display: none; }
-  .sideHead { margin-bottom: 8px; }
-  .biomes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  .sideHead { margin-bottom: 6px; }
+  .biomes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
   .biomeBtn { min-height: 37px; gap: 8px; padding: 5px 8px; }
   .biomeBtn small { display: none; }
   .biomeBtn strong { font-size: 12px; }
   .swatch { height: 22px; flex-shrink: 0; }
-  .dock { bottom: 25px; width: calc(100% - 20px); padding: 7px; }
+  .dock { width: calc(100% - 16px); padding: 5px; }
   .modes { gap: 3px; }
-  .modes button { flex: 1 1 30%; min-height: 36px; font-size: 11px; padding: 6px 3px; }
-  .legend { left: 10px; bottom: 124px; }
-  .popup { left: 10px; bottom: 214px; width: calc(100% - 20px); padding: 10px; }
-  .popup p { font-size: 11px; }
-  .popup { top: 110px; bottom: auto; }
-  #referencePanel { top: 98px !important; }
-  #learningGuide { padding: 10px 10px 18px; justify-content: center; }
-  #learningGuide .guidePanel { max-height: 58vh; }
-  body.guided #guideStepBadge { display: none; }
-  .sources { display: block; left: 10px; right: 10px; }
+  .modes button { flex: 1 1 30%; min-height: 36px; font-size: 12px; padding: 5px 2px; }
+  .legend { left: 8px; bottom: 118px; }
+  .popup { left: 8px; bottom: 118px; width: calc(100% - 16px); padding: 10px; max-height: calc(100% - 255px); }
+  #referencePanel { left: 8px !important; top: 135px !important; bottom: 118px !important; width: calc(100% - 16px) !important; }
+  .kbHeader { padding: 10px 14px; }
+  .kbNav { flex-shrink: 0; padding: 6px; }
+  .kbFacts { grid-template-columns: 1fr; gap: 0; }
+  .mapLightInner { padding: 8px; }
+  .mapLightHead { padding: 0 0 8px; gap: 8px; }
+  .mapLightHead h2 { font-size: 21px; }
+  .ecoFullBody { flex-direction: column; gap: 6px; }
+  .ecoFullLegendSlot { width: auto; flex: 0 1 30%; min-height: 90px; overflow: auto; }
+  .ecoFullLegendSlot .ecoLegend { max-height: none; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ecoFullLegendSlot .ecoLegend button { font-size: 12px; }
+  .mapLightFooter button { flex: 1; padding: 5px 1px; }
+  .sourceInline { flex-basis: 100%; }
+  .sources { left: 9px; right: 9px; }
 }
-@media (max-width: 370px) {
-  .side, .popup { top: 132px; }
-  #referencePanel { top: 132px !important; }
+@media (max-width: 360px) {
+  .top .headerActions button { font-size: 11px; }
+  .modes button { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button, #boot, #learningGuide #guideFill { transition: none; }
 }

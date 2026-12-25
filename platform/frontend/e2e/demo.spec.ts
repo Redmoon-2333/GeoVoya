@@ -189,11 +189,9 @@ test('navigation returns home and the guide stays within reach', async ({ page }
   const before = await guide.boundingBox()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   expect(await guide.boundingBox()).toEqual(before)
-  if (mobile) {
-    const rail = (await page.locator('.chapter-rail').boundingBox())!
-    expect(before!.y).toBeGreaterThanOrEqual(rail.y)
-    expect(before!.y + before!.height).toBeLessThanOrEqual(rail.y + rail.height)
-  } else expect(before!.y + before!.height).toBeCloseTo(page.viewportSize()!.height - 24, 0)
+  const rail = (await page.locator('.chapter-rail').boundingBox())!
+  expect(before!.y).toBeGreaterThanOrEqual(rail.y)
+  expect(before!.y + before!.height).toBeLessThanOrEqual(rail.y + rail.height)
   if (mobile) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('link', { name: mobile ? '首页' : '天目寻境，课程入口', exact: true }).click()
   await expect(page.locator('#story-departure #field-invitation')).toBeVisible()

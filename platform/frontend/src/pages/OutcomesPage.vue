@@ -9,6 +9,7 @@ import { photoCredit } from '../curriculum'
 import { useUnsaved } from '../useUnsaved'
 import { useGuideDraft } from '../companion'
 import type { Artifact, ArtifactFields, Attachment } from '../types'
+import { useFieldNotes } from '../course/fieldNotes'
 import { outcomeTemplates } from '../course/outcomeTemplates'
 
 const store = useFieldworkStore()
@@ -26,6 +27,13 @@ const appliedTemplate = ref('')
 const activeTemplate = computed(() => outcomeTemplates.find((item) => item.id === appliedTemplate.value))
 const attachments = ref<Attachment[]>([])
 const form = reactive<ArtifactFields>({ theme_id: 'cryptomeria', title: '', summary: '', content: '', evidence_ids: [], status: 'draft' })
+const notes = useFieldNotes()
+const conclusion = computed(() => notes.value['11']?.trim() || '')
+const withConclusion = computed(() => [form.content, '小组手记 · ' + conclusion.value].filter(Boolean).join('\n\n'))
+const quoted = computed(() => !!conclusion.value && form.content.includes(conclusion.value))
+function quoteConclusion() {
+  if (conclusion.value && !quoted.value && withConclusion.value.length <= 30000) form.content = withConclusion.value
+}
 const baseline = ref(JSON.stringify(form))
 const dirty = computed(() => JSON.stringify(form) !== baseline.value)
 useGuideDraft('/outcomes', () => ({ label: '当前成果', saved: !dirty.value, data: { ...form, content: form.content.slice(0, 6000) } }))
@@ -114,7 +122,16 @@ async function upload(event: Event) {
 
   <div class="outcomes-layout">
     <section class="outcome-editor"><div class="section-heading"><div><h2>{{ current ? '完善研究成果' : '新的研究成果' }}</h2></div><div class="editor-status"><span v-if="dirty" class="status-tag amber">未保存</span><span v-else-if="current" class="status-tag green"><Check :size="13" />第 {{ current.version }} 版已保存</span><button class="icon-button" title="新建成果" aria-label="新建成果" :disabled="saving || uploading" @click="select()"><FilePlus2 :size="20" /></button></div></div>
-      <form @submit.prevent="save('draft')"><fieldset :disabled="saving"><label class="field-label" for="outcome-title">成果标题<span class="required-mark"> *</span></label><input id="outcome-title" v-model="form.title" required maxlength="120" :placeholder="activeTemplate?.titleHint || '为你的研究拟一个明确的标题'" /><label class="field-label" for="outcome-summary">核心观点</label><textarea id="outcome-summary" v-model="form.summary" rows="2" maxlength="500" :placeholder="activeTemplate?.summaryHint || '你目前的主要判断是什么？'" /><div class="section-heading template-heading"><h3>选择成果类型</h3><span class="muted small">选一种，填入相应的写作提纲</span></div><div class="template-actions"><button v-for="template in outcomeTemplates" :key="template.id" type="button" class="button secondary compact" :title="template.summaryHint" :disabled="saving" @click="applyTemplate(template.id)">{{ template.label }}</button></div><label class="field-label" for="outcome-content">研究正文</label><textarea id="outcome-content" v-model="form.content" class="outcome-content" rows="12" maxlength="30000" placeholder="研究问题&#10;&#10;观察与证据&#10;&#10;解释与论证&#10;&#10;局限及进一步调查" />
+      <form @submit.prevent="save('draft')"><fieldset :disabled="saving"><label class="field-label" for="outcome-title">成果标题<span class="required-mark"> *</span></label><input id="outcome-title" v-model="form.title" required maxlength="120" :placeholder="activeTemplate?.titleHint || '为你的研究拟一个明确的标题'" /><label class="field-label" for="outcome-summary">核心观点</label><textarea id="outcome-summary" v-model="form.summary" rows="2" maxlength="500" :placeholder="activeTemplate?.summaryHint || '你目前的主要判断是什么？'" /><div class="section-heading template-heading"><h3>选择成果类型</h3><span class="muted small">选一种，填入相应的写作提纲</span></div><div class="template-actions"><button v-for="template in outcomeTemplates" :key="template.id" type="button" class="button secondary compact" :title="template.summaryHint" :disabled="saving" @click="applyTemplate(template.id)">{{ template.label }}</button></div>
+        <details v-if="conclusion" class="field-citation">
+          <summary>从小组手记摘录结论</summary>
+          <p>{{ conclusion }}</p>
+          <button type="button" :disabled="quoted || withConclusion.length > 30000" @click="quoteConclusion">
+            {{ quoted ? '正文已包含这段结论' : withConclusion.length > 30000 ? '篇幅不足，请摘录关键一句' : '追加到正文末尾' }}
+          </button>
+          <small>摘录可在正文里修改。引用论证板上的照片和分析，请在下方勾选。</small>
+        </details>
+        <label class="field-label" for="outcome-content">研究正文</label><textarea id="outcome-content" v-model="form.content" class="outcome-content" rows="12" maxlength="30000" placeholder="研究问题&#10;&#10;观察与证据&#10;&#10;解释与论证&#10;&#10;局限及进一步调查" />
         <div class="section-heading evidence-heading"><h3>引用论证板证据</h3><StudyLink to="/inquiry?tab=board" class="text-link small">回看论证板<ArrowRight :size="14" /></StudyLink></div><div v-if="!cited.length && !removedCitations.length" class="inline-empty"><FileText :size="20" /><span>可以先保存草稿。归档前，请到「专题探究」分析一张照片，把证据加入论证板。</span></div><label v-for="item in cited" :key="item.id" class="evidence-choice"><input v-model="form.evidence_ids" type="checkbox" :value="item.id" /><span><strong>{{ store.resource(item.favorite_id).title }}</strong><small>{{ item.observed }}</small></span></label><p v-if="removedCitations.length" class="validation-note">有证据已移出论证板。请取消勾选，或到证据工作台重新加入后再保存。</p>
         <label v-for="id in removedCitations" :key="id" class="evidence-choice"><input v-model="form.evidence_ids" type="checkbox" :value="id" /><span><strong>{{ store.resource(id)?.title || '原先引用的证据' }}</strong><small>已移出论证板</small></span></label>
       </fieldset><div class="form-actions outcome-actions"><button type="submit" class="button secondary" :disabled="saving || !form.title.trim()"><Save :size="16" />保存草稿</button><button type="button" class="button" :class="form.status === 'archived' && !dirty ? 'secondary' : 'primary'" :disabled="saving || !form.title.trim() || !form.content.trim() || !form.evidence_ids.length" @click="save('archived')"><Archive :size="16" />保存并归档</button><StudyLink v-if="form.status === 'archived' && !dirty" to="/feedback#reflection-text" class="button primary">进入学习反思<ArrowRight :size="16" /></StudyLink><a v-if="current" :href="`/api/v1/artifacts/${current.id}/export`" class="button subtle" download><Download :size="16" />导出已保存版本</a></div><p v-if="saveError" class="form-error" role="alert">{{ saveError }} 写下的内容还在，请留在本页重试。</p><p v-if="blocker" class="action-hint">{{ blocker }}</p><p class="save-caption">{{ current ? `上次保存 ${formatDate(current.updated_at)} · ${current.status === 'archived' ? '已归档' : '草稿'}` : '尚未保存' }}</p></form>

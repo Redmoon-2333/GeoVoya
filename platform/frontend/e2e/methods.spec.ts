@@ -133,11 +133,13 @@ test('the tenth observation awards a plant scroll with durable illustrated notes
   await expect(book.getByLabel('我的野外记录')).toHaveCount(0)
 })
 
-test('the backpack displays a product collected from the actual bamboo tray', async ({page})=>{
+test('the backpack displays a product identified in the harvest survey', async ({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto('/?demo=1#experience-02')
-  const tray=page.locator('.harvest')
-  await tray.getByRole('button',{name:'天目青顶'}).click()
+  const tray=page.locator('#experience-02 .harvest-desk')
+  await tray.getByRole('button',{name:'茶树',exact:true}).click()
+  await tray.getByRole('button',{name:'嫩芽或嫩笋'}).click()
+  await expect(tray.getByRole('button',{name:'天目青顶'})).toBeVisible()
   await page.getByRole('button',{name:'收藏这件物产'}).click()
   await page.getByRole('button',{name:'研学背包',exact:true}).click()
   const pack=page.getByRole('dialog',{name:'研学背包',exact:true})
@@ -148,7 +150,7 @@ test('the backpack displays a product collected from the actual bamboo tray', as
   await expect(pack.locator('.product-tags li')).toContainText('茶树的嫩芽、嫩叶用于制茶。')
   await expect(page).toHaveURL(/#experience-02$/)
   await expect(pack.locator('.product-tags svg')).toBeVisible()
-  await pack.getByRole('link',{name:'回到临安竹匾'}).click()
+  await pack.getByRole('link',{name:'回到临安山货簿'}).click()
   await expect(pack).not.toBeVisible()
   await expect(tray).toBeVisible()
 })
