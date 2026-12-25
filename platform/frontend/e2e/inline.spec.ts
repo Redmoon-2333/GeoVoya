@@ -21,9 +21,9 @@ async function enterMethods(page: Page) {
 }
 
 async function fromIndex(page: Page, task: 'methods' | 'explore' | 'inquiry' | 'outcomes' | 'feedback') {
-  await page.getByRole('link', { name: '卷目', exact: true }).click()
-  await expect(page.locator('.expedition-index')).toBeVisible()
-  await page.locator(`.expedition-index a[href="#activity-${task}"]`).click()
+  await page.getByRole('button', { name: '卷目', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: '研学卷目' })).toBeVisible()
+  await page.locator(`.chapter-directory a[href="#activity-${task}"]`).click()
   await expect(page.locator(`#activity-${task}`)).toBeVisible()
 }
 
@@ -137,7 +137,9 @@ test('sections keep separate questions and protect unsaved work during chapter n
   await expect(method.locator('.method-task > h2')).toHaveText(methodHeading)
   await expect(outcome.locator('#outcome-title')).toHaveValue(draft)
   await page.goBack()
-  await expect(page.locator('.expedition-index')).toBeVisible()
+  // 侧边卷目不新增历史条目，返回时应直接回到刚才的成果草稿。
+  await expect(outcome.locator('#outcome-title')).toBeVisible()
+  await expect(outcome.locator('#outcome-title')).toHaveValue(draft)
   await page.goForward()
   await expect(page).toHaveURL(/study=inquiry.*#activity-inquiry$/)
   await expect(second).toBeVisible()

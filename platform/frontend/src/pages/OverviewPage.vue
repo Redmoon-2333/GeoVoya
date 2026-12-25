@@ -8,12 +8,13 @@ import { formatDate } from '../api'
 import { studiedReserveKey } from '../course/fieldMaps'
 import { introVideos } from '../course/introVideos'
 import { adjacentFolio, folios, isChapterOpening, isTitleFolio, resolveFolio } from '../course/folios'
-import { storyChapters, type StoryScene } from '../course/chapters'
+import { storyChapters, type SceneImage, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
 import GeographyTour from '../components/GeographyTour.vue'
 import VolumeTransition from '../components/VolumeTransition.vue'
+import ChapterDirectory from '../components/ChapterDirectory.vue'
 import FolioSteps from '../components/FolioSteps.vue'
 import MountainWeatherLesson from '../components/MountainWeatherLesson.vue'
 import SceneFieldwork from '../components/SceneFieldwork.vue'
@@ -78,8 +79,8 @@ function openGuide() {
 }
 
 // Each backdrop is assigned to its scene, with the source and identification shown in the caption.
-const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
-  '02': {src:'/story/geography/ginkgo-seed.webp',caption:'临安新三宝 · 白果种子及剖面',credit:'Genet · CC BY-SA 3.0 · 原图转为 WebP'},
+const sceneArt: Record<string, SceneImage> = {
+  '02': {src:'/story/geography/ginkgo-seed.webp',caption:'临安新三宝 · 白果种子及剖面',credit:'Genet · CC BY-SA 3.0 · 原图转为 WebP',href:'https://commons.wikimedia.org/wiki/File:Ginkgo_biloba_-_fruit.JPG'},
   '03': {src:'/story/geography/forest-stone-steps.webp',caption:'古道场景 · 林间石阶',credit:'地理组提供'},
   '04': {src:'/story/geography/temple-context.webp',caption:'寺院环境配图 · 拍摄地点不详',credit:'地理组提供'},
   '05': {src:'/lessons/mountain-weather/assets/site1500.jpg',caption:'1500 米站 · 实地安装照片',credit:'山间寒暖录'},
@@ -87,7 +88,7 @@ const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
   '06': {src:'/lessons/images/87844033495189d0f5a3.webp',caption:'坡向与生境 · 教学示意',credit:'地理组课程图示'},
   '08': {src:'/story/geography/exposed-tree-bark.webp',caption:'树干表面裸露 · 形态观察',credit:'地理组提供'},
   '09': {src:'/lessons/images/b167f74f1071464ebb85.webp',caption:'森林剖面 · 地上地下关系示意',credit:'地理组课程图示'},
-  '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 原图转为 WebP'},
+  '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 原图转为 WebP',href:'https://commons.wikimedia.org/wiki/File:Ginkgo_biloba_-_leaves.jpg'},
 }
 const destination = computed(() => resolveFolio(route.hash,route.query.study))
 const pageIndex = ref(destination.value)
@@ -121,8 +122,11 @@ let preference: MediaQueryList | undefined
 function syncMotion() { systemReduced.value = !!preference?.matches }
 async function arrive() {
   await nextTick()
-  if (route.hash === '#route-paper') unfoldRoute()
-  if (['#current-task','#reflection-text','#activity-tools'].includes(route.hash)) {
+  if (route.hash === '#route-paper') {
+    unfoldRoute()
+    await nextTick()
+  }
+  if (['#route-paper','#current-task','#reflection-text','#activity-tools'].includes(route.hash)) {
     document.getElementById(route.hash.slice(1))?.scrollIntoView({block:'start'})
   } else {
     window.scrollTo({top:0,behavior:'instant'})
@@ -140,6 +144,10 @@ function revealRailNode() {
   const rail = subnavigation.value
   const active = rail?.querySelector<HTMLElement>('[aria-current]')
   if (!rail || !active) return
+  if (rail.clientWidth && getComputedStyle(rail).scrollSnapType.includes('mandatory')) {
+    rail.scrollLeft = active.closest('li')!.getBoundingClientRect().left - rail.getBoundingClientRect().left + rail.scrollLeft
+    return
+  }
   const item = active.getBoundingClientRect()
   const viewport = rail.getBoundingClientRect()
   if (item.left < viewport.left) rail.scrollLeft += item.left - viewport.left - 8
@@ -207,10 +215,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05'), 'map-page': isPage('experience-01') || isPage('experience-06') }">
+  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05'), 'chapter-opening': isTitle, 'reading-page': !isPage('story-departure') }">
     <h1 v-if="!isTitle" class="sr-only">{{ folio.chapter.label }} · {{ folio.title }}</h1>
     <nav class="folio-bar chapter-rail" aria-label="卷页导航">
-      <a class="index-link" href="#route-paper">卷目</a>
+      <ChapterDirectory :current="contentPage.id" :modules="modules" :notes="fieldNotes" />
       <div ref="subnavigation" class="rail-items" :aria-label="isPage('experience-05') ? '山间寒暖录篇目' : '本章篇目'" role="group">
         <ol class="rail-path">
           <li>
@@ -235,23 +243,34 @@ onBeforeUnmount(() => {
           </template>
         </ol>
       </div>
+      <FolioSteps v-if="!isPage('story-departure') || letterOpen" :index="pageIndex" :lesson="isPage('experience-05') ? weatherLesson : undefined" />
     </nav>
     <VolumeTransition ref="transition" />
-    <FolioSteps v-if="!isPage('story-departure') || letterOpen" :index="pageIndex" :lesson="isPage('experience-05') ? weatherLesson : undefined" />
     <section v-if="isTitle" class="folio-title-page" :id="folio.id" :data-folio="folio.id" aria-labelledby="chapter-heading scene-heading">
       <div class="title-chapter">
-        <p>{{ folio.chapter.label }}</p>
+        <img :src="activeBackdrop.src" :alt="activeBackdrop.caption" />
+        <p class="title-number">{{ folio.chapter.label }}</p>
         <h1 id="chapter-heading">{{ folio.chapter.name }}</h1>
         <p class="title-lead">{{ folio.chapter.summary }}</p>
+        <p class="title-credit">
+          <a v-if="activeBackdrop.href" :href="activeBackdrop.href" target="_blank" rel="noopener noreferrer">{{ activeBackdrop.credit }}</a>
+          <template v-else>{{ activeBackdrop.credit }}</template>
+        </p>
       </div>
       <div class="title-scene">
-        <p>场景 {{ folio.scene.code }}<template v-if="activeTask"> · {{ folio.scene.title }}</template></p>
+        <p class="scene-number">场景 {{ folio.scene.code }}<template v-if="activeTask"> · {{ folio.scene.title }}</template></p>
         <h2 id="scene-heading">{{ activeTask?.title || folio.scene.title }}</h2>
         <p class="title-lead">{{ activeTask ? taskCopy[activeTask.id].text : folio.scene.text }}</p>
         <p v-if="activeTask" class="title-question">{{ taskCopy[activeTask.id].question }}</p>
         <a class="title-enter" :href="'#'+contentPage.id">
           {{ folio.scene.code === '03' ? '开始望闻问切' : activeTask ? '开始学习活动' : folio.scene.code === '05' ? '展开山间寒暖录' : '进入研学' }}<ArrowRight :size="18"/>
         </a>
+        <nav class="title-stops" aria-label="本章各站" v-if="chapterPages.length > 1">
+          <a v-for="item in chapterPages" :key="item.id" :href="'#' + item.id" :aria-current="item.id === contentPage.id ? 'step' : undefined">
+            <span>{{ item.id.startsWith('activity-') ? '活动' : item.id === 'module-tools' ? '工具' : item.scene.code }}</span>
+            {{ item.title }}<ArrowRight :size="15" aria-hidden="true" />
+          </a>
+        </nav>
       </div>
     </section>
   <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
@@ -376,30 +395,75 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .mountain-book:has(.volume-turn) .mountain-envelope:not([open]) {animation-play-state:paused}
+.chapter-opening::before {display:none}
 .folio-title-page {
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;align-items:start;gap:clamp(36px,6vw,110px);
-  width:min(100%,1680px);min-height:calc(100svh - var(--header-height) - 48px);margin:auto;padding:60px clamp(60px,8vw,150px);
-  font-family:var(--kai);color:#f4ebd5;text-shadow:0 1px 6px #14291e;
+  display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);
+  min-height:calc(100svh - var(--header-height) - 48px);
+  font-family:var(--kai);background:#f7f4e8;color:#1a3a30;
 }
-.title-scene {padding-inline-start:clamp(22px,3vw,52px);border-inline-start:1px solid #d0bd8b78}
 .folio-title-page p {margin:0}
-.folio-title-page :is(h1,h2) {font:400 clamp(29px,3.55vw,65px)/1.23 var(--brush);color:#fff0c9;margin:14px 0 20px;text-wrap:balance}
-.folio-title-page h2 {font-size:clamp(26px,2.8vw,48px)}
-.folio-title-page .title-lead,.title-question {max-width:35em;font-size:clamp(16px,1.22vw,20px);line-height:1.85}
-.title-enter {display:inline-flex;align-items:center;gap:14px;min-height:44px;margin-top:16px;color:#f0dbab;border-bottom:1px solid #d4b478}
-.title-enter:hover,.title-enter:focus-visible {color:#fff4cd;border-bottom-color:currentColor}
-@media(max-width:700px) {
-  .folio-title-page {grid-template-columns:1fr;gap:22px;padding:45px clamp(46px,8vw,60px)}
-  .title-scene {border-inline-start:0;border-top:1px solid #d0bd8b78;padding:20px 0 0}
+.title-chapter,.title-scene {
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+  padding:clamp(56px,8vh,112px) clamp(58px,6vw,140px);
 }
+.title-chapter {
+  position:relative;isolation:isolate;justify-content:flex-end;color:#fff9e9;background:#203b30;
+}
+.title-chapter img,.title-chapter::before {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;
+}
+.title-chapter::before {content:'';z-index:-1;background:linear-gradient(0deg,#0d241e 0%,#0e271fcc 31%,#0c261c54 68%,transparent)}
+.title-number,.scene-number {display:flex;align-items:center;gap:16px;letter-spacing:.12em;color:#ffe6ac;font:18px/1.5 var(--kai)}
+.title-number::before,.scene-number::before {content:'';background:currentColor;height:1px;width:44px}
+.title-chapter h1 {margin:14px 0 20px;font:400 clamp(36px,4.15vw,86px)/1.24 var(--brush);color:#fff3d2;text-wrap:balance;text-shadow:0 2px 14px #0d231e88}
+.title-lead,.title-question {max-width:34em;font-size:clamp(17px,1.28vw,22px);line-height:1.85;text-wrap:pretty}
+.title-credit a {text-decoration:underline;text-underline-offset:3px}
+.title-chapter .title-credit {margin-top:24px;opacity:.8;font:12px/1.5 sans-serif}
+.title-scene {padding-left:clamp(40px,5vw,108px);padding-right:max(134px,7.2vw)}
+.scene-number {color:#815b21;letter-spacing:.05em}
+.title-scene h2 {font:400 clamp(32px,3.1vw,64px)/1.3 var(--brush);color:#143f32;margin:14px 0 20px;text-wrap:balance}
+.title-scene .title-lead {color:#354d43}
+.title-scene .title-question {margin-top:14px;border-inline-start:2px solid #b69353;padding-left:15px}
+.title-enter {
+  display:inline-flex;align-items:center;justify-content:space-between;gap:30px;min-height:48px;margin-top:28px;
+  padding:10px 24px;border-radius:4px;background:#1b4a38;color:#fff7dc;font-size:18px;
+}
+.title-enter:hover,.title-enter:focus-visible {background:#2b624b}
+.title-stops {display:grid;width:100%;max-width:36em;margin-top:clamp(28px,6vh,80px);border-top:1px solid #cabf9f}
+.title-stops a {
+  display:grid;grid-template-columns:3em 1fr auto;align-items:center;
+  color:#41574b;border-bottom:1px solid #d8d2bf;min-height:44px;font-size:16px;
+}
+.title-stops span {font:13px/1.4 sans-serif;color:#806231}
+.title-stops a[aria-current] {font-weight:700;color:#154733}
+.title-stops a:hover {background:#e8eadc}
+@media(max-width:1100px) {
+  .title-chapter,.title-scene {padding:40px clamp(26px,4vw,52px) 64px}
+}
+@media(max-width:760px) {
+  .folio-title-page {grid-template-columns:1fr;min-height:auto}
+  .title-chapter,.title-scene {padding:26px clamp(20px,6vw,38px)}
+  .title-chapter {min-height:clamp(236px,36svh,340px)}
+  .title-chapter::before {background:linear-gradient(0deg,#0b211cee 3%,#0b211cc2 48%,#0b211c24)}
+  .title-chapter h1 {font-size:clamp(29px,7.6vw,38px);margin:6px 0}
+  .title-number,.scene-number {font-size:15px}
+  .title-number::before,.scene-number::before {width:28px}
+  .title-chapter .title-lead {font-size:15px;line-height:1.6}
+  .title-chapter .title-credit {margin-top:12px;font-size:11px}
+  .title-scene {padding-bottom:96px}
+  .title-scene h2 {margin:8px 0;font-size:29px}
+  .title-scene .title-lead,.title-question {font-size:16px;line-height:1.65}
+  .title-enter {min-height:44px;margin-top:18px}
+}
+
 .invitation-actions {display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;margin:24px auto 8px}
-/* A single secondary rail sits immediately below the chapter progress line. */
+/* 章节导航跟随页面，给正文里的输入框和锚点留出两行导航的高度。 */
 .mountain-book .chapter-rail {
-  position:relative;z-index:2;display:flex;align-items:center;gap:clamp(10px,1.5vw,25px);
-  min-width:0;padding:0 clamp(16px,3.5vw,66px);background:linear-gradient(#162c23cf,#162c237a);
+  position:sticky;top:var(--header-height);z-index:16;display:flex;align-items:center;gap:clamp(10px,1.5vw,25px);
+  min-width:0;padding:0 clamp(16px,3.5vw,66px);background:#18372e;box-shadow:inset 0 -1px #dfc99338;
 }
 .mountain-book.weather-open .chapter-rail {position:absolute;inset:var(--header-height) 0 auto}
-.chapter-rail .index-link {flex:none;white-space:nowrap}
+.chapter-rail .index-link {padding-right:16px;background:linear-gradient(#a7a98570,#a7a98570) center right / 1px 19px no-repeat}
 .chapter-rail .rail-items {min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
 .rail-path {display:flex;align-items:center;width:max-content;max-width:none;padding:0;margin:0;list-style:none}
 .rail-path li {display:flex;align-items:center;flex:none}
@@ -414,13 +478,42 @@ onBeforeUnmount(() => {
 .mountain-book .rail-items [aria-current] {color:#ffe2a1;border-bottom-color:#dfbd7f}
 .mountain-book .rail-items :is(a,button):hover {color:#fff4d9}
 .mountain-book .rail-items :focus-visible {outline-offset:-3px}
-/* Keep navigation clear of the map and slope choices on small screens. */
+.mountain-book :deep(:is([id],input,textarea,select,button,a)) {scroll-margin-top:calc(var(--header-height) + 60px)}
+.mountain-book:not(.weather-open) .folio-steps {margin-left:auto}
 @media(max-width:1100px) {
-  .mountain-book.map-page .chapter-rail {padding-right:102px}
-  .map-page .folio-steps {position:absolute;top:var(--header-height);right:7px;z-index:3;display:flex}
-  .map-page .folio-steps :deep(:is(a,button)) {position:static;transform:none;background:none;border:0;border-radius:0;box-shadow:none}
+  .mountain-book:not(.weather-open) .folio-steps {display:flex;flex:none}
+  .mountain-book:not(.weather-open) .folio-steps :deep(:is(a,button)) {
+    position:static;transform:none;background:none;border:0;border-radius:0;box-shadow:none;
+  }
 }
 @media(max-width:600px) {
-  .mountain-book .chapter-rail {gap:10px;padding-inline:12px}
+  .mountain-book .chapter-rail {gap:8px;padding:0 6px 0 12px}
+  .chapter-rail .index-link {padding-right:10px}
+  .chapter-rail .rail-items {scrollbar-width:none}
+  /* 手机上每次显示一个完整站名。横向滑动仍能找到同章各站。 */
+  .mountain-book:not(.weather-open) .rail-items {flex:1;scroll-snap-type:x mandatory}
+  .mountain-book:not(.weather-open) .rail-arrow {display:none}
+  .mountain-book:not(.weather-open) .rail-path {width:100%}
+  .mountain-book:not(.weather-open) .rail-path li {width:100%;scroll-snap-align:start}
+  .mountain-book:not(.weather-open) .rail-path li a {display:block;overflow:hidden;text-overflow:ellipsis;line-height:42px}
+  .mountain-book .rail-items :is(a,button) {font-size:14px}
+  .mountain-book .rail-items .rail-caption {font-size:14px}
 }
+/* 小屏把小目收进导航栏，照片分界线、观察框和翻页键都能直接碰到。 */
+:global(body:has(.chapter-opening) .xiaomu-launcher .xiaomu-name),
+:global(body:has(.chapter-opening) .xiaomu-launcher .xiaomu-name small) {color:#1b4637}
+@media(max-width:1100px) {
+  .mountain-book.reading-page:not(.weather-open) .chapter-rail {padding-right:56px}
+  :global(body:has(.reading-page:not(.weather-open)) .guide-launcher.xiaomu-launcher) {
+    top:var(--header-height);right:6px;bottom:auto;width:44px;height:44px;min-height:44px;padding:0;
+  }
+  :global(body:has(.reading-page:not(.weather-open)) .xiaomu-launcher .xiaomu-avatar) {width:44px;height:44px}
+  :global(body:has(.reading-page:not(.weather-open)) .xiaomu-launcher .xiaomu-name) {display:none}
+  :global(body:has(.reading-page:not(.weather-open)) .xiaomu-reaction) {top:calc(var(--header-height) + 52px);bottom:auto}
+}
+@media(max-width:360px) {
+  .mountain-book.reading-page .chapter-rail {gap:3px;padding-left:4px}
+  .chapter-rail .index-link {gap:4px;font-size:14px;padding-right:6px}
+}
+
 </style>

@@ -167,7 +167,7 @@ test('library search, guide answers, research drafts and dialog keyboard paths w
   await expect(page.locator('#research-plan')).toHaveValue('收集多期遥感影像和经营记录。')
 })
 
-test('navigation returns home and the guide stays at the bottom right', async ({ page }, info) => {
+test('navigation returns home and the guide stays within reach', async ({ page }, info) => {
   await visit(page, '/')
   await expect(page.getByRole('link', { name: /对接|反馈渠道|演示/ })).toHaveCount(0)
   const mobile = info.project.name.startsWith('mobile')
@@ -177,8 +177,8 @@ test('navigation returns home and the guide stays at the bottom right', async ({
     await page.keyboard.press('Escape')
     await expect(page.getByRole('button', { name: '打开研学导航', exact: true })).toBeFocused()
   }
-  await page.getByRole('link', { name: '卷目', exact: true }).click()
-  const index = page.getByRole('navigation', { name: '章节目录' })
+  await page.getByRole('button', { name: '卷目', exact: true }).click()
+  const index = page.getByRole('dialog', { name: '研学卷目' })
   await index.getByRole('link', { name: /专题探究/ }).click()
   await expect(page).toHaveURL(/#activity-inquiry$/)
   await expect(page.locator('#activity-inquiry')).toBeVisible()
@@ -189,7 +189,11 @@ test('navigation returns home and the guide stays at the bottom right', async ({
   const before = await guide.boundingBox()
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   expect(await guide.boundingBox()).toEqual(before)
-  expect(before!.y + before!.height).toBeCloseTo(page.viewportSize()!.height - (mobile ? 17 : 24), 0)
+  if (mobile) {
+    const rail = (await page.locator('.chapter-rail').boundingBox())!
+    expect(before!.y).toBeGreaterThanOrEqual(rail.y)
+    expect(before!.y + before!.height).toBeLessThanOrEqual(rail.y + rail.height)
+  } else expect(before!.y + before!.height).toBeCloseTo(page.viewportSize()!.height - 24, 0)
   if (mobile) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.getByRole('link', { name: mobile ? '首页' : '天目寻境，课程入口', exact: true }).click()
   await expect(page.locator('#story-departure #field-invitation')).toBeVisible()
