@@ -123,13 +123,37 @@ test('邀请函不显示动画开关，仍尊重已关闭动画的旧设置', as
   await expect(page.locator('.volume-turn')).toHaveCount(0)
 })
 
-test('竹林和古银杏活动不显示额外的出处栏', async ({ page }) => {
+test('章节正文不再单列影像与资料出处', async ({ page }) => {
   await page.emulateMedia({ reducedMotion:'reduce' })
-  for (const code of ['09','10']) {
+  for (const code of sceneCodes.filter(code => !['03','05','08'].includes(code))) {
     await page.goto('/?study=quadrat#experience-'+code)
     const scene = page.locator('#experience-'+code)
     await expect(scene).toBeVisible()
     await expect(scene.locator('.scene-references')).toHaveCount(0)
+  }
+})
+
+test('望秋山、观新生和科考档案保留整幅背景，窄屏翻页键随卷目排列', async ({page,isMobile}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  for (const id of ['scene-05','scene-09','module-tools']) {
+    await page.goto('/?demo=1#'+id)
+    const book=page.locator('.mountain-book')
+    const heading=id==='module-tools' ? page.locator('.story-ledger-heading') : page.locator('.folio-title-page')
+    await expect(heading).toBeVisible()
+    if (isMobile) await expect(book.locator('.folio-steps .next')).toHaveCSS('position','static')
+    const art=await book.evaluate(async node=>{
+      const css=getComputedStyle(node,'::before')
+      const img=new Image()
+      img.src=getComputedStyle(node).getPropertyValue('--folio-art').trim().slice(4,-1).replace(/["']/g,'')
+      await img.decode()
+      return {width:img.naturalWidth, size:css.backgroundSize}
+    })
+    expect(art.width).toBeGreaterThan(1200)
+    if (id==='scene-09') expect(art.size).not.toContain('cover')
+    if (id==='module-tools') {
+      await expect(heading).not.toContainText('把发现带回来')
+      await expect(page.locator('.story-ledger')).toHaveCSS('background-color','rgba(0, 0, 0, 0)')
+    }
   }
 })
 
@@ -157,8 +181,8 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   for (const code of ['03', '08']) {
     await page.goto(`/?demo=1#experience-${code}`)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
-    await page.locator(`#scene-${code} .scene-references > summary`).click()
-    const image = page.locator(`#scene-${code} .story-scene-thumb img`)
+    await expect(page.locator('.scene-references')).toHaveCount(0)
+    const image = page.locator(`#scene-${code} .geography-tour .tour-poster`)
     await image.scrollIntoViewIfNeeded()
     await expect(image).toBeVisible()
     await expect.poll(() => image.evaluate((item: HTMLImageElement) => item.naturalWidth)).toBeGreaterThan(0)
@@ -266,6 +290,36 @@ test('登高问暖保留两站读数，折线数值与纵轴分开，宽屏问�
   })).toBe(1)
   expect(await question.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true)
   expect(await scene.evaluate(node=>node.ownerDocument.documentElement.scrollWidth<=node.ownerDocument.documentElement.clientWidth)).toBe(true)
+})
+
+test('热量账本的刻度与柱、读数分开，藏卷尾部只留靠右的返回按钮', async ({page,isMobile}) => {
+  await page.emulateMedia({reducedMotion:'reduce'})
+  if (!isMobile) await page.setViewportSize({width:1920,height:901})
+  await page.goto('/?demo=1#experience-05')
+  const menu = page.getByRole('group',{name:'山间寒暖录篇目'})
+  const lesson = page.frameLocator('iframe[title="山间寒暖录互动正文"]')
+  await menu.getByRole('button',{name:'寒意几重'}).click()
+  await lesson.getByRole('button',{name:'打开热量账本'}).click()
+  for (const id of ['coldChart','gddChart']) {
+    const plot = lesson.locator('#'+id+' svg.chart')
+    await expect(plot.locator('rect')).toHaveCount(5)
+    await expect(plot.locator('.reading')).toHaveCount(5)
+    await expect.poll(() => plot.evaluate(svg => {
+      const axis = [...svg.querySelectorAll('text[text-anchor="end"]')]
+      const marks = [...svg.querySelectorAll('rect, .reading')]
+      return Math.min(...marks.map(n => n.getBoundingClientRect().left)) -
+        Math.max(...axis.map(n => n.getBoundingClientRect().right))
+    })).toBeGreaterThan(0)
+  }
+  await menu.getByRole('button',{name:'山野藏卷'}).click()
+  const archive=lesson.locator('#archive')
+  await expect(archive).not.toContainText('观测仍在继续')
+  const restart=archive.getByRole('button',{name:'再入山林'})
+  await expect(restart).toBeVisible()
+  expect(await restart.evaluate(button => {
+    const bounds=button.closest('section')!.getBoundingClientRect()
+    return button.getBoundingClientRect().left > bounds.left+bounds.width/2
+  })).toBe(true)
 })
 
 test('field scrolls compare stations and collect evidence in the finale', async ({ page }) => {

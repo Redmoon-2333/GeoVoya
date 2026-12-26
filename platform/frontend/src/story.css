@@ -178,8 +178,15 @@
 .inline-activity .page-heading .step-number { color: var(--accent); background: transparent; padding: 0; }
 .inline-next-chapter { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 28px; padding-top: 19px; color: var(--accent); border-top: 1px solid var(--line); font-size: 13px; }
 
-.story-ledger { padding: clamp(45px, 7vw, 100px) clamp(24px, 8vw, 140px); color: var(--ink); background: var(--canvas); }
-.story-ledger .story-location { color: var(--accent); }
+.story-ledger {
+  --muted: #e0e5d5;
+  --paper: #132e25ab;
+  --line: #dbcfad66;
+  padding: clamp(45px, 7vw, 100px) clamp(24px, 8vw, 140px);
+  color: var(--ink);
+  background: linear-gradient(transparent, #0e251d52 35%);
+}
+.story-ledger-heading { color: var(--volume-cream); text-shadow: 0 1px 6px #14291e; }
 .story-ledger-heading > p:last-child { max-width: 40em; color: var(--muted); font-size: 14px; line-height: 1.9; }
 .story-ledger .module-tools { margin-top: 30px; }
 .story-home > .page-footer { padding-inline: var(--gutter); color: #c1d0b7; }
@@ -248,16 +255,7 @@
 .story-chapter-focus { margin-top: 10px; color: #bdcdb5; font-size: 12px; }
 .story-chapter-focus strong { margin-right: 10px; color: #9eb093; font-size: 11px; font-weight: 400; }
 .story-scene-copy h3 { margin-block: 14px 20px; font: 400 clamp(27px, 2.8vw, 42px)/1.5 var(--display); letter-spacing: .015em; }
-.story-scene-note { margin-top: 14px; padding-left: 13px; color: #bdcdb5; border-left: 1px solid #d7e2cd55; font-size: 12px; line-height: 1.85; }
 .story-scene-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.story-scene-credits { display: grid; gap: 3px; margin-top: 22px; color: #b6c6ae; font-size: 11px; }
-.story-scene-credits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.story-scene-credits a:hover { color: var(--marker); }
-.story-scene-thumb { width: min(260px, 70%); margin: 20px 0 0; }
-.story-scene-thumb img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid #d7e2cd44; }
-.story-scene-thumb-portrait { width: min(200px, 68%); }
-.story-scene-thumb-portrait img { aspect-ratio: 2 / 3; height: auto; }
-.story-scene-source { margin-top: 14px; color: #b6c6ae; font-size: 11px; overflow-wrap: anywhere; }
 .story-products { display: grid; gap: 10px; margin-top: 22px; }
 .story-product-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .story-product-group > strong { width: 4em; color: var(--marker); font-size: 12px; font-weight: 400; }
@@ -390,9 +388,6 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .story-scene-work,.story-task .story-activity {width:min(100%,1600px);margin:0 auto;scroll-margin-top:calc(var(--header-height) + 10px)}
 .story-scene-work {padding:clamp(18px,3vw,44px) clamp(14px,3vw,48px) 48px}
 .story-task .story-activity {width:calc(100% - clamp(28px,6vw,96px))}
-.scene-references {margin-top:24px;border-top:1px solid var(--volume-rule);padding-block:12px}
-.scene-references>summary {width:fit-content;cursor:pointer;color:var(--volume-cream);font:16px/1.8 var(--kai)}
-.scene-references[open] {background:#152c24ed;padding:16px clamp(16px,2vw,28px)}.scene-references .story-scene-thumb {max-width:360px}
 
 .mountain-book {position:relative;isolation:isolate;min-height:100svh;outline:0;padding-top:var(--header-height);background:#142b24}
 .mountain-book .prologue-landscape {margin-top:calc(-1 * var(--header-height))}
@@ -400,10 +395,15 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .folio-bar span {flex:1;min-width:0}.folio-bar a {display:inline-flex;align-items:center;min-height:44px;color:#ffedbf}
 .folio-scene {isolation:isolate;min-height:65svh}
 .mountain-book::before {content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#0e231cd9,#182d26a8,#11291fc2),var(--folio-art) center/cover no-repeat}
+.mountain-book[data-backdrop="05"]::before {background-position:center,center 20%}
+/* 林缘剖面为 3:2，左侧三分之二是完整林木与土层，右侧留白不进入视口。 */
+.mountain-book[data-backdrop="09"]::before {
+  background-size:auto,max(150%, 150vh) auto;
+  background-position:center,left 66%;
+}
 .folio-scene .story-chapters {margin-top:0}
 .folio-scene .scene-cover,.folio-scene .story-task-intro {min-height:calc(100svh - var(--header-height) - 60px)}
 .folio-scene .story-scene-work,.folio-scene .story-activity {border-inline:1px solid #ac9163;background:linear-gradient(90deg,#d2c29d,#f4ecd7 2%,#efe6ce 97%,#cdbb94);color:#273e30}
-.folio-scene .story-scene-work :is(.story-scene-credits,.story-scene-source,.story-scene-note){color:#465541}
 .folio-scene .story-scene-work .story-button {background:#294835;color:#fff4d6}
 .folio-scene .story-activity {color:var(--ink);background:var(--glass)}
 
@@ -445,7 +445,7 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
   font-family:var(--volume-script);color:var(--volume-cream);letter-spacing:.06em;
 }
 .mountain-book .scene-cover :is(h2,h3),.folio-scene .field-scroll h4 {font-family:var(--brush);font-weight:400}
-.folio-scene .field-scroll :is(small,a),.folio-scene .scene-references :is(p,span,a){color:#d8d8bd}
+.folio-scene .field-scroll :is(small,a){color:#d8d8bd}
 .folio-scene .field-scroll :is(.atlas-entry,.harvest,.slope-map,.hall-section svg,.botany){color:var(--volume-ink)}
 .folio-scene .field-scroll :is(.atlas-entry,.terrain-map) a,.folio-scene .field-scroll a.story-product{color:#294836}
 .folio-scene .topic-leaf {border-color:var(--volume-rule)}

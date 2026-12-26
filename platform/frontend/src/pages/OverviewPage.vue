@@ -77,12 +77,11 @@ function openGuide() {
   document.querySelector<HTMLButtonElement>('.xiaomu-launcher')?.click()
 }
 
-// Each backdrop is assigned to its scene, with the source and identification shown in the caption.
+// 默认用章节的首张照片，另选的背景在这里记录题名和来源。
 const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
   '02': {src:'/story/geography/ginkgo-seed.webp',caption:'临安新三宝 · 白果种子及剖面',credit:'Genet · CC BY-SA 3.0 · 原图转为 WebP'},
   '03': {src:'/story/geography/forest-stone-steps.webp',caption:'古道场景 · 林间石阶',credit:'地理组提供'},
   '04': {src:'/story/geography/temple-context.webp',caption:'寺院环境配图 · 拍摄地点不详',credit:'地理组提供'},
-  '05': {src:'/lessons/mountain-weather/assets/site1500.jpg',caption:'1500 米站 · 实地安装照片',credit:'山间寒暖录'},
   '05A': {src:'/lessons/images/a348f4c44bf828a28e42.webp',caption:'林相与植被分异 · 课程图示',credit:'地理组课程图示'},
   '06': {src:'/lessons/images/87844033495189d0f5a3.webp',caption:'坡向与生境 · 教学示意',credit:'地理组课程图示'},
   '08': {src:'/story/geography/exposed-tree-bark.webp',caption:'树干表面裸露 · 形态观察',credit:'地理组提供'},
@@ -201,7 +200,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="book" class="mountain-book" tabindex="-1" :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }" :class="{ 'story-still': !motion, 'weather-open': isPage('experience-05'), 'rail-turns': isPage('experience-01') || isPage('experience-06') || (isPage('experience-05') && weatherLesson?.current === 'warm') }">
+  <div ref="book" class="mountain-book" tabindex="-1" :data-backdrop="folio.scene.code"
+    :style="{ '--folio-art': 'url('+activeBackdrop.src+')' }"
+    :class="{
+      'story-still': !motion,
+      'weather-open': isPage('experience-05'),
+      'rail-turns': isTitle || isPage('module-tools') || isPage('activity-methods') ||
+        isPage('experience-01') || isPage('experience-06') || (isPage('experience-05') && weatherLesson?.current === 'warm'),
+    }">
     <h1 v-if="!isTitle" class="sr-only">{{ folio.chapter.label }} · {{ folio.title }}</h1>
     <nav class="folio-bar chapter-rail" aria-label="卷页导航">
       <a class="index-link" href="#route-paper">卷目</a>
@@ -315,15 +321,6 @@ onBeforeUnmount(() => {
                   <StudyLink v-else :to="link.to" class="story-button">{{ link.label }}<ArrowRight :size="16" /></StudyLink>
                 </template>
               </div>
-              <details v-if="!['05', '09', '10'].includes(scene.code) && (scene.note || scene.images?.length || scene.source)" class="scene-references"><summary>影像与资料出处</summary>
-                <p v-if="scene.note" class="story-scene-note">{{ scene.note }}</p>
-              <figure v-if="scene.images?.[1]" class="story-scene-thumb" :class="{ 'story-scene-thumb-portrait': scene.images[1].portrait }"><img :src="scene.images[1].src" :alt="scene.images[1].caption" loading="lazy" /></figure>
-              <p v-if="scene.images?.length" class="story-scene-credits">
-                <span v-for="image in scene.images" :key="image.src">图：{{ image.caption }} · <a v-if="image.href" :href="image.href" target="_blank" rel="noopener noreferrer">{{ image.credit }}</a><template v-else>{{ image.credit }}</template></span>
-              </p>
-              <p v-if="scene.source" class="story-scene-source">参考资料：{{ scene.source }}</p>
-
-              </details>
           </div>
 
           <div v-show="isPage('activity-'+task.id)" v-for="task in sceneTasks(scene)" :id="isPage('chapter-'+task.id) ? undefined : 'chapter-'+task.id" :key="task.id" class="story-task" :data-chapter="task.id">
@@ -338,7 +335,6 @@ onBeforeUnmount(() => {
 
   <section v-if="visited.has('module-tools')" v-show="isPage('module-tools')" class="story-ledger">
     <div class="story-ledger-heading">
-      <p class="story-location">把发现带回来</p>
       <h2>今日所得，<br />记入科考手记。</h2>
       <p>回到观察、资料和论证中，让每一个解释都能找到来处。未完成的场景，可以随时返回探索。</p>
     </div>
@@ -405,7 +401,7 @@ onBeforeUnmount(() => {
 .mountain-book .rail-items [aria-current] {color:#ffe2a1;border-bottom-color:#dfbd7f}
 .mountain-book .rail-items :is(a,button):hover {color:#fff4d9}
 .mountain-book .rail-items :focus-visible {outline-offset:-3px}
-/* 窄屏时让翻页键靠近目录，给地图、坡位选择和两站气温留出完整的操作区。 */
+/* 窄屏时让翻页键靠近目录，给学习活动留出完整的操作区。 */
 @media(max-width:1100px) {
   .mountain-book.rail-turns .chapter-rail {padding-right:102px}
   .rail-turns .folio-steps {position:absolute;top:var(--header-height);right:7px;z-index:3;display:flex}
