@@ -267,8 +267,6 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .muted-product { color: #c4d1bf; border-style: dashed; border-color: #c7d3bf55; }
 .story-task-intro { min-height: 80svh; }
 .story-chapter-label small { padding: 1px 8px; color: var(--marker); border: 1px solid #d7c49d55; font-size: 11px; }
-.story-motion-toggle { display: inline-flex; align-items: center; gap: 6px; margin-block: 16px 6px; color: #b6c6ae; font-size: 11px; }
-.story-motion-toggle:hover:not(:disabled) { color: var(--marker); }
 .story-still .story-scene-image { transform: none; transition: none; }
 
 /* Mountain scrolls use the type and painted paper of the weather lesson. */
@@ -528,7 +526,7 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
   .letter-atlas .route-drawing {width:100%;height:auto;align-self:stretch}
   .letter-atlas .route-drawing svg {position:absolute;inset:0}
 }
-#story-departure .story-motion-toggle,#story-departure .welcome-strip {display:block;width:fit-content;margin:16px auto}
+#story-departure .welcome-strip {display:block;width:fit-content;margin:16px auto}
 @keyframes receive-letter {
   0% {opacity:0;transform:translate(-12%,-45px) rotate(-8deg) scale(.91)}
   66% {opacity:1;transform:translate(1%,4px) rotate(1deg)}

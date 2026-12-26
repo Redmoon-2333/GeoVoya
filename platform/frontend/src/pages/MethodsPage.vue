@@ -208,7 +208,7 @@ useGuideDraft('/methods',() => ({
 <template>
   <div class="page-heading plant-heading">
     <div><StudyHeading><span class="step-number">01</span> 望闻问切</StudyHeading>
-      <p>从一棵树开始，学会观察、比较和核验。入门学习约 20–25 分钟。</p>
+      <p>入门学习约 20–25 分钟。</p>
     </div>
     <button type="button" class="button secondary" @click="exportStudy"><Download :size="16"/>导出学习记录</button>
   </div>
@@ -232,7 +232,7 @@ useGuideDraft('/methods',() => ({
     <div v-if="tab==='intro'" class="guide-walk">
       <div class="desk-intro">
         <div><h3>站在柳杉林里，先看哪里？</h3>
-          <p>{{demoMode?'从树冠看到小枝。这里用图鉴照片做练习，课堂里还可以转动全景看林下。':'选一个部位看看。林中实景和各处的特写来自不同照片，自由观察不计成绩。'}}</p>
+          <p>{{demoMode?'选择树冠、树干或枝叶，查看图鉴特写。':'林中实景与图鉴特写分别拍摄。'}}</p>
         </div>
         <button class="button primary" @click="select(preferred())">{{methodCount?'继续学习':'开始入门学习'}} <ArrowRight :size="16"/></button>
       </div>
@@ -358,10 +358,6 @@ useGuideDraft('/methods',() => ({
     <div v-if="unlocked" class="gift-links">
       <button class="button secondary" @click="openCollection"><BookOpen :size="17"/>{{plantScrollClaimed?'展开背包里的图鉴':'领取植物图鉴'}}</button>
       <StudyLink :to="trail" class="text-link">进入 720 云阳坡全景 <ArrowRight :size="16"/></StudyLink>
-    </div>
-    <div class="plant-footer">
-      <p>只观察，不采摘、不剥皮、不挖根，不品尝未知植物。</p>
-      <StudyLink to="/geography/quadrat" class="text-link">把识别方法用于森林样方调查 →</StudyLink>
     </div>
   </div>
 </template>

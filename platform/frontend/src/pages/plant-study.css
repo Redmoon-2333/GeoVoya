@@ -3,7 +3,7 @@
 .plant-study button { cursor:pointer }
 .plant-study button:disabled {cursor:default}
 .plant-study :is(button,a,summary,select):focus-visible {outline:2px solid var(--marker);outline-offset:3px}
-.plant-toolbar,.desk-intro,.specimen-title,.plant-footer,.step-nav,.answer-note,.gift-links {
+.plant-toolbar,.desk-intro,.specimen-title,.step-nav,.answer-note,.gift-links {
   display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;
 }
 .plant-toolbar {margin:2px 0 14px;border-bottom:1px solid var(--line);padding:5px 0 10px}
@@ -64,7 +64,7 @@
 .answer-note.right{background:var(--success-surface);color:var(--success)}
 .answer-note.wrong{background:var(--warning-surface);color:var(--warning)}
 .answer-note>div:first-child{flex:1 1 360px}
-.answer-note b,.field-marks span,.plant-achievements summary,.step-nav button,.plant-footer a{display:inline-flex;align-items:center;gap:6px}
+.answer-note b,.field-marks span,.plant-achievements summary,.step-nav button{display:inline-flex;align-items:center;gap:6px}
 .answer-note p{margin:3px 0 0;line-height:1.8}
 .small-guidance{margin:0;color:var(--marker);font-size:14px}
 .field-marks{margin-top:12px;gap:8px}
@@ -82,14 +82,12 @@
 .plant-achievements[open] summary::after{content:"−"}
 .plant-achievements article{display:grid;gap:4px;margin:7px 0 14px}
 .plant-achievements .earned strong{color:var(--marker)}
-.gift-links,.plant-footer{padding:12px 0}
-.plant-footer p{font-size:13px;color:var(--muted);margin:0}
-.plant-footer a{min-height:40px}
+.gift-links{padding:12px 0}
 .sync-status{color:var(--marker);font-size:14px}
 @container botany (min-width:820px) {
   .plant-question.split {grid-template-columns:minmax(0,1.18fr) minmax(330px,1fr)}
   .plant-question.split:has(.record-page) {grid-template-columns:minmax(0,.88fr) minmax(420px,1fr)}
-  .plant-question.split .materials-pane{position:sticky;top:calc(var(--header-height) + 42px);--photo-height:clamp(300px,44vh,510px)}
+  .plant-question.split .materials-pane{--photo-height:clamp(300px,44vh,510px)}
 }
 @container botany (max-width:810px) {
   .plant-toolbar{gap:8px}
@@ -123,7 +121,7 @@
   .specimen-title small{font-size:13px}
   .route-strip{margin-bottom:10px}
   .answer-note:is(.right,.wrong){padding:10px 12px}
-  .plant-footer,.gift-links{gap:5px}
+  .gift-links{gap:5px}
 }
 @media(prefers-reduced-motion:reduce){.plant-question.question-content{animation:none}}
 

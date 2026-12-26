@@ -101,7 +101,7 @@ test('reduced motion, a deep chapter link and returning from a learning task pre
   const section = page.locator('#chapter-inquiry')
   await expect(page.locator('.folio-title-page[data-folio="chapter-inquiry"]')).toBeVisible()
   await expect(page.locator('.story-journey')).toHaveClass(/story-still/)
-  await expect(page.locator('.story-motion-toggle')).toBeDisabled()
+  await expect(page.locator('.story-motion-toggle')).toHaveCount(0)
   await expect(page.locator('.volume-turn')).toHaveCount(0)
   await page.locator('.folio-steps a[rel=next]').focus()
   await page.keyboard.press('Enter')
@@ -111,17 +111,26 @@ test('reduced motion, a deep chapter link and returning from a learning task pre
   await expect(page.locator('.folio-title-page[data-folio="chapter-inquiry"]')).toBeVisible()
 })
 
-test('scroll motion can be switched off and the choice is kept', async ({ page }) => {
+test('邀请函不显示动画开关，仍尊重已关闭动画的旧设置', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/?demo=1#story-departure')
-  const toggle = page.locator('.story-motion-toggle')
+  await expect(page.locator('.mountain-envelope')).toBeVisible()
+  await expect(page.getByText(/场景动画/)).toHaveCount(0)
   await expect(page.locator('.story-journey')).not.toHaveClass(/story-still/)
-  await toggle.scrollIntoViewIfNeeded()
-  await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.locator('.story-journey')).toHaveClass(/story-still/)
+  await page.evaluate(() => localStorage.setItem('geovoya:story-motion','off'))
   await page.reload()
   await expect(page.locator('.story-journey')).toHaveClass(/story-still/)
   await expect(page.locator('.volume-turn')).toHaveCount(0)
+})
+
+test('竹林和古银杏活动不显示额外的出处栏', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion:'reduce' })
+  for (const code of ['09','10']) {
+    await page.goto('/?study=quadrat#experience-'+code)
+    const scene = page.locator('#experience-'+code)
+    await expect(scene).toBeVisible()
+    await expect(scene.locator('.scene-references')).toHaveCount(0)
+  }
 })
 
 test('topic scenes open their inquiry topic inside the story', async ({ page }) => {
@@ -214,6 +223,49 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await expect(page).toHaveURL(/\?demo=1#scene-05$/)
   await expect(page.locator('.folio-title-page[data-folio="scene-05"]')).toBeVisible()
   expect(errors).toEqual([])
+})
+
+test('登高问暖保留两站读数，折线数值与纵轴分开，宽屏问题完整一行', async ({page, isMobile}) => {
+  await page.emulateMedia({ reducedMotion:'reduce' })
+  if (!isMobile) await page.setViewportSize({width:1307,height:901})
+  await page.goto('/?study=quadrat#experience-05')
+  const menu=page.getByRole('group',{name:'山间寒暖录篇目'})
+  await menu.getByRole('button',{name:'登高问暖'}).click()
+  const lesson=page.frameLocator('iframe[title="山间寒暖录互动正文"]')
+  const scene=lesson.locator('#thermalJourney')
+  await scene.getByRole('button',{name:/循石径而上/}).click()
+  await scene.locator('label').filter({hasText:'寒意渐深'}).click()
+  await scene.locator('#thermalReveal').click()
+  await expect(scene.locator('#thermalStep2')).toBeVisible()
+  await expect(scene.locator('.footmark')).toHaveCSS('opacity','1')
+  await expect(scene.locator('.peakmark')).toHaveCSS('opacity','1')
+  await expect(scene.locator('.thermal-land .thermal-marker')).toHaveCount(0)
+  if (isMobile) {
+    const previous=page.locator('.folio-steps .previous')
+    await expect(previous).toHaveCSS('position','static')
+    const button=await previous.boundingBox()
+    const result=await scene.locator('.thermal-results').boundingBox()
+    expect(button!.y+button!.height).toBeLessThan(result!.y)
+  }
+  const chart=lesson.locator('#tempChartBox')
+  await expect(chart).not.toContainText('局地近地面气温受植被')
+  for (const n of [2,3,4,5]) {
+    if (n>2) await chart.locator('#moreTemp').click()
+    await expect(chart.locator('.chart circle')).toHaveCount(n)
+    const tick=await chart.locator('svg text').filter({hasText:'19.2'}).boundingBox()
+    const point=await chart.locator('svg text').filter({hasText:'18.52'}).boundingBox()
+    expect(tick!.x+tick!.width).toBeLessThan(point!.x)
+  }
+  if (!isMobile) await page.setViewportSize({width:1920,height:901})
+  const question=chart.locator('.thermal-question')
+  await expect(question).toContainText('温度递减率')
+  if (!isMobile) await expect.poll(() => question.evaluate(node=>{
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    return range.getClientRects().length
+  })).toBe(1)
+  expect(await question.evaluate(node=>node.scrollWidth<=node.clientWidth)).toBe(true)
+  expect(await scene.evaluate(node=>node.ownerDocument.documentElement.scrollWidth<=node.ownerDocument.documentElement.clientWidth)).toBe(true)
 })
 
 test('field scrolls compare stations and collect evidence in the finale', async ({ page }) => {

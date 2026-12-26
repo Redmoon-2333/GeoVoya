@@ -1,6 +1,32 @@
 import { test, expect } from './student'
-import { completeCore, completeTask, plantDesk, questionCount } from './plantStudy'
+import { completeCore, completeTask, core, plantDesk, questionCount } from './plantStudy'
 import { challenges } from '../src/course/botany/challenges'
+
+test('W01 整株照片放大后随页面滚动，不遮挡答题反馈和补拍照片', async ({page,isMobile}) => {
+  if (!isMobile) await page.setViewportSize({width:1307,height:901})
+  await page.goto('/?question=W01&study=methods#activity-methods')
+  const desk=plantDesk(page)
+  await completeTask(page,core[0]!)
+  const original=desk.locator('.materials-pane')
+  const frame=original.getByRole('button',{name:'已有照片 · 整株，打开大图'})
+  await frame.click()
+  const dialog=page.getByRole('dialog',{name:'大图观察'})
+  await dialog.getByRole('button',{name:'关闭大图'}).click()
+  await original.getByRole('button',{name:'放大',exact:true}).click()
+  await expect(frame).toHaveClass(/magnified/)
+
+  const extra=desk.locator('.extra-material')
+  await expect(extra.locator('.plant-lens')).toHaveCount(4)
+  await extra.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  await expect(extra).toBeInViewport()
+  const photo=(await original.boundingBox())!
+  const feedback=(await desk.locator('.answer-note.right').boundingBox())!
+  expect(photo.y+photo.height).toBeLessThanOrEqual(feedback.y)
+  expect(feedback.y+feedback.height).toBeLessThanOrEqual((await extra.boundingBox())!.y)
+
+  await original.getByRole('button',{name:'恢复原图'}).click()
+  await expect(frame).not.toHaveClass(/magnified/)
+})
 
 test('课堂账号依次完成十项观察与未知样本，课堂记录区分首答和通关', async ({ page },info) => {
   test.setTimeout(200000)
@@ -42,7 +68,7 @@ test('课堂账号依次完成十项观察与未知样本，课堂记录区分�
   await expect(page.locator('.reward-stage[open]')).toHaveCount(0)
   await desk.getByRole('button',{name:'查阅档案',exact:true}).click()
   await expect(page.locator('.plant-files .collected')).toBeVisible()
-  await expect(page.locator('.plant-footer a')).toHaveAttribute('href',/quadrat/)
+  await expect(page.locator('.plant-footer')).toHaveCount(0)
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await page.screenshot({path:info.outputPath('field-log.png')})
   expect(errors).toEqual([])

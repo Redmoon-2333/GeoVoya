@@ -55,7 +55,7 @@ function loaded(id:string,state:string) {
         :pins="pins" :visited="visited" @detail="select" @state="loaded"/>
       <p v-if="selected && opened===selected.asset" class="observation-note" aria-live="polite">{{selected.note}}</p>
       <p v-else-if="!unavailable.includes(cover.asset)" class="observation-note">
-        {{ overview ? '点树干看树皮，点树脚读根系示意图。树冠、叶片和球果用另外三张参考照片来观察。' : teaching ? '点开不同部位的照片，看看哪些特征可以用来辨认。' : '点开各部位的照片，查看细节。已看过的部位会留下记号。' }}
+        {{ overview ? '点树干看树皮，点树脚看根系示意图。' : teaching ? '选择部位查看特写。' : '看过的部位会打勾。' }}
       </p>
     </div>
     <div class="specimen-index" aria-label="选取观察部位">
