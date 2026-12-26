@@ -40,7 +40,7 @@ export function useLearningContext(path: Ref<string>) {
         ] }
     }
     const module = modules.value.find(m => m.matches(path.value))
-    const titles: Record<string, string> = { '/': '课程入口', '/archive': '科考档案馆', '/library': '课程资料库', '/geography/quadrat': '三里亭一号样地调查' }
+    const titles: Record<string, string> = { '/': '课程入口', '/archive': '科考档案馆', '/library': '课程资料库', '/geography/quadrat': '森林样方调查与三里亭划方练习' }
     return {
       captured_at: new Date().toISOString(),
       current: { path: path.value, title: titles[path.value] || module?.title || '研学课程', question_id: question?.id || null, node_id: typeof query.node === 'string' ? query.node : path.value === '/explore' ? store.lastNode || null : null, lesson_page_id: path.value === '/geography/tianmu' ? String(query.page || 'CL01') : null, theme_id: String(query.theme || 'cryptomeria') },

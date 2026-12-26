@@ -1,0 +1,104 @@
+/* 手卷 */
+.cover{background:linear-gradient(103deg,#e3d2ae,#faf4e6 8%,#f3e6c9 50%,#faf3e2 94%,#e6d6b2)}
+.cover-art{animation:openPainting 2.15s cubic-bezier(.56,0,.24,1) both}
+.chapter{animation:inkIn 1.25s 1.08s both}
+.rod{position:absolute;top:.6%;bottom:.6%;width:clamp(18px,2.5vw,39px);z-index:3;pointer-events:none;background:linear-gradient(90deg,#3e2614,#815029 8%,#442815 13%,#bc9053 15%,#eadbb5 18%,#fff5d8 46%,#bca177 80%,#7f4e24 86%,#3d2b1d);border-radius:4px;box-shadow:4px 2px 15px #34271366;animation:unroll 2.15s cubic-bezier(.56,0,.24,1) both}
+.rod.left{right:50%}.rod.right{left:50%;scale:-1 1}
+.rod:before,.rod:after{content:'';position:absolute;left:0;right:0;height:5%;background:linear-gradient(90deg,#241712,#78482e,#9e6c42,#352016);border-block:2px solid #b49550;border-radius:3px}
+.rod:after{bottom:0}
+@keyframes openPainting{0%,7%{clip-path:inset(0 50%)}92%,100%{clip-path:inset(0 0)}}
+@keyframes unroll{0%,7%{transform:translateX(0)}92%,100%{transform:translateX(-50.2vw)}}
+@media(prefers-reduced-motion:reduce){.rod{display:none}.cover-art,.chapter{animation:none}}
+.hill{padding:15px 15px 5px;background:#f2f0e3;border-radius:9px;margin-top:14px}
+.hill svg{display:block;max-height:135px;width:100%;font:14px var(--kai)}
+.hill input{width:100%;accent-color:var(--forest)}.hill p,.hill output{font:16px var(--kai)}
+/* corner pins */
+.lay{max-width:1130px;margin:1.6vw auto;display:grid;grid-template-columns:1.32fr 1fr;align-items:center;gap:4vw}
+.board{position:relative;touch-action:none;user-select:none;border-radius:12px;overflow:hidden;box-shadow:0 9px 28px #3537121c;background:#3d5d3e}
+.board svg{display:block;width:100%}.lay aside{padding:12px 0}
+.lay h1{font:clamp(40px,4vw,68px)/1.5 Brush,var(--kai);color:var(--forest);margin:8px 0}
+.lay p{font:18px/1.65 var(--kai);margin:10px 0}.lay-progress{display:flex;gap:6px;margin:26px 0 16px}.lay-progress i{height:5px;background:#dbdacb;flex:1}.lay-progress .done{background:#547c50}
+.lay .pole{position:absolute;translate:-50% -50%;width:40px;height:40px;background:#273f30d4;border:2px solid white;border-radius:100%;color:white;font:bold 20px Georgia;display:grid;place-items:center;padding:0;opacity:1}
+.lay .pole.here{background:#ffcd65;color:#263d28;animation:pulse 1.5s infinite}.lay .pole.set{background:#9b472b;border:4px solid #ffdc9e;box-shadow:0 5px 0 #603520}
+@keyframes pulse{50%{box-shadow:0 0 0 11px #ffd36670}}
+#anchors b{position:absolute;top:8%;left:50%;translate:-50%;background:#142d20bb;color:#fff4cc;padding:2px 14px;border-radius:15px}
+#layInputs button{margin-right:8px}.laid{stroke-dasharray:840;animation:pull .65s backwards}
+@keyframes pull{from{stroke-dashoffset:840}to{stroke-dashoffset:0}}
+@media(max-width:760px){.lay{display:flex;flex-direction:column;gap:4px}.board{width:min(95%,47dvh)}.lay h1{font-size:30px;margin:0}.lay p{font-size:16px}.lay-progress{margin:12px 0}}
+/* viewport */
+.wide .mast{display:none}.wide #content{width:100%!important;padding:8px 12px!important;margin:0!important;max-width:none!important}.wide #content>.page-title{margin:0 0 6px;padding:0}
+.wide .lab-layout{gap:12px;grid-template-columns:minmax(0,1fr) clamp(250px,20vw,348px)}
+.wide .lab-layout .viewport{height:calc(100dvh - 284px);max-height:none}
+.wide .lab-layout>.side{max-height:calc(100dvh - 60px);overflow:auto}
+.wide #task{padding:10px 14px;min-height:114px}
+.wide #task p{margin:3px 0}.wide #task .actions{margin-top:4px}
+.wide #sceneHint{display:none}
+@media(max-width:1020px){.fieldbuttons{flex-wrap:wrap}.field-title span{display:none}.fieldbuttons button{padding:6px 8px}}
+@media(max-width:760px){body[data-page="1"] #content>.page-title{flex-wrap:wrap;gap:8px}.wide .lab-layout .viewport{height:calc(100dvh - 345px);min-height:260px}.wide .lab-layout>.side{max-height:none}}
+.worklayer{position:absolute;inset:0;z-index:12;overflow:hidden;isolation:isolate;outline:none;color:#fff9df;touch-action:none}
+#view:is(.optics,.staffed)>:not(.worklayer):not(canvas){visibility:hidden}
+#view.optics canvas{transform:translate(var(--offsetX),var(--offsetY)) scale(1.38);filter:contrast(1.12) saturate(.85)}
+.optics .worklayer{cursor:none}.worklayer button{cursor:pointer}
+.lens,.aim-cross,.acquire{position:absolute;top:50%;left:50%;translate:-50% -50%;pointer-events:none}
+.lens{border-radius:100%;box-shadow:0 0 0 3px #151b18,0 0 0 5px #67695a,0 0 0 8px #222722,0 0 0 11px #353731,0 0 0 100vmax #0b100eea,inset 0 0 30px 9px #0b130bcc,inset 0 0 0 2px #9fac8c;background:linear-gradient(139deg,#bddfd81a,transparent 44%,#fcdaa713)}
+.lens:before{content:'';position:absolute;inset:4%;border-radius:50%;background:repeating-conic-gradient(#ffffff90 0deg .36deg,transparent .36deg 6deg);mask:radial-gradient(closest-side,transparent 95%,black 96%)}
+.abort,.optic-msg,.optic-data{position:absolute;background:#0f211ae8;color:#fffbe7;padding:7px 13px;font:16px/1.4 var(--kai);border-radius:5px}
+.abort{right:10px;top:10px;border:1px solid #fff9;font-size:14px}
+.optic-data{top:12px;left:12px;font:14px monospace;color:#cbeeb3}
+.optic-msg{bottom:3%;left:50%;translate:-50%;text-align:center;width:max-content;max-width:95%}
+.off .optic-msg{background:#842f1bf2}
+.aim-cross{width:55px;height:55px;background:radial-gradient(circle,#ff5432 0 2px,transparent 3px);filter:drop-shadow(0 1px 1px #0b130a)}
+.aim-cross:before,.aim-cross:after{content:'';position:absolute;left:0;top:50%;width:100%;height:1.5px;background:linear-gradient(90deg,white 40%,transparent 40% 60%,white 60%)}.aim-cross:after{rotate:90deg}
+.acquire{border:1.7px dashed #ffeea8;box-shadow:0 0 2px #2229;border-radius:50%;display:none}.steady .acquire{display:block}.off .acquire{animation:pulse 1s infinite;border-width:3px}.hit .acquire{border:2px solid #bbff70;box-shadow:0 0 18px #afff63}
+.staff{position:absolute;inset:0;width:100%;height:100%;font:600 13px sans-serif;filter:drop-shadow(1px 1px 2px #1a1609);cursor:ns-resize;touch-action:none}
+.staff-info{position:absolute;right:2%;bottom:6%;width:min(32%,215px);padding:14px;background:#132a21ed;border:1px solid #fcf5d344;border-radius:8px}
+.staff-info>*{display:block;color:white}.staff-info small{color:#eee4c7}.staff-info strong{margin-top:8px}
+.staff-info output{font:28px/1.3 Georgia;color:#ffdc89}
+.staff-info input{width:100%;accent-color:#ffda74;margin:10px 0}
+.staff-info p{font:16px/1.45 var(--kai);margin:4px 0 10px}.staff-info .primary{background:#ffe3a1;color:#132e1c;padding:7px 12px}
+@media(max-width:690px),(max-height:700px){.staff-info{padding:7px;right:1%;bottom:2%}.staff-info :is(small,strong){display:none}.staff-info p{font-size:13px;line-height:1.25}.staff-info output{font-size:19px}.staff-info .primary{font-size:13px;padding:5px 8px}.optic-data,.optic-msg{font-size:13px}}
+
+
+#introBook{background:#fff9e7ad;border-color:#667f6b}
+#modal:has(.botany,.laserLab){width:min(1030px,94vw)}
+#modalContent:has(.botany,.laserLab){padding-top:14px}
+#sheets,.plantPage,.scans,.kept{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));margin:18px 0}
+#sheets{grid-template-columns:repeat(4,minmax(0,1fr))}
+#sheets button,#zoomPlant{padding:0;text-align:left;overflow:hidden;background:#f5f0e3;border:1px solid #cecbb5}
+#sheets img{width:100%;height:145px;display:block;object-fit:cover}
+#sheets b,#sheets small{display:block;padding:8px 10px 0;font:600 18px var(--song)}
+#sheets small{font:14px var(--kai);padding:4px 10px 12px}
+#atlasNav input{margin-left:auto;border:1px solid #ccc9af;padding:9px;background:#fffdf7;width:205px;border-radius:6px}
+.plantPage figure{margin:0}.plantPage figure button{width:100%;background:#f3eedf;cursor:zoom-in}
+.plantPage figure img{width:100%;display:block;height:340px;object-fit:contain}
+.plantPage.magnify{display:block}.plantPage.magnify img{height:auto}.plantPage.magnify figure button{cursor:zoom-out}
+.plantPage figcaption{font-size:13px;color:#616857;line-height:1.65;overflow-wrap:anywhere}
+.plantPage section{padding:6px 0}.plantPage h1{font-size:39px;line-height:1.4;margin-bottom:4px}
+.plantPage h3{font-size:19px;color:#8c522b;margin:16px 0 5px}.plantPage p,.laserLab p{font-size:17px;line-height:1.65}
+.plantPage i{font:italic 19px Georgia}.plantPage section>p,.botany p{margin:6px 0 12px}.botany a,.laserLab a{color:#275f47;text-decoration:underline;text-underline-offset:4px}
+.scans button{padding:12px;background:#f4f2e6;border:1px solid #cacabb;text-align:left;line-height:1.9;font-size:16px}
+.scans button.chosen{background:#e2efdf;border-color:#386442}
+.scans strong{font:22px Georgia}.laserLab #scanPlot{display:block;width:100%;font-size:14px;cursor:crosshair;fill:#334736;margin:12px 0}
+#scanTabs{margin:15px 0}.echo{display:flex;align-items:center;margin:8px 0;font-size:14px}.echo small{min-width:108px}.echo span{text-align:center;padding:5px 0}
+#scanBody h3{margin-top:15px}.laserLab select{padding:5px 12px}
+#workbench{scroll-margin-top:var(--bar)}.analysis-grid{grid-template-columns:minmax(285px,30%) minmax(0,1fr);align-items:start}
+#generateChart{width:100%;font-size:17px}.configure select{font-size:16px}
+.graphic{overflow-x:auto}.graphic svg{display:block;width:100%;height:auto;min-width:460px}
+.graphic .datum{cursor:pointer}.datum:hover,.datum:focus{filter:contrast(1.3) brightness(.83);outline:none}
+#readPoint{font:16px var(--kai);color:#86542a;min-height:24px}
+#analysisFeedback.bad{color:#94402d;border-color:#af4b2e}.chartstudio{min-width:0}
+.kept textarea{display:block;width:100%;font:16px/1.6 var(--kai);background:#fffcf3;border:1px solid #ced1bf;border-radius:6px;padding:8px}
+.kept article{min-width:0}.printed{display:none}.chartstudio .empty-state{min-height:320px}
+#collection h3,.chartstudio h3{font-size:21px;color:#214834}.graphic{margin:12px 0}
+@media(max-width:880px){.analysis-grid,.kept{grid-template-columns:1fr}#sheets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.front-actions{flex-wrap:wrap;gap:6px}.front-actions button{padding:8px;font-size:14px;min-height:39px}.front-actions .primary{gap:3px}.plantPage,.scans{grid-template-columns:1fr;gap:6px}#sheets{grid-template-columns:1fr 1fr;gap:10px}#sheets img{height:110px}.plantPage figure img{height:230px}#atlasNav input{width:100%}.echo small{min-width:72px;font-size:11px}.echo{font-size:12px}.botany,.laserLab{padding-top:8px}.graphic svg{min-width:510px}}
+@media print{.mast,button,.actions,#toast,.eyebrow,textarea,.completion+.grid,#collection>p,.section-head p{display:none!important}.printed{display:block;white-space:pre-wrap}.kept{display:block}.kept article{break-inside:avoid;margin:10px 0}.graphic svg{min-width:0;max-height:550px}.graphic{overflow:visible}.card{box-shadow:none}.section{page-break-inside:auto}body{background:white}.page-title{margin-top:0}}
+
+
+.optics .worklayer :is(.scope-help,.scope-focus){position:absolute;right:10px;top:54px;color:#fffce9;background:#102b23da;border:1px solid #fff8;font:14px/1.4 var(--kai);border-radius:5px;padding:7px 13px;cursor:pointer}
+.optics .worklayer .scope-focus{top:98px}
+.optics .worklayer :is(.scope-help,.scope-focus):hover{background:#44634e}
+@media(max-width:640px){.optics .worklayer :is(.scope-help,.scope-focus,.abort){right:5px;padding:5px;font-size:12px}.optics .worklayer .scope-help{top:47px}.optics .worklayer .scope-focus{top:84px}.optic-data{font-size:11px;left:6px;padding:6px}}
+
+#view[data-mode="lidar"] #sceneLabel{display:none}
+#view.optics{background:#d9e1cf}

@@ -1,0 +1,239 @@
+{
+  "Acer henryi": {
+    "file": "assets/acer-henryi.jpg",
+    "credit": "(c) 小铖/Smalltown, some rights reserved (CC BY-NC), uploaded by 小铖/Smalltown",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/707456",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/273798819/medium.jpeg",
+    "matched": "Acer henryi"
+  },
+  "Acer pictum": {
+    "file": "assets/acer-pictum.jpg",
+    "credit": "(c) Marco Mussita, some rights reserved (CC BY), uploaded by Marco Mussita",
+    "license": "cc-by",
+    "source": "https://www.inaturalist.org/taxa/358342",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/80430055/medium.jpeg",
+    "matched": "Acer pictum"
+  },
+  "Aphananthe aspera": {
+    "file": "assets/aphananthe-aspera.jpg",
+    "credit": "(c) Jacy Chen, some rights reserved (CC BY), uploaded by Jacy Chen",
+    "license": "cc-by",
+    "source": "https://www.inaturalist.org/taxa/452068",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/131722011/medium.jpeg",
+    "matched": "Aphananthe aspera"
+  },
+  "Callicarpa giraldii": {
+    "file": "assets/specimens/callicarpa-giraldii.jpg",
+    "credit": "Meeganmeade · iNaturalist · CC BY-NC 4.0",
+    "license": "cc-by-nc",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "source": "https://www.inaturalist.org/observations/412662127",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/759367268/medium.jpg",
+    "matched": "Callicarpa giraldii",
+    "note": "紫色果实成簇。照片摄于英国南安普敦。"
+  },
+  "Celtis sinensis": {
+    "file": "assets/celtis-sinensis.jpg",
+    "credit": "no rights reserved, uploaded by 葉子",
+    "license": "cc0",
+    "source": "https://www.inaturalist.org/taxa/76204",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/368486454/medium.jpeg",
+    "matched": "Celtis sinensis"
+  },
+  "Cinnamomum chekiangense": {
+    "file": "assets/specimens/cinnamomum-chekiangense.jpg",
+    "credit": "Lin, Zhanyi · iNaturalist · CC BY-NC 4.0",
+    "license": "cc-by-nc",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "source": "https://www.inaturalist.org/observations/271881269",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/489091044/medium.jpeg",
+    "matched": "Cinnamomum yabunikkei",
+    "note": "浙江，叶脉与花序。照片使用的学名按邱园 POWO 并入浙江樟。",
+    "taxonomySource": "https://powo.science.kew.org/taxon/urn%3Alsid%3Aipni.org%3Anames%3A77075213-1"
+  },
+  "Cladrastis wilsonii": {
+    "file": "assets/cladrastis-wilsonii.jpg",
+    "credit": "(c) 龙栩川, some rights reserved (CC BY-NC), uploaded by 龙栩川",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/1470712",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/283006047/medium.jpeg",
+    "matched": "Cladrastis wilsonii"
+  },
+  "Cunninghamia lanceolata": {
+    "file": "assets/cunninghamia-lanceolata.jpg",
+    "credit": "(c) harum.koh, some rights reserved (CC BY-SA)",
+    "license": "cc-by-sa",
+    "source": "https://www.inaturalist.org/taxa/127861",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/101775900/medium.jpg",
+    "matched": "Cunninghamia lanceolata"
+  },
+  "Cyclocarya paliurus": {
+    "file": "assets/cyclocarya-paliurus.jpg",
+    "credit": "(c) Yao Li, some rights reserved (CC BY-NC), uploaded by Yao Li",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/556132",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/16700494/medium.jpeg",
+    "matched": "Cyclocarya paliurus"
+  },
+  "Emmenopterys henryi": {
+    "file": "assets/emmenopterys-henryi.jpg",
+    "credit": "(c) Xiaogang Zhou, some rights reserved (CC BY-NC), uploaded by Xiaogang Zhou",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/792273",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/233092679/medium.jpeg",
+    "matched": "Emmenopterys henryi"
+  },
+  "Ginkgo biloba": {
+    "file": "assets/ginkgo-biloba.jpg",
+    "credit": "(c) 鐦鍆錒/锎钔锕（Man Hoimoon）, some rights reserved (CC BY-NC), uploaded by 鐦鍆錒/锎钔锕（Man Hoimoon）",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/64350",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/397250612/medium.jpeg",
+    "matched": "Ginkgo biloba"
+  },
+  "Hydrangea robusta": {
+    "file": "assets/hydrangea-robusta.jpg",
+    "credit": "(c) indira789, some rights reserved (CC BY-NC), uploaded by indira789",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/932739",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/271247650/medium.jpeg",
+    "matched": "Hydrangea robusta"
+  },
+  "Lithocarpus brevicaudatus": {
+    "file": "assets/lithocarpus-brevicaudatus.jpg",
+    "credit": "(c) 雲一百香果, some rights reserved (CC BY)",
+    "license": "cc-by",
+    "source": "https://www.inaturalist.org/taxa/903695",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/771798702/medium.jpg",
+    "matched": "Lithocarpus brevicaudatus"
+  },
+  "Litsea coreana var. sinensis": {
+    "file": "assets/specimens/litsea-coreana-sinensis.jpg",
+    "credit": "张艺言 · iNaturalist · CC BY-NC 4.0",
+    "license": "cc-by-nc",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc/4.0/",
+    "source": "https://www.inaturalist.org/observations/290572540",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/522738015/medium.jpg",
+    "matched": "Litsea coreana sinensis",
+    "note": "安徽祁门，斑驳的树皮。iNaturalist 图鉴将此分类记作变种。",
+    "taxonomySource": "https://www.inaturalist.org/taxa/430024"
+  },
+  "Meliosma veitchiorum": {
+    "file": "assets/specimens/meliosma-veitchiorum.jpg",
+    "credit": "MPF · Wikimedia Commons · CC BY 2.5（仅缩放）",
+    "license": "cc-by",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "source": "https://commons.wikimedia.org/wiki/File:Meliosma_veitchorum1.jpg",
+    "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Meliosma_veitchorum1.jpg",
+    "matched": "Meliosma veitchiorum",
+    "note": "羽状复叶，英国栽培个体。"
+  },
+  "Padus buergeriana": {
+    "file": "assets/padus-buergeriana.jpg",
+    "credit": "(c) Qwert1234, some rights reserved (CC BY-SA)",
+    "license": "cc-by-sa",
+    "source": "https://www.inaturalist.org/taxa/544025",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/7386395/medium.jpeg",
+    "matched": "Prunus buergeriana"
+  },
+  "Phoebe sheareri": {
+    "file": "assets/phoebe-sheareri.jpg",
+    "credit": "(c) Yao Li, some rights reserved (CC BY-NC), uploaded by Yao Li",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/538222",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/189364878/medium.jpeg",
+    "matched": "Phoebe sheareri"
+  },
+  "Torreya grandis": {
+    "file": "assets/torreya-grandis.jpg",
+    "credit": "(c) 江国彬, some rights reserved (CC BY-NC), uploaded by 江国彬",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/445120",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/249159335/medium.jpeg",
+    "matched": "Torreya grandis"
+  },
+  "Yulania amoena": {
+    "file": "assets/specimens/yulania-amoena.jpg",
+    "credit": "William (Ned) Friedman · Wikimedia Commons · CC BY-SA 4.0（仅缩放）",
+    "license": "cc-by-sa",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Magnolia_amoena_flower.jpg",
+    "photoUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Magnolia_amoena_flower.jpg",
+    "matched": "Magnolia amoena",
+    "note": "美国哈佛大学阿诺德树木园，天目玉兰的花。",
+    "taxonomySource": "https://powo.science.kew.org/taxon/554632-1"
+  },
+  "Melia azedarach": {
+    "file": "assets/melia-azedarach.jpg",
+    "credit": "(c) Jeffrey Harris, some rights reserved (CC BY)",
+    "license": "cc-by",
+    "source": "https://www.inaturalist.org/taxa/53720",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/777892444/medium.jpg",
+    "matched": "Melia azedarach"
+  },
+  "Trachelospermum jasminoides": {
+    "file": "assets/trachelospermum-jasminoides.jpg",
+    "credit": "(c) 羅忠良, some rights reserved (CC BY-NC), uploaded by 羅忠良",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/169856",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/65041960/medium.jpeg",
+    "matched": "Trachelospermum jasminoides"
+  },
+  "Arachniodes simplicior": {
+    "file": "assets/arachniodes-simplicior.jpg",
+    "credit": "(c) Alvin Diamond, some rights reserved (CC BY-NC), uploaded by Alvin Diamond",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/158548",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/286263900/medium.jpeg",
+    "matched": "Arachniodes simplicior"
+  },
+  "Dryopteris fuscipes": {
+    "file": "assets/dryopteris-fuscipes.jpg",
+    "credit": "no rights reserved",
+    "license": "cc0",
+    "source": "https://www.inaturalist.org/taxa/137728",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/598936928/medium.jpg",
+    "matched": "Dryopteris fuscipes"
+  },
+  "Lepisorus tosaensis": {
+    "file": "assets/lepisorus-tosaensis.jpg",
+    "credit": "(c) 洪阿愷, some rights reserved (CC BY-NC), uploaded by 洪阿愷",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/707196",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/245049130/medium.jpeg",
+    "matched": "Lepisorus tosaensis"
+  },
+  "Liriope spicata": {
+    "file": "assets/liriope-spicata.jpg",
+    "credit": "no rights reserved, uploaded by 葉子",
+    "license": "cc0",
+    "source": "https://www.inaturalist.org/taxa/319891",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/44880273/medium.jpeg",
+    "matched": "Liriope spicata"
+  },
+  "Parathelypteris glanduligera": {
+    "file": "assets/parathelypteris-glanduligera.jpg",
+    "credit": "(c) sandy-huiping, some rights reserved (CC BY-NC), uploaded by sandy-huiping",
+    "license": "cc-by-nc",
+    "source": "https://www.inaturalist.org/taxa/1398909",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/460371341/medium.jpeg",
+    "matched": "Amauropelta glanduligera"
+  },
+  "Selaginella nipponica": {
+    "file": "assets/selaginella-nipponica.jpg",
+    "credit": "(c) 黃美滿, some rights reserved (CC BY)",
+    "license": "cc-by",
+    "source": "https://www.inaturalist.org/taxa/705929",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/689007800/medium.jpg",
+    "matched": "Selaginella nipponica"
+  },
+  "Viola arcuata": {
+    "file": "assets/viola-arcuata.jpg",
+    "credit": "(c) 大澤風季 ohsawa_Fuki, some rights reserved (CC BY)",
+    "license": "cc-by",
+    "source": "https://www.inaturalist.org/taxa/496520",
+    "photoUrl": "https://inaturalist-open-data.s3.amazonaws.com/photos/733691814/medium.jpg",
+    "matched": "Viola arcuata"
+  }
+}

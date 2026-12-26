@@ -78,7 +78,7 @@ const hint = computed(() => {
     case '/explore': return '先写下照片里能直接看到的细节，再把猜测写到「我的疑问与初步解释」里。'
     case '/inquiry': return '你的判断需要什么证据？想想要比较哪两个地点，或同一地点的哪两个时段。'
     case '/geography/tianmu': return '沿山地比较各海拔带的气候、土壤与植被，先描述差异再找依据。'
-    case '/geography/quadrat': return '先判断样框是否跨过林窗或溪沟。扩样时，分别数清新增的树和首次出现的类群。'
+    case '/geography/quadrat': return '先看种—面积曲线，挑选具有代表性的样地。测量时把实操记录和自动补全的记录分开，报告中说明逐株数据来自教学模拟。'
     case '/geography/atlas': return '选两处纬度相近的地方，看看干湿条件和植被有什么不同。注意区分示意图和实测资料。'
     case '/archive': return '在收藏的照片下点「分析资料」，写下它能帮你回答哪个问题。'
     case '/outcomes': return '先写下你的判断，再从论证板勾选相关证据。它能说明什么，还有什么解释不了？'

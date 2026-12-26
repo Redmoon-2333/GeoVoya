@@ -42,7 +42,7 @@ test('draw a plot, count stems manually, correct missed records and keep the fie
       },
     })
   })
-  await page.goto('/geography/quadrat?demo=1')
+  await page.goto('/geography/quadrat?demo=1&survey=sanliting')
   await expect(page.getByRole('heading', {name:'先认识这一方林地'})).toBeVisible({timeout:30000})
   await page.getByRole('button', {name:'草本层', exact:true}).click()
   await expect(page.locator('.briefing-scale')).toContainText('1 × 1 m')

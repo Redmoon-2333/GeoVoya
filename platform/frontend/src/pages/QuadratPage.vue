@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useActivityRoute, useActivityRouter } from '../inlineStudy'
+import ForestSurvey from '../components/ForestSurvey.vue'
 import ModuleSubnav from '../components/ModuleSubnav.vue'
 import QuadratForest from '../components/QuadratForest.vue'
 import QuadratBriefing from '../components/QuadratBriefing.vue'
@@ -11,6 +13,13 @@ import { recordKey } from '../account'
 import { downloadText } from '../curriculum'
 import { useDrawnQuadrat } from '../course/useDrawnQuadrat'
 import { surveyTrees } from '../course/quadratGeometry'
+
+const route=useActivityRoute()
+const router=useActivityRouter()
+const sanliting=computed(()=>route.query.survey==='sanliting')
+function changePlot(legacy:boolean){
+  void router.replace({path:route.path,query:{...route.query,survey:legacy?'sanliting':undefined},hash:route.hash})
+}
 
 type Phase='boundary'|'survey'|'area'|'analysis'
 const state=localState('sanliting-quadrat-v1',{
@@ -101,8 +110,9 @@ function saveDrawnJournal(){
 }
 </script>
 <template>
-<section class="quadrat-lab">
-  <header class="quad-heading"><h2>三里亭一号样地</h2><ModuleSubnav/><button v-if="!briefing" @click="briefing=true">调查前讲解</button><button v-if="!briefing" :aria-expanded="manual" @click="manual=!manual">{{manual?'收起调查步骤':'查阅调查步骤'}}</button></header>
+<ForestSurvey v-if="!sanliting" @switch-plot="changePlot(true)"/>
+<section v-else class="quadrat-lab">
+  <header class="quad-heading"><h2>三里亭一号样地</h2><ModuleSubnav/><button type="button" @click="changePlot(false)">返回森林样方调查</button><button v-if="!briefing" @click="briefing=true">调查前讲解</button><button v-if="!briefing" :aria-expanded="manual" @click="manual=!manual">{{manual?'收起调查步骤':'查阅调查步骤'}}</button></header>
   <QuadratBriefing v-if="briefing" :returning="returning" @start="enterField"/>
   <template v-else>
   <div v-if="manual" class="quad-manual"><ol><li v-for="[title,body] in steps" :key="title"><b>{{title}}</b><p>{{body}}</p></li></ol><button @click="manual=false">回到调查</button></div>

@@ -361,7 +361,7 @@ useGuideDraft('/methods',() => ({
     </div>
     <div class="plant-footer">
       <p>只观察，不采摘、不剥皮、不挖根，不品尝未知植物。</p>
-      <StudyLink to="/geography/quadrat" class="text-link">把识别方法用于三里亭样方调查 →</StudyLink>
+      <StudyLink to="/geography/quadrat" class="text-link">把识别方法用于森林样方调查 →</StudyLink>
     </div>
   </div>
 </template>

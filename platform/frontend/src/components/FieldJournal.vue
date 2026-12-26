@@ -18,7 +18,7 @@ const draft = computed(() => group.value.name + ' · ' + reflection.value.trim()
 function sceneNotes(code: string) {
   // 全景观察和土样读数来自不同地点，分开收录，避免后来记下的读数覆盖学生原话。
   const tour = props.notes['tour-' + code]
-  return [tour && '全景观察 · ' + tour, props.notes[code], props.notes['topic-' + code], props.notes['quadrat-' + code]].filter(Boolean)
+  return [tour && '全景观察 · ' + tour, props.notes[code], props.notes['topic-' + code], props.notes['quadrat-' + code], props.notes['forest-' + code]].filter(Boolean)
 }
 const entries = computed(() => storyScenes.filter(scene => scene.code !== '11' && sceneNotes(scene.code).length))
 function exportJournal() {
@@ -40,6 +40,7 @@ function exportJournal() {
           <p v-if="notes['tour-'+s.code]" class="tour-entry"><b>全景观察</b> {{ notes['tour-'+s.code] }}</p>
           <p v-if="notes[s.code]">{{ notes[s.code] }}</p>
           <p v-if="notes['topic-'+s.code]"><b>专题草记</b> {{ notes['topic-'+s.code] }}</p>
+          <p v-if="notes['forest-'+s.code]"><b>森林样方</b> {{ notes['forest-'+s.code] }}</p>
           <p v-if="notes['quadrat-'+s.code]"><b>自主样方</b> {{ notes['quadrat-'+s.code] }}</p>
         </li>
       </ol>
