@@ -13,9 +13,19 @@ before public deployment. Original reference-document readers are excluded.
 The optional NASA POWER query and external vegetation reference map require a
 network connection; the core lessons use local files.
 
+## 星球植被图鉴
+
+- 地球影像采用 NASA Blue Marble 衍生素材，植物插画采用所提供案例中的原创 AI 素材。
+- 植被知识卡片据[维基百科《植被》](https://zh.wikipedia.org/wiki/植被)相关章节重新整理、简化，并增加课堂探究问题，沿用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
+- 生态区地图采用 RESOLVE Ecoregions 2017 / Dinerstein 等的数据，边界已简化，许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+## 森林样方调查
+
+植物照片的作者、许可和来源见 [photos.json](forest-quadrat/assets/photos.json)，各物种形态资料来源见 [atlas.json](forest-quadrat/assets/atlas.json)。部分照片限非商业使用。课程资料库提供“下载素材清单”。
+
 ## 古道地点卡照片
 
-以下照片随课程的古道地点卡发布，作者与许可保留在每张卡片底部。通用林木与林道照片只作沿线环境观察，不作为大树王、三里亭或开山老殿的单株或定位证据；用户采集照片不另行授予第三方许可。
+以下照片随课程的古道地点卡发布，作者与许可见以下清单及[地点卡数据](tianmu/data.json)。通用林木与林道照片只作沿线环境观察，不作为大树王、三里亭或开山老殿的单株或定位证据；用户采集照片不另行授予第三方许可。
 
 - `tianmu/landmarks/chanyuan.webp`（禅源寺外景）：Yxh1433 · CC BY-SA 4.0；https://commons.wikimedia.org/wiki/File:Chanyuan_Temple_Outside.jpg。修改：缩小并转换为WebP；网页按容器显示。
 - `tianmu/landmarks/chanyuan-library.webp`（禅源寺藏经阁）：Yxh1433 · CC BY-SA 4.0；https://commons.wikimedia.org/wiki/File:Chanyuan_Temple_Tibetan_Classics.jpg。修改：缩小并转换为WebP；网页按容器显示。

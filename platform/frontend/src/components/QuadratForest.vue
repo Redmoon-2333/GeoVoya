@@ -92,7 +92,7 @@ function toggleKeys(open:boolean){
       <button class="forward" aria-label="前进" @click="scene?.move(0,1)">↑ 前进</button><button aria-label="向左走" @click="scene?.move(-1,0)">← 左移</button><button aria-label="后退" @click="scene?.move(0,-1)">↓ 后退</button><button aria-label="向右走" @click="scene?.move(1,0)">右移 →</button>
     </div>
   </div>
-  <figcaption><span v-if="fallback">三维林地暂时无法显示。可在平面图上点选位置，圆点代表树木。</span><span v-else-if="canopyPoint!=null">拖动画面，观察树冠之间露出的天空。</span><span v-else-if="view==='walk'">拖动环顾，W / ↑ 向前，S / ↓ 后退，A / ← 左移，D / → 右移。</span><span v-else-if="view==='plan'">向右，X 增大。向下，Z 增大。可用滚轮或双指缩放。</span><span v-else>拖动切换视角，滚轮或双指缩放。</span> 树高、胸径和格号来自调查表，格内树位与光影为教学模拟。</figcaption>
+  <figcaption><span v-if="fallback">三维林地暂时无法显示。可在平面图上点选位置，圆点代表树木。</span><span v-else-if="canopyPoint!=null">拖动画面，观察树冠之间露出的天空。</span><span v-else-if="view==='walk'">拖动环顾，W / ↑ 向前，S / ↓ 后退，A / ← 左移，D / → 右移。</span><span v-else-if="view==='plan'">向右，X 增大。向下，Z 增大。可用滚轮或双指缩放。</span><span v-else>拖动切换视角，滚轮或双指缩放。</span></figcaption>
   <details v-if="mode==='draw'||mode==='count'||mode==='inspect'" class="forest-keyboard" @toggle="toggleKeys(($event.currentTarget as HTMLDetailsElement).open)">
     <summary>{{mode==='draw'?'坐标落桩 · 精确定位角点':'按树号选取'}}</summary>
     <form v-if="keys&&mode==='draw'" class="forest-coordinates" @submit.prevent="emit('ground',{...cursor})">

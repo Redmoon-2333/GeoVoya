@@ -13,7 +13,7 @@ export function addToJournal(report, cells, count) {
   try {
     const notes = JSON.parse(localStorage.getItem(journalKey) || '{}')
     if (!notes || typeof notes !== 'object' || Array.isArray(notes)) return false
-    notes['forest-05A'] = 'TM0016 教学模拟 · 独立完成 ' + cells + ' 格，共记录 ' + count + ' 株。' + report.trim()
+    notes['forest-05A'] = 'TM0016 模拟调查 · 独立完成 ' + cells + ' 格，共记录 ' + count + ' 株。' + report.trim()
     localStorage.setItem(journalKey,JSON.stringify(notes))
     return true
   } catch { return false }

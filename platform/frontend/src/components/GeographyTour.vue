@@ -8,21 +8,18 @@ const tours = {
     title: '遇见·西天目山（阳坡）',
     prompt: '沿阳坡进山，在场景目录中寻找柳杉、高峰塔院与老殿。转动视角，看看树冠怎样遮蔽古道。',
     poster: '/story/geography/forest-stone-steps.webp',
-    caption: '导览配图 · 地理组提供的林间石阶',
     url: 'https://www.720yun.com/vr/267jezhavO4',
   },
   '08': {
     title: '柳杉衰退',
     prompt: '先看「初入杉林」，再到「亭畔枯杉」。沿树干向上看，哪些枝头还有绿叶？换个角度，比较树冠的空隙。',
     poster: '/lessons/tianmu/landmarks/cedar-12.webp',
-    caption: '封面为研学团队拍摄的柳杉树干 · 全景由地理组提供',
     url: 'https://www.720yun.com/vr/316jegtasf1',
   },
   '10': {
     title: '孑遗植物保护',
     prompt: '走近海拔 1070 米的“五世同堂”银杏。转动视角寻找主干周围的新干，再与萌蘖示意对照。',
     poster: '/story/geography/ginkgo-leaf.webp',
-    caption: '导览配图 · 银杏叶｜Merlin · CC BY 2.5',
     url: 'https://www.720yun.com/vr/e6bjegtasy8?scene_id=34995482',
   },
 } as const
@@ -43,7 +40,7 @@ async function toggle() {
     <div v-if="!open" class="tour-cover">
       <img :src="tour.poster" alt="" class="tour-poster">
       <div class="tour-copy">
-        <span class="tour-kicker"><Compass :size="19" aria-hidden="true" /> 360° 实景漫游 · 地理组</span>
+        <span class="tour-kicker"><Compass :size="19" aria-hidden="true" /> 360° 实景漫游</span>
         <h3><span v-for="part in tour.title.split(/(?=（)/)" :key="part">{{ part }}</span></h3>
         <p>{{ tour.prompt }}</p>
         <div class="tour-actions">
@@ -52,7 +49,6 @@ async function toggle() {
           <a :href="tour.url" target="_blank" rel="noopener noreferrer">单独打开 <ArrowUpRight :size="16" aria-hidden="true" /></a>
         </div>
       </div>
-      <small class="tour-credit">{{ tour.caption }}</small>
     </div>
     <div v-else class="tour-player">
       <div class="tour-toolbar">
@@ -86,7 +82,6 @@ async function toggle() {
 .tour-actions button {border:1px solid #eed5a2;background:#ecd6a7;color:#20372a;padding:12px 22px;font:600 17px var(--kai);cursor:pointer}
 .tour-actions button:hover {background:#ffeabf}
 .tour-actions a,.tour-toolbar a {min-height:44px;color:#f0e6cf;font:16px var(--kai)}
-.tour-credit {position:absolute;bottom:10px;right:18px;color:#fffae9;text-shadow:0 1px 4px #071910;font-size:12px}
 .tour-toolbar {min-height:50px;padding:4px 16px;gap:18px;border-bottom:1px solid #b69e6b5c}
 .tour-toolbar span {margin-right:auto;font:clamp(17px,1.5vw,23px) var(--kai)}
 .tour-toolbar button {padding:7px 10px;min-height:40px;border:1px solid #a89571;background:transparent;color:inherit;cursor:pointer}
@@ -99,6 +94,5 @@ async function toggle() {
   .tour-poster {width:100%}
   .tour-cover::before {background:linear-gradient(90deg,#0e251aec 5%,#0e251acb 52%,#122c2290)}
   .tour-toolbar {flex-wrap:wrap;gap:4px 12px}
-  .tour-credit {left:18px;text-align:right;line-height:1.3}
 }
 </style>

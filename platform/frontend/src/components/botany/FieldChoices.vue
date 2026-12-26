@@ -126,4 +126,13 @@ function place(id:string,value:string) {
 @container(min-width:540px){.leaf-matrix>div>div{display:flex;gap:6px}}
 @container(min-width:720px){.option-grid{grid-template-columns:1fr 1fr}}
 @container(max-width:395px){.decision{font-size:14px;padding:9px;gap:9px;min-height:49px}.leaf-matrix>div{font-size:13px;grid-template-columns:29px repeat(2,minmax(0,1fr))}.leaf-matrix label{gap:4px;padding:5px 3px}.reference-notes dl{display:block}}
+
+/* 多图核验时把树种特征留在左边，右边依次选树种和依据。 */
+@container botany (min-width:960px) {
+  .plant-question:not(.split) .record-options:has(.reference-notes){
+    display:grid;grid-template-columns:minmax(0, .86fr) minmax(0, 1.14fr);column-gap:24px;align-items:start
+  }
+  .plant-question:not(.split) .reference-notes{grid-area:1 / 1 / 4 / 2;margin:0}
+  .plant-question:not(.split) .record-options:has(.reference-notes) > :is(fieldset,p){grid-column:2}
+}
 </style>

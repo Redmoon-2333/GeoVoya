@@ -118,10 +118,10 @@ function addPage(){void select(crypto.randomUUID())}
       <div class="bag-pages">
         <figure v-if="leaf" class="herb-plate">
           <img :src="leaf.photo.path" :alt="leaf.photo.caption">
-          <figcaption>{{leaf.photo.caption}} · {{leaf.photo.creator}} · <a :href="leaf.photo.license_url" target="_blank" rel="noopener">{{leaf.photo.license}}</a> · <a :href="leaf.photo.source_url" target="_blank" rel="noopener">原图</a><br>{{leaf.photo.changes}}</figcaption>
+          <figcaption>{{leaf.photo.caption}}</figcaption>
         </figure>
         <section class="herb-copy">
-          <template v-if="leaf"><h3>{{leaf.name}}</h3><p>{{leaf.card.body}}</p><details><summary>辨识依据</summary>{{leaf.references.map(r=>r.title).join('、')}}</details></template>
+          <template v-if="leaf"><h3>{{leaf.name}}</h3><p>{{leaf.card.body}}</p></template>
           <label v-else>观察对象<input v-model="name" maxlength="80" placeholder="植物名或待鉴定编号" @input="dirty=true"></label>
           <label>我的野外记录<textarea ref="editor" v-model="text" rows="4" placeholder="在哪儿遇见它？你观察到了什么？" @input="dirty=true"/></label>
           <div class="photo-strip"><figure v-for="(url,i) in preview" :key="url"><img :src="url" :alt="pictures[i]?.name"><button :aria-label="'移除照片 '+pictures[i]?.name" @click="removePicture(i)"><X :size="14"/></button></figure></div>

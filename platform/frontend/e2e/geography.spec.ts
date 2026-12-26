@@ -135,6 +135,7 @@ test('all 26 mountain lessons render charts and local media through the course n
     await expect(page.locator('.tm-page-heading h2')).toHaveText(lesson.title)
     await expect(page).toHaveURL(new RegExp(`page=${lesson.id}`))
     await expect(page.locator('.tm-content')).toContainText('参考文献')
+    await expect(page.locator('.tm-content .tm-photo-credit, .tm-content .tm-source-note, .tm-content .tm-site-sources')).toHaveCount(0)
     await expect.poll(() => page.locator('.tianmu-lesson img').evaluateAll(images => images
       .filter(image => (image as HTMLElement).offsetWidth)
       .filter(image => !(image as HTMLImageElement).complete || !(image as HTMLImageElement).naturalWidth)
@@ -337,7 +338,7 @@ test('atlas guides learners through the 15 steps before unlocking free explorati
   await expect(atlas.locator('#knowledgeDialog')).toBeVisible()
   await atlas.locator('#kbClose').click()
   await atlas.locator('#referenceBtn').click()
-  await expect(atlas.locator('#ecoState')).toContainText('未能读取真实GIS')
+  await expect(atlas.locator('#ecoState')).toHaveText('地图加载失败，请检查网络后点击“重新读取”。')
   await atlas.locator('#ecoExpand').click()
   await expect(atlas.locator('#mapLightbox')).toBeVisible()
   await expect(atlas.locator('#ecoFullLegendSlot #ecoLegend button')).toHaveCount(14)

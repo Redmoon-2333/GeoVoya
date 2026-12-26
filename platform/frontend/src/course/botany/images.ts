@@ -10,7 +10,7 @@ export interface Credit {
   source: string
   internal: boolean
 }
-// 学生端只用署名、许可证和答题后可见的出处。原始文件名、校验值留给素材准备工具。
+// 图像路径和课程素材清单使用同一份许可记录。
 export const credits: Record<string, Credit> = {...photos}
 if (demoMode) credits.p06 = {
   ...photos.p06, creator:'GeoVoya',license:'教学示意',source:'',licenseUrl:'',

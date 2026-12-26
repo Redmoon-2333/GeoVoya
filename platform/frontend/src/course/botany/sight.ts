@@ -36,14 +36,14 @@ export const sight: Task[] = [
       ), correct: ['B','D'],
       reveal: [photo('p02','A · 林冠视角'),photo('p03','B · 完整枝叶'),photo('p04','C · 树干和树皮'),photo('p05','D · 成熟球果')],
       hints: ['想想已有的照片能看清什么，还有什么看不清。','把树冠放大。哪两类结构在这张照片上最容易糊成一团？','一张用来比较叶形与排列，一张用来比较球果及其鳞片。树皮可以留作辅助记录。'],
-      lesson: '远看树形，近看枝叶和球果。下次拍照，先把叶子连同一段小枝拍清楚，再找树上是否有球果。下面四张参考图都可以放大。',
+      lesson: '远看树形，近看枝叶和球果。下次拍照，先把叶子连同一段小枝拍清楚，再找树上是否有球果。',
     }],
   },
   {
     id: 'W02', module: '望', plant: 'ls', title: '顺着小枝找规律', comparison: true,
     scene: '三份针叶树的枝叶摆在一起。先找到一根小枝，再看叶片从哪里长出来。',
     steps: [{
-      type: 'match', prompt: '把每条观察笔记放到对应的枝叶照片下。',
+      type: 'match', prompt: '把下方三条观察笔记分别拖到对应的枝叶照片上。',
       targets: conifers.map((picture,i) => ({ id: 'ABC'[i]!, text: picture.label, photos: [picture] })),
       options: [
         { id: '3', text: '针叶细长，向枝条四周伸展', feedback: '先找最长的叶片，顺着叶尖往回看它从哪里伸出。' },
@@ -74,7 +74,7 @@ export const sight: Task[] = [
       hints:['哪两类线索在单独一片叶上看不到？','把两片叶的轮廓叠在心里，再想一想怎样跳出叶片本身去比较。','同样的三裂轮廓可以长在排列方式不同的枝条上。再比较果实是成球还是成对带翅。'],
       lesson:'先保留两份叶片的编号。接着把枝条和果实摆在各自的叶片旁，检验这两类证据是否都指向同一个判断。',
     },{
-      type:'match', prompt:'沿着叶柄找到枝条，再看果实。给每个样本配上两条观察笔记。',
+      type:'match', prompt:'对照枝条和果实，给每个样本各拖入两条观察笔记。',
       targets:broadleaves, pairs:{ alternate:'A', opposite:'B', ball:'A', wing:'B' },
       options:[
         { id:'opposite', text:'同一个节上长出两片相对的叶（对生）', feedback:'找叶柄和枝条的连接点，两片叶的起点在同一高度吗？' },

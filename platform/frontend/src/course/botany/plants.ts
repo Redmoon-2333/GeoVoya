@@ -4,7 +4,7 @@ import type { Observation, Plant } from './model'
 const view = (asset:string,label:string,note:string,diagnostic=true): Observation => ({asset,label,note,diagnostic})
 export const intro: Observation[] = [
   view('p01','整株与树冠','柳杉是常绿乔木，主干直立。换个距离看树冠的形状，再记录周围其他树木有没有挡住阳光。'),
-  view('p06','根部图示','树干从地面露出，地下的根却看不见。直根系有明显主根，须根系的根粗细相近。这是通用图示，不能据此判断眼前这棵树的根系。只看自然露出的部分，不挖根。'),
+  view('p06','根部图示','树干从地面露出，地下的根却看不见。直根系有明显主根，须根系的根粗细相近。这是通用图示，不能据此判断眼前这棵树的根系。'),
   view('p26','茎与枝条','沿树干向上看分枝，再放大树皮。柳杉树皮有纵向裂纹，表层有时呈长条状剥落。比较不同树龄的树，不必动手剥皮。'),
   view('p03','完整枝叶','顺着小枝看，柳杉的叶尖细，像一把把小锥子，围着枝条螺旋排列。拍特写时留一段小枝，才能看清叶片怎样长在上面。'),
   view('p05','繁殖结构','柳杉属于裸子植物。图中近球形的结构是球果，种子长在种鳞上。留意球果的形状和鳞片的尖端，别把它叫成果实。'),
@@ -41,7 +41,7 @@ export const plants: Record<string,Plant> = {
       view('p51','树冠','再看另一株树伸展的枝干。树形受生长空间的影响，不能把一种轮廓当成树种的唯一标志。',false),
       view('p09','当年枝条','找出枝条周围又细又长的绿色部分。沿着外侧几根的尖端往回看，留心基部的着生方式。'),
     ],similar:['pa','ls','mg'],sources:['ph'],status:'reference',
-    needed:'补同株带叶鞘的针束微距，核准针数。当前照片可比较长针叶，不能逐束计数。',
+    needed:'数一束有几根针叶时，要看清它们是否从同一个叶鞘里伸出。',
   },
   pa:{
     id:'pa',name:'金钱松',scientific:'Pseudolarix amabilis',place:refs,
@@ -70,7 +70,7 @@ export const plants: Record<string,Plant> = {
       view('p34','叶背','把叶片正反两面作比较，找出从中脉分出的侧脉。照片里的反光和颜色能不能说明叶片的实际触感？'),
       view('p53','果与壳斗','找到坚果基部托着它的小杯子，这叫壳斗。放大后看表面是环纹、尖刺，还是光滑的一整片。'),
     ],similar:['cc','or'],sources:['qu'],status:'reference',
-    needed:'待补来源明确的教师触感记录。表面有无毛被、叶片厚度均不由本组照片推断。',
+    needed:'看叶背有没有细毛，最好再找一张叶背的近照。',
   },
   or:{
     id:'or',name:'天目铁木',scientific:'Ostrya rehderiana',place:'杭州 · 外部参考',
@@ -78,12 +78,12 @@ export const plants: Record<string,Plant> = {
     photos:[
       view('p25','叶片和小枝','选一片光线均匀的叶子。记下叶缘和从主脉分出的侧脉，再找一找照片里有没有能看清的果苞。'),
     ],similar:['cb','qu'],sources:['S04'],status:'incomplete',
-    needed:'待补同株果序和果苞、枝叶细节、地点及采集记录。目前仅用于判断证据是否充分。',
+    needed:'要确认树种，还要核对同一株树的果序、果苞和枝叶，并记录观察地点。',
   },
   cb:{
     id:'cb',name:'鹅耳枥属植物',scientific:'Carpinus spp.',place:'植物志对照条目',
     traits:'叶缘也有锯齿，侧脉明显。果苞常像一片张开的叶，与囊状果苞不同。先核对果苞和小果的关系。',
-    photos:[],similar:['or'],sources:['cb'],status:'incomplete',needed:'目前只作文字对照，待补经核验的枝叶和果苞近照。',
+    photos:[],similar:['or'],sources:['cb'],status:'incomplete',needed:'和天目铁木对照时，留意包在果实外面的果苞。',
   },
   lf:{
     id:'lf',name:'枫香',scientific:'Liquidambar formosana',place:refs,
@@ -125,6 +125,6 @@ export const plants: Record<string,Plant> = {
       view('p54','带叶小枝','观察叶柄连接在枝条上的位置。沿着一片没有被遮挡的叶子，找出它的边缘有什么特点。'),
       view('p55','叶背','沿最粗的一条叶脉往下看，两条主要侧脉是从叶柄处分出，还是从离基部稍远的位置分出？'),
       view('p24','枝叶','沿着每一条明显的叶脉向下找。两条最粗的侧脉是从叶柄处分出，还是从叶基稍上方分出？')],
-    similar:['qu'],sources:['S07','S08'],status:'reference',smell:'植物资料记载枝叶有樟脑样芳香。教学记录为模拟材料。',
+    similar:['qu'],sources:['S07','S08'],status:'reference',smell:'枝叶有樟脑样的芳香。',
   },
 }

@@ -10,7 +10,7 @@ watch(() => props.scene, () => { flat.value = false })
 const sample = computed(() => ({
   id: props.scene, title: scenes[props.scene] || '林中观察', image: imagePath(props.scene),
   filename:'', source:'天目山研学项目组 · 仅限本项目课堂', source_version:'2026-08',
-  scope:'转动全景，看看树冠和林下的环境。图鉴中的特写另有来源。',status:'course',hotspots:[],
+  scope:'转动全景，看看树冠和林下的环境。',status:'course',hotspots:[],
 }))
 </script>
 <template>

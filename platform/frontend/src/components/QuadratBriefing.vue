@@ -21,7 +21,7 @@ const selected = ref(0)
         <figure class="briefing-grid"><div aria-hidden="true"><i :style="{width:['100%','10%','5%'][selected]}"/></div><figcaption>20 m 标准样地</figcaption></figure>
         <div><strong>{{layers[selected]!.size}}</strong><p>{{layers[selected]!.note}}</p></div>
       </div>
-      <p class="briefing-source">取样尺度见地理组《样方调查》。三里亭的实测表只记录了乔木层。</p>
+      <p class="briefing-source">三里亭的调查表只记录了乔木层。</p>
     </div>
     <div>
       <h3>进林后，量什么？</h3>

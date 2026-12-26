@@ -13,13 +13,12 @@ const props = defineProps<{
   magnify?: [number,number]
   interactive?: boolean
   full?: boolean
-  target?: boolean
+  preview?: boolean
 }>()
 const emit = defineEmits<{
   detail:[asset:string]
   point:[x:number,y:number]
   open:[]
-  select:[]
   state:[asset:string, status:'ready'|'failed'|'loading']
 }>()
 const frame = ref<HTMLElement>(), plane = ref<HTMLElement>()
@@ -86,7 +85,7 @@ watch(() => props.magnify, (position, previous) => {
   limit()
 })
 function wheel(event: WheelEvent) {
-  if (!props.full && !event.ctrlKey) return
+  if (props.preview || (!props.full && !event.ctrlKey)) return
   event.preventDefault()
   const r = frame.value!.getBoundingClientRect()
   scale(zoom.value*(event.deltaY > 0 ? 0.8 : 1.25),event.clientX-r.left-r.width/2,event.clientY-r.top-r.height/2)
@@ -128,7 +127,6 @@ function up(e:PointerEvent) {
   const y = 100*(e.clientY-rect.top)/rect.height
   if (x<0 || y<0 || x>100 || y>100) return
   if (props.interactive) emit('point',x,y)
-  else if (props.target) emit('select')
   else if (!props.full) emit('open')
   else if (zoom.value>1) restore()
   else scale(2,rect.width*(x/100-.5),rect.height*(y/100-.5))
@@ -140,8 +138,7 @@ function keyboard(e:KeyboardEvent) {
     if (props.interactive) {
       if (pointer.value) emit('point',pointer.value.x,pointer.value.y)
       else pointer.value={x:50,y:50}
-    } else if (props.target) emit('select')
-    else if (!props.full) emit('open')
+    } else if (!props.full) emit('open')
     else scale(zoom.value===1?2:1)
   } else if (['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)) {
     if (!props.interactive && zoom.value===1) return
@@ -161,9 +158,9 @@ function keyboard(e:KeyboardEvent) {
 <template>
   <div class="lens-view" :class="{compact:!full}">
     <div class="lens-surface">
-    <div ref="frame" class="lens-frame" :class="{magnified:zoom>1, aiming:interactive, receiving:target, full}"
+    <div ref="frame" class="lens-frame" :class="{magnified:zoom>1, aiming:interactive, preview, full}"
       :tabindex="usable ? 0 : -1" role="button"
-      :aria-label="label+(interactive?'，方向键移动准星，回车标记':target?'，放入已选笔记':full?'，切换放大':'，打开大图')"
+      :aria-label="label+(interactive?'，方向键移动准星，回车标记':full?'，切换放大':'，打开大图')"
       @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up"
       @pointercancel="pointers.delete($event.pointerId)" @lostpointercapture="pointers.delete($event.pointerId)" @keydown="keyboard">
       <div v-if="status!=='failed'" ref="plane" class="lens-plane" :style="style">
@@ -186,7 +183,7 @@ function keyboard(e:KeyboardEvent) {
       这张图暂时打不开。可以重试，或先做其他任务。
       <button type="button" @click="revision++; state('loading')">重新加载</button>
     </div>
-    <div v-if="usable" class="lens-tools" :aria-label="label+'的看图工具'">
+    <div v-if="usable && !preview" class="lens-tools" :aria-label="label+'的看图工具'">
       <button type="button" aria-label="缩小" title="缩小" :disabled="zoom<=1" @click="scale(zoom/1.5)"><Minus :size="16"/></button>
       <button type="button" aria-label="放大" title="放大" :disabled="zoom>=6" @click="scale(zoom*1.5)"><Plus :size="16"/></button>
       <button type="button" aria-label="恢复原图" title="恢复原图" @click="restore"><RotateCcw :size="15"/></button>
@@ -205,10 +202,10 @@ function keyboard(e:KeyboardEvent) {
 .lens-pins button:is(:hover,:focus-visible,.inspected) i{background:var(--accent);border-color:#fff9db;color:var(--on-accent)}
 .lens-pins button:focus-visible{outline:2px solid var(--marker)}
 .lens-frame{height:var(--photo-height,clamp(245px,39vh,480px));overflow:hidden;position:relative;cursor:zoom-in;touch-action:pan-y;user-select:none}
-.lens-frame.full{height:min(71dvh,78vw);min-height:min(50dvh,250px);touch-action:none}
+.lens-frame.preview{touch-action:pan-x pan-y pinch-zoom}
+.lens-frame.full{height:72dvh;min-height:min(50dvh,250px);touch-action:none}
 .lens-frame.magnified{touch-action:none;cursor:grab}
 .lens-frame.aiming{cursor:crosshair}
-.lens-frame.receiving{cursor:pointer;outline:2px dashed #f2ce87;outline-offset:-3px}
 .lens-frame.magnified:active{cursor:grabbing}
 .lens-frame:focus-visible{outline:3px solid var(--marker);outline-offset:-4px}
 .lens-plane{position:absolute;top:50%;left:50%;transform-origin:center;pointer-events:none}

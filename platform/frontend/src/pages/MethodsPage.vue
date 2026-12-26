@@ -10,7 +10,7 @@ import { demoMode } from '../demo'
 import { intro } from '../course/botany/plants'
 import { challenges } from '../course/botany/challenges'
 import { badges, exportStudy, progressOf, stagePassed, syncSteps, useLog, waiting } from '../course/botany/learning'
-import { correct, diagnosticCount, feedbackFor, ready, regionAt, requiredEvidence, type Illustration, type Task } from '../course/botany/model'
+import { correct, diagnosticCount, emptyResponse, feedbackFor, ready, regionAt, requiredEvidence, type Illustration, type Task } from '../course/botany/model'
 import { scenes } from '../course/botany/images'
 import PlantScene from '../components/botany/PlantScene.vue'
 import EvidenceBench from '../components/botany/EvidenceBench.vue'
@@ -36,7 +36,11 @@ type Tab = 'intro'|'core'|'challenge'|'files'
 const tab = ref<Tab>('core')
 const reading = computed(() => tab.value==='intro' || tab.value==='files')
 const active = computed(() => !reading.value && (!inline?.enabled.value || inline.active.value==='methods'))
-const { log, passed, draft, visited, submit, visit } = useLog(task,index,active)
+const { log, passed: completed, draft: recorded, visited, submit, visit } = useLog(task,index,active)
+// 重练只用本题的临时答案，原来的首答、得分和导出记录都保留。
+const practice = ref<{ answer: ReturnType<typeof emptyResponse>; attempts: number }>()
+const draft = computed(() => practice.value?.answer ?? recorded.value)
+const passed = computed(() => completed.value && !practice.value)
 // 演示模式只展示已打包的参考图，课堂实景由登录后的服务按需提供。
 const extraPhotos = computed(() => step.value.reveal?.map(p =>
   demoMode && p.asset==='p02' ? {asset:'p01',label:'A · 回看原图中的树冠'} : p))
@@ -52,12 +56,11 @@ watch([active,coach],([current,host],_,onCleanup) => {
 const tabs = [
   {id:'intro',name:'林中示范'}, {id:'core',name:'入门学习'}, {id:'challenge',name:'识别挑战'}, {id:'files',name:'植物图鉴'},
 ] as const
-const moduleNames = {望:'看形态',闻:'读气味记录',问:'查资料，问专家',切:'辨表面和质地',识:'综合识别'}
 const doneCount = computed(() => challenges.filter(t=>stagePassed(t,t.steps.length-1)).length)
 const last = computed(() => index.value===task.value.steps.length-1)
 const trail = computed(() => ({path:'/',query:route.query.demo ? {demo:route.query.demo} : {},hash:'#experience-03'}))
 const checked = ref(false), note = ref('')
-const attempts = computed(() => log.value?.attempts || 0)
+const attempts = computed(() => practice.value?.attempts ?? log.value?.attempts ?? 0)
 // 第一次只给观察方向，第二次按本题材料作对照，第三次再给示范。
 const assist = computed(() => attempts.value >= 2 && !passed.value)
 const hints = computed(() => log.value && !passed.value ? feedbackFor(step.value,draft.value,attempts.value) : '')
@@ -67,11 +70,16 @@ const photos = computed(() => step.value.photos || [])
 const matching = computed(() => step.value.type==='match')
 const exercise = computed(() => !['explore','locate','match'].includes(step.value.type))
 const subject = computed(() => task.value.id==='W02' && index.value===1)
-const split = computed(() => !matching.value && !subject.value &&
+const split = computed(() => !matching.value && !subject.value && photos.value.length < 3 &&
   (step.value.type!=='locate' || photos.value.length===1) &&
   (!!photos.value.length || !!step.value.panorama || !!step.value.material))
 const recordOnly = computed(() => !!step.value.material && !photos.value.length)
 const pairingHint = ref('')
+const showPairingHint = ref(false)
+function guidePairing(message:string, show=false) {
+  pairingHint.value=message
+  showPairingHint.value=show
+}
 const routeStrip = ref<HTMLElement>()
 // 相邻两步可能都是选择题，标题要说明这一步在做什么。
 const stageTitles:Record<string,string[]> = {
@@ -85,9 +93,9 @@ const stageTitles:Record<string,string[]> = {
 const stageNames = {explore:'观察',locate:'标记',match:'配对',choice:'判断',identify:'核验',matrix:'整理'}
 const stageName = (i:number) => stageTitles[task.value.id]?.[i] || stageNames[task.value.steps[i]!.type]
 const taskNumber = (i:number) => String(i+1).padStart(2,'0')
-// 已经完成整项才公布照片出处，避免外部链接中的物种名提示下一步。
-const reveal = computed(() => stagePassed(task.value,task.value.steps.length-1)
-  || (task.value.id==='W03' && index.value===1 && passed.value))
+// 完成辨认后再标出物种名。W03 需要提前展示两份对照样本。
+const reveal = computed(() => !practice.value && (stagePassed(task.value,task.value.steps.length-1)
+  || (task.value.id==='W03' && index.value===1 && passed.value)))
 function zoomHint(picture:Illustration): [number,number] | undefined {
   if (!assist.value || step.value.type==='locate') return
   if (task.value.id==='W01') return [50,24]
@@ -121,7 +129,7 @@ const smallHint = computed(() => {
       const need=current.minimum ?? 2
       return diagnostics.value>=need ? '已找到 '+diagnostics.value+' 处辨认线索，可以收好记录了' : '选部位看特写，已找到辨认线索 '+diagnostics.value+' / '+need+' 处'
     }
-    case 'match': return pairingHint.value || '选一条记录，再点对应的栏目。也可以直接拖动。'
+    case 'match': return pairingHint.value
     case 'matrix': return '已填写 '+Object.keys(answer.pairs).length+' / '+current.options!.length+' 格'
     case 'identify': {
       if (!answer.choice.length) return '先选判断，再选依据'
@@ -169,8 +177,9 @@ watch(() => [route.query.question,route.query.botany] as const, ([value,view]) =
   if (value!==item.id) void router.replace({query:{...route.query,question:item.id,botany:undefined}})
 },{immediate:true})
 watch([task,index],() => {
+  practice.value=undefined
   note.value=''
-  pairingHint.value=''
+  guidePairing('')
   checked.value=!!log.value
   available.value={}
 },{flush:'sync',immediate:true})
@@ -211,10 +220,19 @@ function continueStudy(){
   else switchTab('challenge')
 }
 function changed() { checked.value=false;note.value='' }
+function togglePractice() {
+  if (!matching.value || !completed.value) return
+  practice.value = practice.value ? undefined : { answer:emptyResponse(), attempts:0 }
+  guidePairing('')
+  changed()
+}
 function grade(success:boolean,locating=false) {
   if (passed.value) return
   const claimed = unlocked.value
-  submit(success)
+  if (practice.value) {
+    if (success) practice.value=undefined
+    else practice.value.attempts++
+  } else submit(success)
   checked.value=true
   const earned = success && !claimed && unlocked.value && !plantScrollClaimed.value
   if (earned) plantGiftOpen.value=true
@@ -321,9 +339,8 @@ useGuideDraft('/methods',() => ({
       </div>
       <article class="task-sheet">
         <div class="specimen-title">
-          <span class="method-stamp" :title="moduleNames[task.module]">{{task.module}}</span>
+          <span class="method-stamp">{{task.module}}</span>
           <div class="task-heading">
-            <small>{{moduleNames[task.module]}} · {{task.id}}</small>
             <h3>{{task.title}}</h3>
           </div>
           <div v-if="task.steps.length>1" class="stage-tabs" aria-label="本项学习环节">
@@ -336,9 +353,15 @@ useGuideDraft('/methods',() => ({
           </div>
         </div>
         <p v-if="index===0" class="plant-scene-note">{{task.scene}}</p>
-        <p v-if="known(task) && !progressOf(task)" class="carry-credit">已保留原有入门进度。这组新练习可以重新体验。</p>
         <div :key="task.id+'-'+index" class="question-content plant-question" :class="{split, 'records-only':recordOnly}" :data-kind="step.type">
-          <h4 class="question-prompt">{{step.prompt}}</h4>
+          <div v-if="matching" class="pair-heading">
+            <h4 class="question-prompt">{{step.prompt}}</h4>
+            <div class="pair-count">
+              <span>{{Object.keys(draft.pairs).length}} / {{step.options!.length}}</span>
+              <button v-if="completed" type="button" class="text-link" @click="togglePractice">{{practice?'退出重练':'再练一次'}}</button>
+            </div>
+          </div>
+          <h4 v-else class="question-prompt">{{step.prompt}}</h4>
           <div v-if="step.panorama || photos.length || recordOnly" class="materials-pane">
             <ObservationSheet v-if="step.material && recordOnly" :data="step.material" :visited="visited" :assist="assist" @visit="visit"/>
             <PlantScene v-if="step.panorama && !demoMode" :scene="step.panorama"/>
@@ -347,7 +370,7 @@ useGuideDraft('/methods',() => ({
               <p>调查对象是天目山“五世同堂”古银杏。手里有古树的照片和图鉴，林下的小树还没有清点过。上图供认叶用。</p>
             </div>
             <div v-if="photos.length" class="photo-line" :class="{trio:photos.length===3,assisted:assist}">
-              <PlantLens v-for="p of photos" :key="p.asset" :image="p" :reveal="reveal"
+              <PlantLens v-for="p of photos" :gallery="subject || (photos.length>1 && step.type!=='locate')" :key="p.asset" :image="p" :reveal="reveal"
                 :regions="step.regions" :assist="assist" :magnify="zoomHint(p)" :marked="draft.marks"
                 @state="updateImage" @point="mark" @inspect="visit">
                 <span v-if="passed">{{step.lesson}}</span>
@@ -355,15 +378,14 @@ useGuideDraft('/methods',() => ({
               </PlantLens>
             </div>
             <div v-if="subject" class="photo-line trio reference-line">
-              <PlantLens v-for="p of step.reveal" :key="p.asset" :image="p" :reveal="reveal" :magnify="zoomHint(p)" @state="updateImage" @inspect="visit"/>
+              <PlantLens v-for="p of step.reveal" gallery :key="p.asset" :image="p" :reveal="reveal" :magnify="zoomHint(p)" @state="updateImage" @inspect="visit"/>
             </div>
           </div>
 
           <div class="decision-pane">
-            <p v-if="smallHint && (!exercise || !completeCards || !loaded || step.type==='matrix')" class="small-guidance" role="status">
+            <p v-if="smallHint && (!exercise || !completeCards || !loaded || step.type==='matrix')" class="small-guidance" :class="{'sr-only': matching && loaded && !showPairingHint}" role="status">
               <MapPin v-if="step.type==='locate'" :size="18"/><Eye v-else-if="step.type==='explore'" :size="18"/><MousePointerClick v-else :size="18"/>
               {{smallHint}}
-              <span v-if="matching">{{Object.keys(draft.pairs).length}} / {{step.options!.length}}</span>
             </p>
             <div v-if="step.type==='locate'" class="field-marks" aria-live="polite">
               <span v-for="r in step.regions" :key="r.id" :class="{found:draft.marks.includes(r.id)}">
@@ -373,11 +395,11 @@ useGuideDraft('/methods',() => ({
             <ObservationSheet v-if="step.material && !recordOnly" :data="step.material" :visited="visited" :assist="assist" @visit="visit"/>
             <EvidenceBench v-if="step.observations" :items="step.observations" :visited="visited" :reveal="reveal" @visit="visit"/>
             <MethodSorting v-if="matching" v-model="draft.pairs" :options="step.options!" :targets="board" :review="review" :locked="passed"
-              @guidance="pairingHint=$event" @update:model-value="changed">
-              <template #picture="{id,put,active:chosen}">
+              @guidance="guidePairing" @update:model-value="changed">
+              <template #picture="{id}">
                 <div v-if="getPhotos(id).length" class="sort-pictures" :class="{pair:getPhotos(id).length>1}">
-                  <PlantLens v-for="picture in getPhotos(id)" :key="picture.asset" :image="picture" :reveal="reveal" :target="chosen" :magnify="zoomHint(picture)"
-                    @state="updateImage" @inspect="visit" @select="put"/>
+                  <PlantLens v-for="picture in getPhotos(id)" :key="picture.asset" :image="picture" :reveal="reveal" gallery :magnify="zoomHint(picture)"
+                    @state="updateImage" @inspect="visit"/>
                 </div>
               </template>
             </MethodSorting>
@@ -408,7 +430,7 @@ useGuideDraft('/methods',() => ({
           <div v-if="passed && step.reveal && !subject" class="extra-material">
             <h4>{{demoMode?'回看树冠，再比较三类特写':'补拍的四类材料'}}</h4>
             <div class="photo-line results">
-              <PlantLens v-for="p of extraPhotos" :key="p.asset" :image="p" reveal/>
+              <PlantLens v-for="p of extraPhotos" gallery :key="p.asset" :image="p" reveal/>
             </div>
           </div>
         </div>

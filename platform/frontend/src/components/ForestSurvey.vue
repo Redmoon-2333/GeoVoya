@@ -72,7 +72,7 @@ onBeforeUnmount(()=>{
     </header>
     <section ref="panel" class="survey-window" :class="{expanded}">
       <div class="survey-caption">
-        <span>TM0016 · 教学模拟 <b v-if="stage"> / {{stage}}</b></span>
+        <span>TM0016 样地 <b v-if="stage"> / {{stage}}</b></span>
         <button ref="expandButton" type="button" :aria-pressed="expanded" @click="toggle">
           <component :is="expanded?Minimize2:Maximize2" :size="16"/>{{expanded?'退出大屏':'大屏调查'}}
         </button>

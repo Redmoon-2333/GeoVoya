@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue'
 import { plants } from '../../course/botany/plants'
 import { demoMode } from '../../demo'
 import { challenges, landscapes } from '../../course/botany/challenges'
-import { botanySources } from '../../course/botany/sources'
 import { observationsOf, stagePassed } from '../../course/botany/learning'
 import { scenes } from '../../course/botany/images'
 import EvidenceBench from './EvidenceBench.vue'
@@ -25,11 +24,9 @@ watch(current,() => { scene.value='';visited.value=[] })
       <label>查阅图鉴
         <select v-model="current" aria-label="选择植物"><option v-for="p of plants" :key="p.id" :value="p.id">{{p.name}}</option></select>
       </label>
-      <span>查阅图鉴不计入识别成绩</span>
     </header>
     <div class="file-heading">
       <h3>{{entry.name}} <i>{{entry.scientific}}</i></h3>
-      <small>{{entry.place}}</small>
     </div>
     <p>{{entry.traits}}</p>
     <p v-if="entry.smell">{{entry.smell}}</p>
@@ -46,10 +43,6 @@ watch(current,() => { scene.value='';visited.value=[] })
       <span>相似植物</span>
       <button v-for="id of entry.similar" :key="id" class="text-link" @click="current=id">{{plants[id]?.name}}</button>
     </div>
-    <div class="file-row">
-      <span>查阅依据</span>
-      <a v-for="id in entry.sources" :key="id" :href="botanySources[id]?.url" rel="noreferrer" target="_blank">{{botanySources[id]?.title}} ↗</a>
-    </div>
   </section>
 </template>
 <style scoped>
@@ -62,9 +55,9 @@ watch(current,() => { scene.value='';visited.value=[] })
 .plant-files select{font-size:16px;min-width:150px;min-height:44px;background:var(--overlay);color:var(--ink)}
 .plant-files h3{font:500 28px/1.5 var(--display);margin:12px 0 0;color:var(--ink)}
 .plant-files i{font:italic 18px Georgia,serif;color:var(--accent)}
-.plant-files small,.scope{color:var(--muted);font-size:14px}
+.scope{color:var(--muted);font-size:14px}
 .collected{color:var(--marker)}
 .file-row{border-top:1px solid var(--hairline);padding:9px 0;margin-top:12px}
-.file-row :is(a,button){color:var(--accent);text-decoration:underline;text-underline-offset:4px;min-height:34px}
+.file-row button{color:var(--accent);text-decoration:underline;text-underline-offset:4px;min-height:34px}
 .file-row [aria-pressed=true]{color:var(--marker)}
 </style>

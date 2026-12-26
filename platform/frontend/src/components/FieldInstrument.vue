@@ -157,20 +157,20 @@ const gestures = {
       <figure class="lens">
         <img :src="scene.code === '03' ? '/story/geography/forest-stone-steps.webp' : '/story/geography/exposed-tree-bark.webp'" :alt="scene.code === '03' ? '林间石阶与古道两侧树干' : '树皮裸露观察照片'">
         <button class="map-mark" style="left:46%;top:44%" :aria-pressed="pick === 1" @click="select(1)">{{ scene.code === '03' ? '树干 · 栽杉故事' : '树皮裸露处' }}</button>
-        <figcaption>地理组 · {{ scene.code === '03' ? '林间石阶' : '枝干观察照片' }}</figcaption>
+        <figcaption>{{ scene.code === '03' ? '林间石阶' : '枝干观察照片' }}</figcaption>
       </figure>
       <aside class="field-notes">
         <h5>{{ scene.code === '03' ? '古道杉影' : '枝干与土样' }}</h5>
         <p aria-live="polite">{{ active?.[1] || (scene.code === '03' ? entries[0]![1] : '先点选照片上的裸露处，再对照不同海拔的土样。') }}</p>
         <figure v-if="scene.code === '03' && scene.images?.[0]" class="evidence-print">
           <img :src="scene.images[0].src" :alt="scene.images[0].caption">
-          <figcaption>{{ scene.images[0].caption }} · <a :href="scene.images[0].href" target="_blank" rel="noopener">{{ scene.images[0].credit }}</a></figcaption>
+          <figcaption>{{ scene.images[0].caption }}</figcaption>
         </figure>
         <template v-if="scene.code === '08'">
           <h6>海拔与土壤酸碱度</h6>
           <div class="ph-bars" aria-label="选择土样海拔"><button v-for="([h,v],i) in ph" :key="h" :aria-pressed="soilIndex === i" @click="soil(i)"><i :style="{height:(v!*10)+'px'}"></i>{{ h }} m</button></div>
           <p aria-live="polite">{{ soilIndex >= 0 ? ph[soilIndex]![0] + ' m · pH ' + ph[soilIndex]![1] : '点选海拔，读取 pH。' }}</p>
-          <small>土样采于 2022 年 6 月，深度 0–20 cm。样地与照片中的树未建立对应关系。数据见地理组研学资料第 11 版（L04 表 2）。</small>
+          <small>土样采于 2022 年 6 月，深度 0–20 cm。样地与照片中的树未建立对应关系。</small>
           <button :aria-expanded="panorama" @click="panorama=!panorama">{{ panorama ? '收起' : '进入' }}本地林地全景</button>
         </template>
       </aside>
@@ -179,7 +179,7 @@ const gestures = {
   </div>
   <div v-else-if="scene.code === '04'" class="folio-work">
     <figure class="lens">
-      <img :src="site[2] ? landmarks + site[2] : '/story/geography/temple-context.webp'" :alt="site[2] ? site[0] : '地理组提供的寺院环境配图'">
+      <img :src="site[2] ? landmarks + site[2] : '/story/geography/temple-context.webp'" :alt="site[2] ? site[0] : '寺院外景'">
       <figcaption>{{ site[0] }} · {{ site[1] }}{{ [1,3].includes(pick) ? ' · 沿线环境配图' : '' }}</figcaption>
     </figure>
     <aside class="field-notes">
@@ -194,12 +194,11 @@ const gestures = {
           <path d="M15 62Q98 64 178 12Q267 64 345 62L325 78H35Z" fill="#53675a"/>
           <path d="M58 79V141M303 79V141" stroke="#875e42" stroke-width="12"/>
           <g role="button" aria-label="观察梁架" tabindex="0" @click="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'" @keydown.enter="beam='横梁跨过柱间，上部屋架将屋顶荷载传给柱子。'"><rect x="52" y="72" width="255" height="17" fill="#b29461"/><text x="150" y="85">观察梁架</text></g>
-          <g role="button" tabindex="0" aria-label="查看匾额线索" @click="beam='地理组资料提到“大树堂”这一匾名，原匾位置和题字仍待查证。'" @keydown.enter="beam='地理组资料提到“大树堂”这一匾名，原匾位置和题字仍待查证。'"><rect x="126" y="96" width="106" height="28" fill="#dbc692"/><text x="143" y="115">匾额线索</text></g>
+          <g role="button" tabindex="0" aria-label="查看匾额线索" @click="beam='“大树堂”原匾挂在哪里？找找老照片里的线索。'" @keydown.enter="beam='“大树堂”原匾挂在哪里？找找老照片里的线索。'"><rect x="126" y="96" width="106" height="28" fill="#dbc692"/><text x="143" y="115">匾额线索</text></g>
         </svg>
         <p aria-live="polite">{{ beam }}</p>
-        <details><summary>翻阅「大树堂」史料线索</summary><p>地理组资料将匾名与郁达夫的游记相联系。要确认这条线索，还需核对建筑年代、游记原文和匾额照片。</p></details>
+        <details><summary>翻阅「大树堂」史料线索</summary><p>“大树堂”与郁达夫的游记有什么联系？可以从建筑年代、游记原文和匾额照片中寻找线索。</p></details>
       </div>
-      <small>地点顺序与海拔引自地理组研学资料第 11 版。三里亭为沿线环境照，老殿使用寺院环境配图。</small>
     </aside>
   </div>
   <template v-else-if="scene.code === '06'">
@@ -210,7 +209,7 @@ const gestures = {
           <MapIcon :size="18" aria-hidden="true" />查看茶园分布
         </button>
         <button v-for="(s,i) in slopes" :key="s[0]" class="map-mark" :aria-pressed="pick === i" :style="{left:[17,51,81][i]+'%',top:[74,53,28][i]+'%'}" @click="pick=i;guess=-1">{{ s[0] }}</button>
-        <figcaption>候选坡地示意 · 山水画作底图</figcaption>
+        <figcaption>候选坡地</figcaption>
       </figure>
       <aside class="field-notes">
         <h5>{{ slopes[pick]?.[0] || '选择候选坡地' }}</h5>
@@ -230,7 +229,7 @@ const gestures = {
   <div v-else-if="scene.code === '07' && scene.images" class="folio-work">
     <figure class="specimen-figure">
       <div class="photo-wipe" :style="{'--split': amount+'%'}" v-on="gestures">
-        <img :src="scene.images[1]!.src" alt="团队拍摄的老大树王" draggable="false">
+        <img :src="scene.images[1]!.src" alt="老大树王近照" draggable="false">
         <img :src="scene.images[0]!.src" alt="2010 年老大树王" draggable="false">
         <i aria-hidden="true"></i>
         <MoveHorizontal class="photo-grip" :size="36" aria-hidden="true"/>
@@ -240,7 +239,7 @@ const gestures = {
     <aside class="field-notes"><h5>老大树王</h5><p>{{ entries[1]![1] }}</p>
       <dl class="image-register"><template v-for="(photo,i) in scene.images" :key="photo.src">
         <dt>{{ i===0 ? '历史影像' : '团队记录' }}</dt>
-        <dd>{{ photo.caption }}<small><a v-if="photo.href" :href="photo.href" target="_blank" rel="noopener">{{ photo.credit }}</a><template v-else>{{ photo.credit }}</template></small></dd>
+        <dd>{{ photo.caption }}</dd>
       </template></dl>
       <label>拖动影像分界线<input :value="amount" type="range" @input="moveSlider"></label></aside>
   </div>
@@ -276,7 +275,6 @@ const gestures = {
       <svg class="stand-diagram" viewBox="0 0 400 68" role="img" aria-label="所选林分结构示意"><g v-for="i in 11" :key="i">
         <template v-if="stand===2 || (stand===1 && i%2===0)"><path :d="'M'+(i*33)+' 65l-3 -52m3 37l12 -13m-14 -8l-7 -8'" fill="none" stroke="#afc591" stroke-width="4"/></template>
         <template v-else><path :d="'M'+(i*33)+' 65V30'" stroke="#b69d7c" stroke-width="5"/><ellipse :cx="i*33" :cy="26+i%3*4" rx="20" ry="16" fill="#779b79"/></template></g></svg>
-      <small>林分结构与地下茎繁殖机制示意，图中距离不代表扩张速度。</small>
     </aside>
   </div>
   <div v-else-if="scene.code === '10'" class="folio-work">
@@ -301,7 +299,7 @@ const gestures = {
       <p aria-live="polite">{{ active?.[1] || '分别选取基部萌蘖和种子更新，对照新株与母树的位置关系。' }}</p>
       <figure class="evidence-print">
         <img :src="pick===1 ? '/story/geography/ginkgo-seed.webp' : '/story/geography/ginkgo-leaf.webp'" :alt="pick===1 ? '银杏种子观察照片' : '银杏叶形观察照片'" loading="lazy">
-        <figcaption>地理组观察素材 · {{ pick===1 ? '银杏种子' : '银杏叶' }}</figcaption>
+        <figcaption>{{ pick===1 ? '银杏种子' : '银杏叶' }}</figcaption>
       </figure>
       <a href="#experience-02">返回白果图鉴 ↗</a>
     </aside>

@@ -1,7 +1,7 @@
 import { test, expect, studentStorageKey } from './student'
 import { readFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
-import { core, completeTask, completeCore, plantDesk } from './plantStudy'
+import { core, completeTask, completeCore, expectCleanPhotos, expectLargePhoto, plantDesk } from './plantStudy'
 import { challenges } from '../src/course/botany/challenges'
 
 test('the tenth observation awards a plant scroll with durable illustrated notes and an offline export', async ({page}, info)=>{
@@ -143,9 +143,9 @@ test('十项观察后解锁图鉴，识别挑战逐项保存，导出可读的�
   await expect(toolbar.getByRole('button',{name:'植物图鉴'})).toBeDisabled()
   await expect(page.locator('.guide-walk .organ')).toHaveCount(5)
   await page.locator('.organ').filter({hasText:'根部图示'}).click()
-  await expect(page.locator('.observation-note')).toContainText('不挖根')
+  await expect(page.locator('.observation-note')).toContainText('直根系有明显主根')
   await page.getByRole('button',{name:'查看大图 根部图示'}).click()
-  await expect(page.locator('.plant-lightbox[open]')).toBeVisible()
+  await expectCleanPhotos(page.locator('.plant-lightbox[open]'))
   await page.keyboard.press('Escape')
   await expect(page.locator('.plant-lightbox[open]')).toHaveCount(0)
   await expect(page.locator('.plant-progress')).toContainText('0 / 10')
@@ -157,6 +157,7 @@ test('十项观察后解锁图鉴，识别挑战逐项保存，导出可读的�
   await expect(files).toContainText('柳杉')
   await files.getByLabel('选择植物').selectOption({label:'天目铁木'})
   await expect(files).toContainText('果苞')
+  await expectCleanPhotos(files.locator('.plant-lens'))
   await expect(files.locator('.collected')).toHaveCount(0)
   await toolbar.getByRole('button',{name:'识别挑战'}).click()
   for (const trial of challenges) {
@@ -203,10 +204,10 @@ test('多选需完整答对，三次提示递进，观察特写可放大和还�
     await expect(desk.locator('.answer-note.wrong')).toContainText(text)
     await expect(desk.locator('.extra-material')).toHaveCount(0)
   }
-  await expect(desk.locator('figcaption')).toContainText('外部参考')
+  await expectCleanPhotos(desk.locator('.plant-lens'))
   await desk.getByRole('button',{name:/查看大图 已有照片/}).click()
   const dialog=page.locator('.plant-lightbox[open]')
-  await expect(dialog).toContainText('Luis Miguel')
+  await expectLargePhoto(dialog, '已有照片 · 整株')
   const frame=dialog.locator('.lens-frame')
   await dialog.getByRole('button',{name:'放大',exact:true}).click()
   await expect(frame).toHaveClass(/magnified/)
@@ -218,8 +219,10 @@ test('多选需完整答对，三次提示递进，观察特写可放大和还�
   await check.click()
   await expect(desk.locator('.answer-note.right')).toContainText(q.lesson)
   await expect(desk.locator('.extra-material figure')).toHaveCount(4)
+  await expectCleanPhotos(desk.locator('.extra-material figure'))
   await desk.locator('[data-code=C02]').click()
-  await expect(desk.locator('.record-page')).toContainText('教学模拟')
+  await expect(desk.locator('.record-page')).toContainText('教师的叶片观察记录')
+  await expect(desk.locator('.record-page')).not.toContainText(/教学模拟|非野外实测/)
   expect(await desk.getByRole('radio').first().evaluate(el => el.getBoundingClientRect().width)).toBe(16)
   await page.screenshot({ path: info.outputPath('matrix.png') })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

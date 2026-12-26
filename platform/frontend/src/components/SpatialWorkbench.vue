@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ArrowDown, ArrowUp, ArrowRight, Check, RotateCcw } from 'lucide-vue-next'
-import { bands, beltSource, downloadText } from '../curriculum'
+import { bands, downloadText } from '../curriculum'
 import { localState } from '../localState'
 import TaskBrief from './TaskBrief.vue'
 const props = defineProps<{ mode: 'terrain' | 'profile' }>()
@@ -37,7 +37,7 @@ const briefTone = computed(() => submitted.value ? (correct.value ? 'done' : 're
     <span class="map-legend"><i />示意样带 <i class="outlined" />点选海拔带</span>
   </div>
   <div class="band-detail"><span class="status-tag green">观察带 {{ selected + 1 }}</span><div><h3>{{ reveal ? bands[selected]?.title : '这一带可能是哪种森林？' }}</h3><p>{{ bands[selected]?.range }} · {{ bands[selected]?.note }}</p></div><button class="text-link" :aria-expanded="reveal" @click="reveal = !reveal">{{ reveal ? '隐藏参考名称' : '查看参考名称' }}</button></div>
-  <p class="source-line">图中山形与路线仅作示意。700–850 m 是过渡区，植被会逐渐变化。最高带在原资料中称为「落叶矮林」。详见{{ beltSource }}。</p>
+  <p class="source-line">海拔 700–850 m 是过渡区，注意观察这一带树种的变化。</p>
   <label class="field-label" :for="`band-note-${mode}`">我的带谱笔记</label><textarea :id="`band-note-${mode}`" v-model="notes[bands[selected]!.id]" rows="3" maxlength="2000" placeholder="我依据哪些特征判断？还需要哪些观察？" />
   <div class="form-actions"><button class="button secondary" @click="downloadText('垂直带谱笔记.md', '# 我的垂直带谱笔记\n\n'+bands.map(b => `## ${b.range}\n${notes[b.id] || '尚无记录'}`).join('\n\n'))">导出带谱笔记</button><StudyLink to="/explore?view=panorama" class="text-link">去全景中观察<ArrowRight :size="16" /></StudyLink></div>
   <section class="band-challenge"><div class="section-heading"><div><h2>还原西天目山的垂直带谱</h2></div></div><TaskBrief kind="排序题" goal="第 1 行代表山脚，第 4 行代表山顶。按海拔从低到高排好四个植被带。" how="用每行右侧的 ↑ ↓ 调整顺序，排好后点「检查带谱」。上面的观察带和参考名称可以帮你判断。" :state="briefState" :tone="briefTone" /><span class="sort-end">山脚 · 低海拔</span><ol class="sort-list"><li v-for="(id, i) in order" :key="id"><span>{{ i + 1 }}</span><strong>{{ bands.find(b => b.id === id)?.title }}</strong><button class="icon-button" :disabled="i === 0" :aria-label="`上移${bands.find(b => b.id === id)?.title}`" @click="move(i, -1)"><ArrowUp :size="17" /></button><button class="icon-button" :disabled="i === 3" :aria-label="`下移${bands.find(b => b.id === id)?.title}`" @click="move(i, 1)"><ArrowDown :size="17" /></button></li></ol><span class="sort-end">山顶 · 高海拔</span><div class="form-actions"><button class="button primary" @click="submit"><Check :size="16" />检查带谱</button><button class="button secondary" @click="order = ['mixed', 'dwarf', 'evergreen', 'deciduous']; submitted = false; lastCheck = null"><RotateCcw :size="16" />重新排列</button></div><div v-if="submitted" class="inline-feedback" :class="{ success: correct }" role="status">{{ correct ? '排列正确。继续思考：水热条件和坡向如何影响这个分布？' : '还有位置需要调整。先找出低海拔的常绿阔叶林与高海拔的落叶针叶混交林，再判断中间两带。' }}</div>

@@ -20,13 +20,12 @@ export function book(D,atlas,photos,modal,esc){
  fill();$('#modal').scrollTop=0
  }
  function read(n){
- last=n;const s=record.get(n),p=s.photo,lic=p.licenseUrl||(p.license==='cc0'?'https://creativecommons.org/publicdomain/zero/1.0/':'https://creativecommons.org/licenses/'+p.license.replace('cc-','')+'/4.0/')
- const addr=(href,label)=>`<a target="_blank" rel="noopener" href="${esc(href)}">${esc(label)} ↗</a>`
+ last=n;const s=record.get(n),p=s.photo
  const ns=[...record.values()].filter(a=>!page||a.group.has(layers[page])).map(a=>a.name),j=ns.indexOf(n)
  modal(`<article class="botany"><div class="row"><button class="small outline" id="allPlants">← 全部图鉴</button><span class="eyebrow">西天目山　/　${[...s.group].join(' · ')}</span></div>
- <div class="plantPage"><figure><button id="zoomPlant" aria-label="放大或缩小照片"><img alt="${s.name}实拍照片" src="${esc(p.file)}"></button><figcaption>${esc(p.note||'形态参考实拍。点击照片放大。')}<br>${esc(p.credit)}<br>${addr(p.source,'照片出处')}　${addr(lic,p.license.toUpperCase())}${p.taxonomySource?'　'+addr(p.taxonomySource,'异名核对'):''}</figcaption></figure>
+ <div class="plantPage"><figure><button id="zoomPlant" aria-label="放大或缩小照片"><img alt="${s.name}实拍照片" src="${esc(p.file)}"></button></figure>
  <section><h1>${s.name}</h1><i>${s.latin}</i><p>${s.family}${s.life?'　·　'+s.life:''}</p><h3>先看枝叶</h3><p>${s.leaf}</p><h3>再找特征</h3><p>${s.other}</p></section></div>
- <div class="callout"><b>林间观察　</b>${s.watch}</div><p class="muted">${s.group.size>1?'同一物种在不同调查层出现时，结合株高和生长阶段分别记录。':''}资料据 ${addr(s.url,s.source)}${n==='紫楠'?'　'+addr('https://zlxb.zafu.edu.cn/article/doi/10.11833/j.issn.2095-0756.20190631?viewType=HTML','天目山紫楠种群研究'):''}</p><div class="row between"><button class="outline" id="prevPlant">← 上一种</button><small>${j+1} / ${ns.length}</small><button class="outline" id="nextPlant">下一种 →</button></div></article>`)
+ <div class="callout"><b>林间观察　</b>${s.watch}</div>${s.group.size>1?'<p class="muted">同一物种在不同调查层出现时，结合株高和生长阶段分别记录。</p>':''}<div class="row between"><button class="outline" id="prevPlant">← 上一种</button><small>${j+1} / ${ns.length}</small><button class="outline" id="nextPlant">下一种 →</button></div></article>`)
  $('#allPlants').onclick=list;$('#zoomPlant').onclick=()=>$('.plantPage').classList.toggle('magnify')
  $('#prevPlant').onclick=()=>read(ns[(j+ns.length-1)%ns.length]);$('#nextPlant').onclick=()=>read(ns[(j+1)%ns.length]);$('#modal').scrollTop=0
  }

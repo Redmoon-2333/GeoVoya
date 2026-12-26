@@ -6,7 +6,7 @@ const emit = defineEmits<{ visit:[key:string] }>()
 </script>
 <template>
   <section class="record-page" :class="{ assist }" aria-label="观察资料">
-    <div class="record-title"><strong>{{data.title}}</strong><small v-if="data.simulated">教学模拟 · 非野外实测</small></div>
+    <div class="record-title"><strong>{{data.title}}</strong></div>
     <p v-if="data.note">{{data.note}}</p>
     <template v-if="data.kind==='fold'">
       <details v-for="(row,i) of data.rows" :key="row.label" :open="assist || visited.includes('card-'+i)"
@@ -40,7 +40,6 @@ const emit = defineEmits<{ visit:[key:string] }>()
           <b>{{row.result}}</b>
         </div>
       </div>
-      <small>叶序和叶脉示意，依照模拟档案绘制。</small>
     </template>
     <dl v-else>
       <div v-for="row of data.rows" :key="row.label" :class="{ paired:row.result }">
@@ -53,7 +52,7 @@ const emit = defineEmits<{ visit:[key:string] }>()
 .record-page{min-width:0;color:var(--ink);font-size:15px;line-height:1.7;padding:12px 16px;background:var(--field);border:1px solid var(--hairline);border-radius:6px}
 .record-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
 .record-title strong{font:500 18px/1.5 var(--display)}
-.record-page small,.record-page details span{font-size:13px;color:var(--marker)}
+.record-page details span{font-size:13px;color:var(--marker)}
 .record-page p{margin:.6em 0;color:var(--muted)}
 .record-page details{margin-top:8px;border:1px solid var(--line);background:#33574961;border-radius:7px}
 .record-page summary{display:flex;gap:8px;align-items:center;cursor:pointer;color:var(--bot-text);padding:11px 13px;min-height:48px}

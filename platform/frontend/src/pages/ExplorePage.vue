@@ -4,7 +4,6 @@ import { onBeforeActivityUpdate, useActivityRoute, useActivityRouter } from '../
 import { ArrowLeftRight, ArrowRight, Bookmark, Check, ChevronLeft, ChevronRight, Image, Info, MapPin, Maximize2, Mountain, Route, X } from 'lucide-vue-next'
 import { useFieldworkStore } from '../stores/fieldwork'
 import { notify, reportError } from '../notice'
-import { photoCredit } from '../curriculum'
 import { useUnsaved } from '../useUnsaved'
 import ObservationForm from '../components/ObservationForm.vue'
 import LocalPanorama from '../components/LocalPanorama.vue'
@@ -65,7 +64,7 @@ function select(id: string) {
 }
 async function collect() {
   collecting.value = true
-  try { await store.collect(resource.value.id); notify('已收藏这张照片和出处，可在科考档案馆查看。') }
+  try { await store.collect(resource.value.id); notify('已收藏到科考档案馆。') }
   catch (cause) { reportError(cause, '未能收藏照片，请稍后再试。') }
   finally { collecting.value = false }
 }
@@ -86,7 +85,6 @@ async function collect() {
         </div>
         <div class="viewer-bottom"><span><MapPin :size="15" />地点与海拔未标注</span><button class="button secondary compact" :disabled="collecting || store.isFavorite(resource.id)" @click="collect"><Check v-if="store.isFavorite(resource.id)" :size="16" /><Bookmark v-else :size="16" />{{ store.isFavorite(resource.id) ? '已收藏' : '收藏这份资料' }}</button></div>
         <div class="focus-note"><Info :size="19" /><p>{{ resource.focus }}</p></div>
-        <details class="source-details"><summary>资料来源与适用范围</summary><p>{{ photoCredit(resource.source) }}</p><p>{{ resource.scope }}</p></details>
       </template>
       <template v-else-if="mode === 'panorama'"><LocalPanorama v-if="panorama" :key="panorama.id" :panorama="panorama" @hotspot="hotspot = $event"/><div v-if="hotspot" class="focus-note panorama-hotspot-note"><Info :size="18"/><p><strong>{{ hotspot.title }}</strong>：{{ hotspot.prompt }}</p></div><div class="viewer-bottom"><button class="button secondary compact" :disabled="sceneIndex === 0" @click="selectScene(sceneIndex - 1)">上一处影像</button><span>{{ sceneIndex + 1 }} / {{ panoramas.length }} · 编号不代表行进顺序</span><button class="button secondary compact" :disabled="sceneIndex === panoramas.length - 1" @click="selectScene(sceneIndex + 1)">下一处影像</button></div></template>
       <SpatialWorkbench v-else :mode="mode" />
@@ -98,5 +96,5 @@ async function collect() {
     </aside>
     <aside class="observation-panel"><ObservationForm v-if="mode === 'photo'" :node-id="selectedId" @dirty="dirty = $event" /><template v-else><h2>{{ mode === 'panorama' ? '全景观察笔记' : '这次考察，留意什么？' }}</h2><div class="observation-prompts"><p v-for="(prompt, i) in prompts" :key="prompt"><span>0{{ i + 1 }}</span>{{ prompt }}</p></div><label class="field-label" for="tour-notes">我的随手记</label><textarea id="tour-notes" v-model="tourNotes" rows="7" maxlength="4000" placeholder="记录新发现、想验证的问题……"/><p class="save-caption">全景、沙盘和剖面共用这份随手记，自动保存在当前浏览器。实景观察和课程笔记需分别保存。</p><StudyLink to="/library" class="button secondary full">查阅课程资料<ArrowRight :size="16" /></StudyLink></template><StudyLink to="/archive" class="text-link archive-shortcut">进入科考档案馆<ArrowRight :size="16" /></StudyLink></aside>
   </div>
-  <dialog ref="zoom" class="photo-dialog" @click="($event.target === zoom) && zoom?.close()"><div class="dialog-toolbar"><h2>{{ resource.title }}</h2><button class="icon-button" aria-label="关闭放大照片" @click="zoom?.close()"><X :size="22" /></button></div><img :src="resource.image" :alt="resource.title" /><p>{{ photoCredit(resource.source) }} · {{ resource.scope }}</p></dialog>
+  <dialog ref="zoom" class="photo-dialog" @click="($event.target === zoom) && zoom?.close()"><div class="dialog-toolbar"><h2>{{ resource.title }}</h2><button class="icon-button" aria-label="关闭放大照片" @click="zoom?.close()"><X :size="22" /></button></div><img :src="resource.image" :alt="resource.title" /></dialog>
 </template>

@@ -1,5 +1,5 @@
 import { test, expect } from './student'
-import { completeCore, completeTask, core, plantDesk, questionCount } from './plantStudy'
+import { completeCore, completeTask, core, expectCleanPhotos, plantDesk, questionCount } from './plantStudy'
 import { challenges } from '../src/course/botany/challenges'
 
 test('W01 整株照片放大后随页面滚动，不遮挡答题反馈和补拍照片', async ({page,isMobile}) => {
@@ -16,6 +16,7 @@ test('W01 整株照片放大后随页面滚动，不遮挡答题反馈和补拍�
   const frame=original.getByRole('button',{name:'已有照片 · 整株，打开大图'})
   await frame.click()
   const dialog=page.getByRole('dialog',{name:'大图观察'})
+  await expectCleanPhotos(dialog)
   await dialog.getByRole('button',{name:'关闭大图'}).click()
   await original.getByRole('button',{name:'放大',exact:true}).click()
   await expect(frame).toHaveClass(/magnified/)
@@ -90,7 +91,7 @@ test('林中示范不计分，未知树先观察、再定位，标对一处或�
   await panel.scrollIntoViewIfNeeded()
   await page.screenshot({path:info.outputPath('conifers.png')})
   await panel.getByRole('button',{name:'观察点 · 树脚'}).click()
-  await expect(panel.locator('.observation-note')).toContainText('不挖根')
+  await expect(panel.locator('.observation-note')).toContainText('直根系有明显主根')
   await panel.getByRole('button',{name:'回到林中'}).click()
   await panel.getByRole('button',{name:'观察点 · 树干'}).click()
   await expect(panel.locator('.observation-note')).toContainText('裂纹')
@@ -164,7 +165,9 @@ test('图片不可用时不能盲答，可切换任务和重试，断线重连�
   for (const id of ['A','B']) await desk.locator('[data-choice='+id+']').click()
   await expect(desk.locator('.grade-button')).toBeDisabled()
   await desk.locator('[data-code=H01]').click()
-  await expect(desk.locator('.record-page')).toContainText('教学模拟')
+  await expect(desk.locator('.record-page')).toContainText('小组的四份气味记录')
+  await expect(desk.locator('.record-page')).not.toContainText(/教学模拟|非野外实测/)
+  await expectCleanPhotos(desk.locator('.plant-lens'))
   await desk.locator('[data-code=W01]').click()
   await expect(desk.locator('.decision[aria-pressed=true]')).toHaveCount(2)
   await expect(desk.getByRole('alert')).toBeVisible()

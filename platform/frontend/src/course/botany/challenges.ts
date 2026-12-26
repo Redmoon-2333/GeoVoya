@@ -89,7 +89,7 @@ function makeChallenge(specimen:Case,i:number): Task {
     : '在本组候选里，'+actual.name+'最符合。'+actual.traits
   return {
     id,plant,module:'识',title:'未知样本 '+id.slice(1),comparison:!limited,
-    scene:'打开几个不同部位，把观察收进记录。图组取自外部参考资料，同组照片可能来自不同个体。',
+    scene:'观察不同部位，找出能区分几种植物的特征。',
     steps:[{
       type:'explore',prompt:minimum===1 ? '至少观察一处能帮助辨认的细节，再查看候选资料。' : '至少观察两处可用于比较的细节，再查看候选资料。',
       observations,minimum,

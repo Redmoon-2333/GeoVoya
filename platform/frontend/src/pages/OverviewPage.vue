@@ -8,7 +8,7 @@ import { formatDate } from '../api'
 import { studiedReserveKey } from '../course/fieldMaps'
 import { introVideos } from '../course/introVideos'
 import { adjacentFolio, folios, isChapterOpening, isTitleFolio, resolveFolio } from '../course/folios'
-import { storyChapters, type StoryScene } from '../course/chapters'
+import { sceneArt, storyChapters, type StoryScene } from '../course/chapters'
 import { studyModules, studyTools, useStudyModules, type StudyModule } from '../modules'
 import IntroVideo from '../components/IntroVideo.vue'
 import { onboarding, skip, start } from '../onboarding'
@@ -77,17 +77,6 @@ function openGuide() {
   document.querySelector<HTMLButtonElement>('.xiaomu-launcher')?.click()
 }
 
-// 默认用章节的首张照片，另选的背景在这里记录题名和来源。
-const sceneArt: Record<string, {src:string;caption:string;credit:string}> = {
-  '02': {src:'/story/geography/ginkgo-seed.webp',caption:'临安新三宝 · 白果种子及剖面',credit:'Genet · CC BY-SA 3.0 · 原图转为 WebP'},
-  '03': {src:'/story/geography/forest-stone-steps.webp',caption:'古道场景 · 林间石阶',credit:'地理组提供'},
-  '04': {src:'/story/geography/temple-context.webp',caption:'寺院环境配图 · 拍摄地点不详',credit:'地理组提供'},
-  '05A': {src:'/lessons/images/a348f4c44bf828a28e42.webp',caption:'林相与植被分异 · 课程图示',credit:'地理组课程图示'},
-  '06': {src:'/lessons/images/87844033495189d0f5a3.webp',caption:'坡向与生境 · 教学示意',credit:'地理组课程图示'},
-  '08': {src:'/story/geography/exposed-tree-bark.webp',caption:'树干表面裸露 · 形态观察',credit:'地理组提供'},
-  '09': {src:'/lessons/images/b167f74f1071464ebb85.webp',caption:'森林剖面 · 地上地下关系示意',credit:'地理组课程图示'},
-  '10': {src:'/story/geography/ginkgo-leaf.webp',caption:'银杏扇形叶 · 物种辨识照片',credit:'Merlin · CC BY 2.5 · 原图转为 WebP'},
-}
 const destination = computed(() => resolveFolio(route.hash,route.query.study))
 const pageIndex = ref(destination.value)
 const folio = computed(() => folios[pageIndex.value]!)

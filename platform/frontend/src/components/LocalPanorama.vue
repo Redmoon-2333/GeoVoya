@@ -6,7 +6,6 @@ import { Viewer } from '@photo-sphere-viewer/core'
 import '@photo-sphere-viewer/core/index.css'
 import '@photo-sphere-viewer/markers-plugin/index.css'
 import type { PanoramaHotspot, PanoramaSample } from '../types'
-import { photoCredit } from '../curriculum'
 
 const props = defineProps<{ panorama: PanoramaSample; observation?: boolean }>()
 const emit = defineEmits<{ hotspot: [value: PanoramaHotspot]; unavailable: [] }>()
@@ -102,7 +101,6 @@ onBeforeUnmount(() => {
         <strong>{{ panorama.title }}</strong>
         <p>{{ panorama.scope }}</p>
       </div>
-      <span class="muted small">{{ photoCredit(panorama.source) }}</span>
     </div>
     <div v-if="panorama.hotspots.length" class="panorama-hotspots" aria-label="全景观察热点">
       <button

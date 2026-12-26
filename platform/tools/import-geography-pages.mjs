@@ -97,6 +97,71 @@ function rewrite(value) {
   return value
 }
 
+// Keep map credits beside the map. The full illustration and text credits live in NOTICE.md.
+function studentAtlasDocument(html) {
+  const credit = 'RESOLVE Ecoregions 2017 / Dinerstein 等 · CC BY 4.0'
+  const page = patchPattern(html, /<div class="sources">[^<]*<\/div>/g,
+    '<div class="sources">地球影像 · NASA Blue Marble</div>', 'keep the globe imagery credit')
+  return page
+    .replace('星球植被图鉴·地理校核版', '星球植被图鉴')
+    .replace('视觉表达与地理事实分层<br>植物位置为典型地点，不代表自然带面积', '植物标记表示典型分布地点')
+    .replace('全球生态区直接呈现在页面左侧；点击下方图例筛选，比较三维地球上的空间差异。', '点选图例，比较不同生态区的分布。')
+    .replace('正在获取全球生态区数据；14类图例已显示…', '正在加载生态区地图…')
+    .replace(/<p class="refSource">[^<]*<\/p>/, '<p class="refSource">生态区划分反映潜在的生态地理格局，简化边界与现有植被覆盖可能不同。<br>' + credit + '</p>')
+    .replace('生物群系类型 · 多选叠加高亮', '生物群系类型')
+    .replace('图例与真实地图空间边界分离，可同时选择多个类别叠加高亮。', '可同时选中多个类别。')
+    .replace(/<span class="sourceInline">[^<]*<\/span><small>[^<]*<\/small>/, '<span class="sourceInline">' + credit + '</span>')
+}
+
+function studentAtlasScript(script) {
+  const cards = patchPattern(script, /<div class="kbFooter">.*?<\/div>/g, '', 'move the knowledge card credits to NOTICE.md')
+  const offline = '暂时查不到气候数据，请检查网络后重试。'
+  return cards
+    .replace(/, wiki='https:\/\/zh\.wikipedia\.org\/wiki\/[^']+';/, ';')
+    .replace(/const source=item\.section\?wiki[^;\r\n]+;\r?\n/, '')
+    .replace(/已有球面景观(?:（概念示意）)?|地球图鉴对应/g, '典型景观')
+    .replace("在线实测数据暂不可用（'+e.message+'）；当前地球色面仍为教学示意，未伪装为实测。", offline)
+    .replace('无法联网加载真实数值；色面仍是教学示意。', offline)
+    .replace('NASA POWER真实查询：气温', 'NASA POWER · 气温')
+    .replace('首次读取GIS数据需要联网。', '首次加载地图需要联网。')
+    .replace('RESOLVE 2017 全球生态区真实多边形分布图', '全球生态区分布图')
+    .replace('正在读取 RESOLVE 2017 全球真实生态区边界…', '正在加载生态区地图…')
+    .replace("未能读取真实GIS：'+e.message+'。请联网后点击“重新读取”。此处不会显示假地图。", '地图加载失败，请检查网络后点击“重新读取”。')
+    .replace("已加载 '+features.length+' 个真实生态区要素；点击图例可多选叠加高亮。", "共 '+features.length+' 个生态区，可同时选择多个类别。")
+    .replace('已加载 ${features.length} 个生态区要素；当前显示全部类别。点击图例可多选叠加高亮。', '共 ${features.length} 个生态区，当前显示全部类别。')
+}
+
+// Preserve bibliography numbering without repeating source labels beside figures or enlarged photos.
+function studentTianmuScript(script) {
+  let result = patchPattern(script,
+    /function figureNote\(id\)\{const c=C\.assets\[id\].*?(?=const empty=\(\)=>'';function item)/g,
+    `
+// 图表文献仍参与本页参考文献编号，不在图下重复列出。
+function collect(citation){
+ if(citation)uniq(citation.source_ids).forEach(number);
+ return '';
+}
+function figure(id){return collect(C.assets[id])}
+function chart(c){return collect(C.charts[c?.chart_id])}
+`, 'register figure and chart references in the bibliography')
+  result = patch(result, 'refs,prose,figureNote,figure,chart', 'refs,prose,figure,chart', 'remove the unused figure note method')
+  result = patch(result, '.innerHTML=R.figureNote(id);', ".innerHTML='';", 'omit the duplicate figure note when zooming')
+  result = patch(result, '正文上标与图下来源对应页面末尾的参考文献。', '在页末查阅参考文献。', 'point the tour to the bibliography')
+
+  // Retain original captions and author metadata in data.json and NOTICE.md.
+  result = patchPattern(result, /const link=\(url,label\)=>[^\r\n]+/g,
+    `const observationCaptions={
+ 'cedar-00.webp':'柳杉干基部与外露根系',
+ 'cedar-12.webp':'柳杉树干纵向裂隙与凹洞',
+ 'cedar-16.webp':'柳杉树干长条状剥落',
+ 'cedar-17.webp':'仰看柳杉枯立木，现场标牌记载了风折现象',
+ 'dashuwang-2010.webp':'老大树王 · 2010 年 4 月'
+};`, 'use observation captions for landmarks')
+  result = patch(result, 'esc(pic.alt||x.title)', 'esc(observationCaptions[pic.file_name]||pic.alt||x.title)', 'landmark photo alt text')
+  result = patch(result, "esc(pic.caption||'')", "esc(observationCaptions[pic.file_name]||pic.caption||'')", 'landmark photo caption')
+  return patchPattern(result, /<p class="tm-photo-credit">.*?<\/p><p class="tm-site-sources">.*?<\/p>/g, '', 'move photo credits to the course catalog')
+}
+
 async function importAtlas(atlas) {
   const atlasScripts = scripts(atlas)
   if (!atlasScripts[0]?.includes('three.js') || !atlasScripts[2]?.includes('function modeSet')) {
@@ -113,7 +178,7 @@ async function importAtlas(atlas) {
     .replace("function start(){document.body.classList.add('guided');", "function start(){G('guideToggle').hidden=false;document.body.classList.add('guided');")
     .replace(/btn\.style\.cssText='position:fixed;[^']*';btn\.onclick/, 'btn.onclick')
     .replace('document.body.appendChild(btn)}', "document.querySelector('.headerActions').appendChild(btn)}")
-  await save('vegetation-atlas/atlas.js', rewrite([globe, interactions].join('\n;\n')))
+  await save('vegetation-atlas/atlas.js', studentAtlasScript(rewrite([globe, interactions].join('\n;\n'))))
   const atlasAssets = rewrite(assignment(atlasScripts[1], 'const ASSETS'))
   const atlasStyles = rewrite([...atlas.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n'))
   await save('vegetation-atlas/atlas.css', atlasStyles)
@@ -130,7 +195,7 @@ async function importAtlas(atlas) {
       `<script>const ASSETS=${JSON.stringify(atlasAssets)};</script>`,
     ][scriptIndex++] ?? '')
     .replace('</body>', '<script src="./atlas.js"></script><script src="./host.js"></script></body>'))
-  await save('vegetation-atlas/index.html', atlasDocument)
+  await save('vegetation-atlas/index.html', studentAtlasDocument(atlasDocument))
 }
 
 const atlas = await readFile(atlasPath, 'utf8')
@@ -415,7 +480,7 @@ library = patch(
   "['禅源寺','约325—350 m',26,84],['三里亭','约640 m',44,66],['七里亭','约960 m',57,45],['大树王','约1010 m',64,41],['开山老殿','约1020—1100 m',69,36],['仙人顶','1506 m',93,13],['古道柳杉','沿古道观察',35,76]]",
   'add the summit stop to the mountain sketch',
 )
-await save('tianmu/study.js', library)
+await save('tianmu/study.js', studentTianmuScript(library))
 
 const pageIndex = data.pages.map(page => ({
   id: page.page_id, title: page.title, group: data.ui_navigation.groups.find(group => group.page_ids.includes(page.page_id)).label,
@@ -484,9 +549,19 @@ before public deployment. Original reference-document readers are excluded.
 The optional NASA POWER query and external vegetation reference map require a
 network connection; the core lessons use local files.
 
+## 星球植被图鉴
+
+- 地球影像采用 NASA Blue Marble 衍生素材，植物插画采用所提供案例中的原创 AI 素材。
+- 植被知识卡片据[维基百科《植被》](https://zh.wikipedia.org/wiki/植被)相关章节重新整理、简化，并增加课堂探究问题，沿用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。
+- 生态区地图采用 RESOLVE Ecoregions 2017 / Dinerstein 等的数据，边界已简化，许可为 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。
+
+## 森林样方调查
+
+植物照片的作者、许可和来源见 [photos.json](forest-quadrat/assets/photos.json)，各物种形态资料来源见 [atlas.json](forest-quadrat/assets/atlas.json)。部分照片限非商业使用。课程资料库提供“下载素材清单”。
+
 ## 古道地点卡照片
 
-以下照片随课程的古道地点卡发布，作者与许可保留在每张卡片底部。通用林木与林道照片只作沿线环境观察，不作为大树王、三里亭或开山老殿的单株或定位证据；用户采集照片不另行授予第三方许可。
+以下照片随课程的古道地点卡发布，作者与许可见以下清单及[地点卡数据](tianmu/data.json)。通用林木与林道照片只作沿线环境观察，不作为大树王、三里亭或开山老殿的单株或定位证据；用户采集照片不另行授予第三方许可。
 
 ${landmarkLines.join('\n')}
 

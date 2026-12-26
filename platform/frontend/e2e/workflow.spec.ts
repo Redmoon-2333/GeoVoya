@@ -13,6 +13,21 @@ async function navigate(page: Page, title: string) {
   await page.locator('.journey-nav').getByRole('link', { name: new RegExp(title) }).click()
 }
 
+test('课程资料库按需下载素材清单，阅读页不逐张显示署名', async ({ page }) => {
+  await page.goto('/?study=library#activity-tools')
+  await expect(page.locator('.library-toolbar')).toBeVisible()
+  await expect(page.locator('.knowledge-source')).toHaveCount(0)
+  const pending = page.waitForEvent('download')
+  await page.getByRole('button', { name: '下载素材清单' }).click()
+  const file = await pending
+  expect(file.suggestedFilename()).toBe('GeoVoya-课程素材清单.txt')
+  const content = await readFile(await file.path(), 'utf8')
+  for (const name of ['Σ64', 'S. Rae', 'Merlin', 'Yxh1433', 'iNaturalist', '植物智', 'creativecommons.org/licenses/by/4.0']) {
+    expect(content).toContain(name)
+  }
+  expect(content).not.toMatch(/\b[a-z]:[\\/]|undefined|CAM_001\b|普通照片-ziyao/i)
+})
+
 test('observation to archived outcome persists with real feedback and exports', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -34,8 +49,8 @@ test('observation to archived outcome persists with real feedback and exports', 
   expect(await page.locator('.photo-dialog img').evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   await page.getByRole('button', { name: '关闭放大照片', exact: true }).click()
   await expect(page.locator('.photo-dialog')).not.toBeVisible()
-  await page.getByText('资料来源与适用范围', { exact: true }).click()
-  await expect(page.locator('.source-details')).toContainText('团队提供 · ziyao')
+  await expect(page.locator('.source-details')).toHaveCount(0)
+  await expect(page.locator('body')).not.toContainText('团队提供 · ziyao')
   await page.getByRole('button', { name: '并排对比照片', exact: true }).click()
   await expect(page.locator('.photo-viewer figure')).toHaveCount(2)
   await page.getByLabel('选择对比照片').selectOption('photo-canopy')

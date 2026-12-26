@@ -8,7 +8,7 @@ const fragrance: Material = {
     { label:'C', detail:'盛开的花', result:'淡淡的甜香' },
     { label:'D', detail:'新鲜叶片，教师操作', result:'有芳香，性质尚未确定' },
   ],
-  note:'香樟的枝叶有樟脑样芳香。观察部位和材料的新鲜程度都可能影响记录。课堂上由教师选用来源明确的材料示范。',
+  note:'香樟的枝叶有樟脑样芳香。',
 }
 const leaves: Material = {
   title:'三份叶片档案', kind:'comparison', simulated:true,
@@ -31,9 +31,9 @@ const check: Material = {
 export const records: Task[] = [
   {
     id:'H01',module:'闻',plant:'cc',title:'哪些记录可以直接比较',
-    scene:'不同小组写下了气味笔记。对照参考枝叶，先核对他们观察的是哪个部位、材料处于什么状态。',
+    scene:'比较气味前，先看各组观察了哪个部位，材料是否新鲜。',
     steps:[{
-      type:'choice', photos:[photo('p24','香樟枝叶 · 参考')], material:fragrance,
+      type:'choice', photos:[photo('p24','香樟枝叶')], material:fragrance,
       prompt:'想比较不同植物叶片的气味，你会直接对照哪两份记录？',
       options:choices(['记录 A 与 B','两组都观察了叶片。再看看材料保存的状态。'],['记录 A 与 C','两组都把气味写得很清楚，观察的部位也一样吗？'],['记录 A 与 D','可以对照两组的观察条件。'],['记录 B 与 C','先逐项核对器官和新鲜程度。']),
       correct:['C'],
@@ -79,7 +79,7 @@ export const records: Task[] = [
     id:'Q02',module:'问',plant:'gb',title:'古树周围还有小树吗',
     scene:'站在“五世同堂”古银杏旁，想知道古树的来历、附近有没有新一代，分别该问谁、查什么？',
     steps:[{
-      type:'match',panorama:'x79',prompt:'把手头的四类资料分给负责不同问题的小组。',
+      type:'match',panorama:'x79',prompt:'把下方四份资料拖给对应的小组。',
       targets:[{id:'type',text:'核验树种'},{id:'story',text:'查栽植与生长历史'},{id:'young',text:'分析种群更新'},{id:'range',text:'了解一般分布范围'}],
       options:[
         {id:'juvenile',text:'林下幼苗、幼树和萌生枝的调查表',feedback:'幼树和萌生枝能说明古树周围正在发生什么？'},
