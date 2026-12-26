@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { test, expect, studentStorageKey, type Page } from './student'
-import type { MethodQuestion } from '../src/course/methods'
+import { core, completeTask } from './plantStudy'
 
-const course = JSON.parse(readFileSync(new URL('../src/course/identification.json', import.meta.url), 'utf8')) as {
-  default_route: string[]; questions: MethodQuestion[]
-}
-const route = course.default_route
-const last = course.questions.find(q => q.question_id === route.at(-1))!
+const route = core.map(t=>t.id)
+const last = core.at(-1)!
 const other = 'geovoya:student:' + '0'.repeat(32) + ':'
 
 async function notebooks(page: Page, prefix: string, seed = false) {
@@ -69,14 +65,11 @@ test('account reset can replay the real final answer and claim while retaining p
   expect(JSON.parse((await page.evaluate(key => localStorage.getItem(key), prefix + 'geovoya:methods-v3'))!).completed_question_ids).toEqual(route)
   await page.getByRole('button', {name:'重做最后一题，重新领取图鉴'}).click()
   await page.getByRole('button', {name:'确认进入最后一题'}).click()
-  await expect(page.getByRole('heading', {name:last.prompt})).toBeVisible()
-  await expect(page.locator('.methods-progress')).toContainText('9 / 10')
+  await expect(page.getByRole('heading', {name:last.steps[0]!.prompt})).toBeVisible()
+  await expect(page.locator('.plant-progress')).toContainText('9 / 10')
   expect(await notebooks(page,prefix)).toEqual({text:'旧图鉴笔记',image:'test-photo',receipt:false,other:'旧图鉴笔记'})
 
-  for (const [id, key] of Object.entries(last.answer_keys)) {
-    await page.getByLabel('配对' + last.options.find(option => option.id === id)!.text, {exact:true}).selectOption(key)
-  }
-  await page.getByRole('button', {name:'检查答案',exact:true}).click()
+  await completeTask(page,last)
   const gift = page.locator('.reward-stage[open]')
   await expect(gift).toBeVisible()
   await gift.getByRole('button', {name:/收入研学(行囊|背包)/}).click()
@@ -89,7 +82,7 @@ test('restarting the quiz and clearing all local study data respect their scopes
   const prefix = await setup(page)
   await choose(page, '重新作答望闻问切')
   await page.getByRole('button', {name:'确认重新作答'}).click()
-  await expect(page.locator('.methods-progress')).toContainText('0 / 10')
+  await expect(page.locator('.plant-progress')).toContainText('0 / 10')
   expect((await notebooks(page,prefix)).text).toBe('旧图鉴笔记')
   expect(await page.evaluate(key => localStorage.getItem(key), prefix + 'geovoya:scene-field-notes')).toContain('实景观察')
   await choose(page, '清空本机研学记录')

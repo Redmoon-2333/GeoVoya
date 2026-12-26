@@ -2,6 +2,7 @@ import { courseUser, recordKey } from '../account'
 import { methodProgress } from '../modules'
 import { answerHistory } from '../companion'
 import { methods } from './methods'
+import { logKey, restartLast } from './botany/learning'
 import { resetPlantCollection } from './plantBook'
 
 export type StudyReset = 'last-question' | 'methods' | 'all'
@@ -49,13 +50,16 @@ export async function resetStudy(mode: StudyReset) {
       const previous = methodProgress.value
       const attempts = { ...previous.attempt_count }
       delete attempts[last]
+      delete attempts.C2
       progress = JSON.stringify({
         ...previous,
-        completed_question_ids: [...new Set([...previous.completed_question_ids.filter(id => id !== last), ...route.slice(0, -1)])],
+        completed_question_ids: [...new Set([...previous.completed_question_ids.filter(id => id !== last && id !== "C2"), ...route.slice(0, -1)])],
         attempt_count: attempts,
       })
-      history = JSON.stringify(answerHistory.value.filter(answer => answer.question_id !== last))
+      history = JSON.stringify(answerHistory.value.filter(answer => answer.question_id !== last && !answer.question_id.startsWith(last+"-") && answer.question_id !== "C2"))
     }
+    changes.push({ storage:localStorage, key:recordKey('geovoya:'+logKey),
+      value:mode === 'last-question' ? restartLast(last) : null })
     changes.push({ storage: localStorage, key: recordKey('geovoya:methods-v3'), value: progress })
     changes.push({ storage: localStorage, key: recordKey('geovoya:answer-history-v1'), value: history })
     destination.searchParams.set('study', 'methods')

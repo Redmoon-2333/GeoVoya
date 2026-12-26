@@ -1,28 +1,8 @@
-import { test, expect, studentStorageKey, type Page } from './student'
+import { test, expect, studentStorageKey } from './student'
 import { readFile } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import type { MethodQuestion } from '../src/course/methods'
-const methods = JSON.parse(readFileSync(new URL('../src/course/identification.json', import.meta.url), 'utf8')) as { questions: MethodQuestion[]; default_route: string[]; case_tabs: { name: string; questions: string[] }[] }
-
-async function correctAnswer(page: Page, q: MethodQuestion) {
-  if (Array.isArray(q.answer_keys)) {
-    for (const key of q.answer_keys) {
-      const label = page.locator('.method-option').filter({ hasText: q.options.find(o => o.id === key)!.text })
-      await label.locator('input').check()
-    }
-  } else {
-    for (const [key, value] of Object.entries(q.answer_keys)) await page.getByLabel(`配对${q.options.find(o => o.id === key)!.text}`, { exact: true }).selectOption(value)
-  }
-  await page.getByRole('button', { name: '检查答案', exact: true }).click()
-  await expect(page.locator('.method-result')).toContainText('回答正确')
-}
-
-async function chooseTask(page:Page,q:MethodQuestion) {
-  const list=page.locator('.method-task-list')
-  if(!await list.evaluate(el=>(el as HTMLDetailsElement).open))await list.locator('summary').click()
-  await list.getByRole('button',{name:new RegExp(q.prompt.replace(/[？。]/g,'.'))}).click()
-}
+import { core, completeTask, completeCore, plantDesk } from './plantStudy'
+import { challenges } from '../src/course/botany/challenges'
 
 test('the tenth observation awards a plant scroll with durable illustrated notes and an offline export', async ({page}, info)=>{
   const reduced = info.project.name.includes('mobile')
@@ -41,11 +21,11 @@ test('the tenth observation awards a plant scroll with durable illustrated notes
   const key=await studentStorageKey(page,'geovoya:methods-v3')
   await page.evaluate(({key,ids})=>{
     localStorage.setItem(key,JSON.stringify({completed_question_ids:ids,attempt_count:{},visited_card_ids:[]}))
-  },{key,ids:methods.default_route.slice(0,-1)})
-  const last=methods.questions.find(q=>q.question_id===methods.default_route.at(-1))!
-  await page.goto('/methods?demo=1&question='+last.question_id)
+  },{key,ids:core.slice(0,-1).map(t=>t.id)})
+  const last=core.at(-1)!
+  await page.goto('/methods?demo=1&question='+last.id)
   await page.reload()
-  await correctAnswer(page,last)
+  await completeTask(page,last)
   const invitation = page.locator('.reward-stage[open]')
   const receive = invitation.getByRole('button',{name:'收入研学背包'})
   await expect(receive).toBeFocused()
@@ -93,7 +73,7 @@ test('the tenth observation awards a plant scroll with durable illustrated notes
     })
   })
   await page.goto('/?demo=1#activity-methods')
-  await page.getByRole('button',{name:'展开植物图鉴',exact:true}).click()
+  await page.getByRole('button',{name:'展开背包里的图鉴',exact:true}).click()
   await expect(page.locator('dialog[open]')).toHaveCount(1)
   await expect(book.getByLabel('我的野外记录')).toHaveValue('在古道观察枝叶的排列。')
   const download=page.waitForEvent('download')
@@ -153,79 +133,94 @@ test('the backpack displays a product collected from the actual bamboo tray', as
   await expect(tray).toBeVisible()
 })
 
-test('all package questions grade correctly, complete the default route and persist', async ({ page }, info) => {
-  const errors: string[] = []; page.on('pageerror', e => errors.push(e.message))
+test('十项观察后解锁图鉴，识别挑战逐项保存，导出可读的证据记录', async ({ page }, info) => {
+  test.setTimeout(180000)
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
   await page.goto('/methods?demo=1')
-  await expect(page.getByRole('heading', { name: '01 望闻问切', exact: true })).toBeVisible()
-  expect(await page.locator('.method-option input').first().evaluate(el => el.getBoundingClientRect().width)).toBe(17)
-  expect(await page.locator('.method-option').first().evaluate(el => el.getBoundingClientRect().height)).toBeLessThan(120)
-  await expect(page.getByRole('button', { name: /完成入门学习后解锁图鉴/ })).toBeDisabled()
-  for (const id of methods.default_route) {
-    const q = methods.questions.find(q => q.question_id === id)!
-    await chooseTask(page,q)
-    await correctAnswer(page, q)
-  }
-  await expect(page.locator('.methods-progress')).toContainText('10 / 10')
+  await expect(page.getByRole('heading',{ name:'01 望闻问切', exact:true })).toBeVisible()
+  const toolbar = page.locator('.plant-toolbar')
+  await expect(toolbar.getByRole('button',{name:'植物图鉴'})).toBeDisabled()
+  await expect(page.locator('.guide-walk .organ')).toHaveCount(5)
+  await page.locator('.organ').filter({hasText:'根部图示'}).click()
+  await expect(page.locator('.observation-note')).toContainText('不挖根')
+  await page.getByRole('button',{name:'查看大图 根部图示'}).click()
+  await expect(page.locator('.plant-lightbox[open]')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.plant-lightbox[open]')).toHaveCount(0)
+  await expect(page.locator('.plant-progress')).toContainText('0 / 10')
+  await completeCore(page)
   await page.getByRole('button',{name:'稍后领取'}).click()
-  await page.getByRole('button', { name: '打开方法图鉴', exact: true }).click()
-  await expect(page.locator('.method-atlas')).toBeVisible()
-  await page.locator('.method-atlas').getByRole('button', { name: /根系怎么观察/ }).click()
-  await expect(page.locator('#method-card-title')).toContainText('根系怎么观察')
-  await page.locator('dialog:not(.method-image-dialog) .method-image-button').first().click()
-  await expect(page.locator('.method-image-dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.locator('#method-card-title')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await page.locator('.method-cases > summary').click()
-  for (const route of methods.case_tabs) {
-    await page.locator('.methods-tabs').getByRole('button', { name: route.name, exact: true }).click()
-    for (const id of route.questions) {
-      const q = methods.questions.find(q => q.question_id === id)!
-      await chooseTask(page,q)
-      await correctAnswer(page, q)
-      for (const img of await page.locator('.method-images img:visible').all()) {
-        await expect(img).toHaveJSProperty('complete', true)
-        expect(await img.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
-        expect(await img.evaluate(el => getComputedStyle(el).objectFit)).toBe('contain')
-      }
+  await expect(page.locator('.plant-progress')).toContainText('10 / 10')
+  await toolbar.getByRole('button',{name:'植物图鉴'}).click()
+  const files=page.locator('.plant-files')
+  await expect(files).toContainText('柳杉')
+  await files.getByLabel('选择植物').selectOption({label:'天目铁木'})
+  await expect(files).toContainText('果苞')
+  await expect(files.locator('.collected')).toHaveCount(0)
+  await toolbar.getByRole('button',{name:'识别挑战'}).click()
+  for (const trial of challenges) {
+    await completeTask(page,trial)
+    for (const img of await plantDesk(page).locator('.lens-plane img:visible').all()) {
+      await expect(img).toHaveJSProperty('complete',true)
+      expect(await img.evaluate(el => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+      expect(await img.evaluate(el => getComputedStyle(el).objectFit)).toBe('contain')
     }
+    if (trial!==challenges.at(-1)) await plantDesk(page).locator('.go-next').click()
   }
   await page.reload()
-  await expect(page.locator('.methods-progress')).toContainText('10 / 10')
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:methods-v3'))!).completed_question_ids.length)).toBe(26)
+  await expect(page.locator('.plant-progress')).toContainText('10 / 10')
+  await expect(page.locator('.plant-progress')).toContainText('11 / 11')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem(window.geovoyaRecordKey('geovoya:methods-v3'))!).completed_question_ids.length)).toBe(core.length+challenges.length)
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: '导出学习记录', exact: true }).click()
-  expect(await readFile((await (await download).path())!, 'utf8')).toContain('已完成')
-  await page.goto('/feedback?demo=1'); await expect(page.locator('.process-counts')).toContainText('入门题 10 / 10')
+  await page.getByRole('button', { name:'导出学习记录',exact:true }).click()
+  const content=await readFile((await (await download).path())!,'utf8')
+  expect(content).toContain('暂不能确定')
+  expect(content).toContain('天目植物探索家 10/10')
+  expect(content).toContain('→ 样本 B')
+  expect(content).toContain('首次正确')
+  await page.goto('/feedback?demo=1')
+  await expect(page.locator('.process-counts')).toContainText('入门题 10 / 10')
   await expect(page.locator('.feedback-summary')).toContainText('基础任务')
-  await page.screenshot({ path: info.outputPath('method-progress.png'), fullPage: true })
+  await page.screenshot({ path: info.outputPath('method-progress.png'), fullPage:true })
   expect(errors).toEqual([])
 })
 
-test('wrong answers reveal guidance, multi-choice requires exact matches, labels and zoom stay visible', async ({ page }, info) => {
-  await page.goto('/methods?demo=1')
-  await page.locator('.method-option input').nth(1).check()
-  await page.getByRole('button', { name: '检查答案', exact: true }).click()
-  await expect(page.locator('.method-result')).toContainText(methods.questions[0]!.hint_1)
-  await page.getByRole('button', { name: '检查答案', exact: true }).click()
-  await expect(page.locator('.method-cards')).toHaveAttribute('open', '')
-  await expect(page.locator('.method-cards')).toContainText('柳杉')
-  await expect(page.locator('.media-kind').first()).toHaveText('外部参考照片 · 非本次实拍')
-  await page.getByRole('button', { name: '放大柳杉整株参考', exact: true }).click()
-  await expect(page.locator('.method-image-dialog')).toBeVisible()
-  await expect(page.locator('.method-image-dialog')).toContainText('Luis Miguel')
+test('多选需完整答对，三次提示递进，观察特写可放大和还原', async ({ page }, info) => {
+  await page.goto('/methods?demo=1&question=W01')
+  const desk=plantDesk(page)
+  const check=desk.locator('.grade-button')
+  const q=core[0]!.steps[0]!
+  await expect(desk.locator('.decision')).toHaveCount(4)
+  const height = await desk.locator('.decision').first().evaluate(el=>el.getBoundingClientRect().height)
+  expect(height).toBeGreaterThanOrEqual(44)
+  expect(height).toBeLessThan(120)
+  await desk.locator('[data-choice=B]').click()
+  await expect(check).toBeDisabled()
+  await desk.locator('[data-choice=A]').click()
+  for (const text of q.hints) {
+    await check.click()
+    await expect(desk.locator('.answer-note.wrong')).toContainText(text)
+    await expect(desk.locator('.extra-material')).toHaveCount(0)
+  }
+  await expect(desk.locator('figcaption')).toContainText('外部参考')
+  await desk.getByRole('button',{name:/查看大图 已有照片/}).click()
+  const dialog=page.locator('.plant-lightbox[open]')
+  await expect(dialog).toContainText('Luis Miguel')
+  const frame=dialog.locator('.lens-frame')
+  await dialog.getByRole('button',{name:'放大',exact:true}).click()
+  await expect(frame).toHaveClass(/magnified/)
+  await dialog.getByRole('button',{name:'恢复原图'}).click()
+  await expect(frame).not.toHaveClass(/magnified/)
   await page.keyboard.press('Escape')
-  if (!await page.locator('.method-task-list').evaluate(el => (el as HTMLDetailsElement).open)) await page.locator('.method-task-list > summary').click()
-  await page.locator('.method-steps button').nth(3).click()
-  await page.locator('.method-option input').nth(1).check()
-  await page.getByRole('button', { name: '检查答案', exact: true }).click()
-  await expect(page.locator('.method-result')).toContainText('再观察一下')
-  await page.locator('.method-option input').nth(2).check(); await page.locator('.method-option input').nth(3).check()
-  await page.getByRole('button', { name: '检查答案', exact: true }).click()
-  await expect(page.locator('.method-result')).toContainText('回答正确')
-  await page.locator('.method-steps button').last().click()
-  await expect(page.locator('.media-kind').first()).toHaveText('AI生成材质类比 · 非真实叶片')
-  await expect(page.locator('.method-task')).not.toContainText('识别为')
-  await page.screenshot({ path: info.outputPath('method-task.png'), fullPage: true })
+  await desk.locator('[data-choice=A]').click()
+  await desk.locator('[data-choice=D]').click()
+  await check.click()
+  await expect(desk.locator('.answer-note.right')).toContainText(q.lesson)
+  await expect(desk.locator('.extra-material figure')).toHaveCount(4)
+  await desk.locator('[data-code=C02]').click()
+  await expect(desk.locator('.record-page')).toContainText('教学模拟')
+  expect(await desk.getByRole('radio').first().evaluate(el => el.getBoundingClientRect().width)).toBe(16)
+  await page.screenshot({ path: info.outputPath('matrix.png') })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

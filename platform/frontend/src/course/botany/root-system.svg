@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 490" role="img" aria-label="根系比较示意。左侧直根系有明显的主根，右侧须根系的根粗细相近。">
+  <rect width="860" height="490" fill="#f4edda"/>
+  <path fill="#e5d2af" d="M0 109H860V394H0z"/>
+  <path d="M0 108H860M430 34V460" fill="none" stroke="#93744e" stroke-width="2" opacity=".6"/>
+  <g fill="none" stroke="#435f3d" stroke-linecap="round" stroke-width="12">
+    <path d="M215 43V109 M645 43V109"/>
+  </g>
+  <g fill="#7d512e">
+    <path d="M202 108Q214 169 208 214T214 373Q220 283 222 220T228 108Z"/>
+  </g>
+  <g fill="none" stroke="#81502d" stroke-linecap="round" stroke-width="6">
+    <path d="M215 131Q181 161 128 165T62 205 M215 160Q249 183 274 173T355 208 M215 193Q189 223 136 232T78 275 M215 223Q242 244 276 248T333 298 M215 265Q178 276 148 321 M215 300Q254 314 262 340"/>
+    <path d="M645 109Q608 161 539 178T497 264 M645 109Q577 170 562 225T525 329 M645 109Q620 167 613 243T564 357 M645 109Q667 198 637 246T629 364 M645 109Q673 144 689 223T712 355 M645 109Q719 173 728 232T763 333 M645 109Q677 144 745 165T787 272"/>
+  </g>
+  <path d="M120 166l-25 47m53-50-12 33m159-20 36 51m-61-53 4 36m-147 23-16 46m55-56-4 38m119-11 6 42m-37-48 13 33m285-104-21 36m33 24-45 34m99-82-25 29m39 59-36 43m89-132 28 18m-13 75-14 39m56-61 28 23m-18-95 30 42" fill="none" stroke="#8c5a32" stroke-width="3"/>
+  <g fill="#243e31" text-anchor="middle" font-family="Microsoft YaHei, sans-serif" font-size="28">
+    <text x="215" y="449">直根系 · 主根明显</text><text x="645" y="449">须根系 · 粗细相近</text>
+  </g>
+</svg>

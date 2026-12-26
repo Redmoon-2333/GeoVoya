@@ -34,6 +34,7 @@ from app.schemas import (
     GuideConnectionInput,
     GuideInput,
     ObservationInput,
+    PlantStepInput,
     ProgressInput,
     ReflectionInput,
 )
@@ -55,6 +56,9 @@ def require_session(request: Request) -> str:
 
 
 Owner = Annotated[str, Depends(require_session)]
+
+
+PLANT_VIEWS = Path(__file__).resolve().parents[2] / ".runtime" / "plant-views"
 
 
 def create_app(data_dir: Path | None = None) -> FastAPI:
@@ -92,7 +96,7 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
                 )
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Cache-Control"] = "no-store"
+        response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     @app.exception_handler(HTTPException)
@@ -296,6 +300,33 @@ def create_app(data_dir: Path | None = None) -> FastAPI:
             "reflection": store.get(token, "reflection", "current"),
             "feedback": feedback(token),
         }
+
+    @app.get("/api/v1/plant-views/{picture}")
+    def plant_view(picture: str, owner: Owner):
+        # 项目全景只在已登录的本地课堂开放，不放进 Vite 的静态资源目录。
+        if picture not in {
+            "p02", "p06", "p40", "x31", "x32", "x41", "x61", "x75", "x79", "x80",
+            "x83", "x84", "x93",
+        }:
+            fail(404, "没有这份观察材料。")
+        source = PLANT_VIEWS / (picture + ".webp")
+        if not source.is_file() or source.resolve().parent != PLANT_VIEWS.resolve():
+            fail(404, "本机暂时没有这份观察材料。")
+        return FileResponse(
+            source, media_type="image/webp",
+            headers={"Cache-Control": "private, no-store", "Cross-Origin-Resource-Policy": "same-origin"},
+        )
+
+    @app.get("/api/v1/plant-steps")
+    def plant_steps(owner: Owner):
+        return app.state.store.list(owner, "plant_step")
+
+    @app.put("/api/v1/plant-steps")
+    def save_plant_step(data: PlantStepInput, owner: Owner, request: Request):
+        # 别的标签页可能已切换账号。旧页面的离线记录不能写到新同学名下。
+        if request.headers.get("X-Learner") != owner.removeprefix("course_account:"):
+            fail(409, "账号已切换，请回到原账号同步。")
+        return app.state.store.save_plant_step(owner, data.model_dump())
 
     @app.put("/api/v1/progress")
     def save_progress(data: ProgressInput, owner: Owner):

@@ -1,0 +1,538 @@
+{
+  "p01": {
+    "group": "course",
+    "creator": "Luis Miguel Bugallo Sánchez",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cryptomeria_japonica._A_Ferradura._Santiago_de_Compostela._Galiza_01.jpg",
+    "internal": false
+  },
+  "p02": {
+    "group": "walk",
+    "creator": "项目组提供 · zhengyang",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "p03": {
+    "group": "course",
+    "creator": "S. Rae from Scotland, UK",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cryptomeria_japonica_-_foliage_(31180139201).jpg",
+    "internal": false
+  },
+  "p04": {
+    "group": "course",
+    "creator": "B.navez",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Cryptomeria_japonica_bark.jpg",
+    "internal": false
+  },
+  "p05": {
+    "group": "course",
+    "creator": "Didier Descouens",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cryptomeria_japonica_MHNT.BOT2004.0.64.jpg",
+    "internal": false
+  },
+  "p06": {
+    "group": "course",
+    "creator": "课程资料《植物分类基础与野外识别技能》",
+    "license": "教学示意 · 课堂内部参考",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "p07": {
+    "group": "reference",
+    "creator": "Z3lvs",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Japanese_cedar_branches_with_clusters_of_small_round_cones,_Volunteer_Park,_Seattle.jpg",
+    "internal": false
+  },
+  "p08": {
+    "group": "reference",
+    "creator": "Σ64",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Metasequoia_glyptostroboides_06.jpg",
+    "internal": false
+  },
+  "p09": {
+    "group": "reference",
+    "creator": "drnan tu from Shenzhen, China",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pinus_hwangshanensis_Lushan_4.jpg",
+    "internal": false
+  },
+  "p10": {
+    "group": "reference",
+    "creator": "leaf0605",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.inaturalist.org/observations/400457586",
+    "internal": false
+  },
+  "p11": {
+    "group": "reference",
+    "creator": "Abrahami",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Acer_buergerianum_leaf.jpg",
+    "internal": false
+  },
+  "p12": {
+    "group": "reference",
+    "creator": "leaf0605",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.inaturalist.org/observations/400457586",
+    "internal": false
+  },
+  "p13": {
+    "group": "course",
+    "creator": "Yoiyoi_kancho",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Liquidambar_formosana_02.jpg",
+    "internal": false
+  },
+  "p14": {
+    "group": "reference",
+    "creator": "Josiah Londerée",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://www.inaturalist.org/observations/420662014",
+    "internal": false
+  },
+  "p15": {
+    "group": "reference",
+    "creator": "Abrahami（共享资源页推定）",
+    "license": "CC BY-SA 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Acer_buergerianum_seeds.jpg",
+    "internal": false
+  },
+  "p16": {
+    "group": "reference",
+    "creator": "Jeff Clark",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://www.inaturalist.org/observations/417999105",
+    "internal": false
+  },
+  "p17": {
+    "group": "reference",
+    "creator": "Gmihail at Serbian Wikipedia",
+    "license": "CC BY-SA 3.0 rs",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/rs",
+    "source": "https://commons.wikimedia.org/wiki/File:Acer_buergerianum_leaves_and_fruits.jpg",
+    "internal": false
+  },
+  "p18": {
+    "group": "reference",
+    "creator": "Gmihail at Serbian Wikipedia",
+    "license": "CC BY-SA 3.0 rs",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/rs",
+    "source": "https://commons.wikimedia.org/wiki/File:Acer_buergerianum_fruits.jpg",
+    "internal": false
+  },
+  "p19": {
+    "group": "reference",
+    "creator": "Photo by David J. Stang",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liriodendron_chinense_2zz.jpg",
+    "internal": false
+  },
+  "p20": {
+    "group": "course",
+    "creator": "El Grafo",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liriodendron_chinense_01.jpg",
+    "internal": false
+  },
+  "p21": {
+    "group": "reference",
+    "creator": "Sun Jiao (Interaccoonale)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liriodendron_chinense-IMG_20181109_162422.jpg",
+    "internal": false
+  },
+  "p22": {
+    "group": "reference",
+    "creator": "Sun Jiao (Interaccoonale)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liriodendron_chinense-IMG_20181109_162454.jpg",
+    "internal": false
+  },
+  "p23": {
+    "group": "reference",
+    "creator": "Pc1878",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%B5%9D%E6%8E%8C%E6%A5%B8%E7%A8%AE%E5%AD%90_Liriodendron_chinense_(2).jpg",
+    "internal": false
+  },
+  "p24": {
+    "group": "course",
+    "creator": "Forest and Kim Starr",
+    "license": "CC BY 3.0 us",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/us/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Starr-010515-0116-Cinnamomum_camphora-leaves-Makawao-Maui_(23904421664).jpg",
+    "internal": false
+  },
+  "p25": {
+    "group": "course",
+    "creator": "iNaturalist 观察照片 227112162",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "source": "https://commons.wikimedia.org/wiki/File:Zhejiang_hop-hornbeam,_Hangzhou,_CN-ZJ,_CN_imported_from_iNaturalist_photo_227112162.jpg",
+    "internal": false
+  },
+  "p26": {
+    "group": "reference",
+    "creator": "Crusier",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Cryptomeria_japonica_bark_PAN.JPG",
+    "internal": false
+  },
+  "p27": {
+    "group": "reference",
+    "creator": "Photo by David J. Stang",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Metasequoia_glyptostroboides_6zz.jpg",
+    "internal": false
+  },
+  "p28": {
+    "group": "course",
+    "creator": "Merlin",
+    "license": "CC BY 2.5",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5",
+    "source": "https://commons.wikimedia.org/wiki/File:Ginkgo_biloba_-_leaves.jpg",
+    "internal": false
+  },
+  "p29": {
+    "group": "course",
+    "creator": "Urutseg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ginkgo_biloba_leaves.jpg",
+    "internal": false
+  },
+  "p30": {
+    "group": "reference",
+    "creator": "Jl staub",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ginkgo_biloba-feuille.JPG",
+    "internal": false
+  },
+  "p31": {
+    "group": "reference",
+    "creator": "Krzysztof Golik",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pseudolarix_amabilis_01.jpg",
+    "internal": false
+  },
+  "p32": {
+    "group": "reference",
+    "creator": "Krzysztof Ziarnek, Kenraiz",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pseudolarix_amabilis_kz04.jpg",
+    "internal": false
+  },
+  "p33": {
+    "group": "reference",
+    "creator": "tuirnee",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.inaturalist.org/observations/421026898",
+    "internal": false
+  },
+  "p34": {
+    "group": "reference",
+    "creator": "tuirnee",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.inaturalist.org/observations/421026898",
+    "internal": false
+  },
+  "p35": {
+    "group": "reference",
+    "creator": "Reedj. at Italian Wikipedia",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Metasequoia_glyptostroboides.JPG",
+    "internal": false
+  },
+  "p36": {
+    "group": "reference",
+    "creator": "Photo by David J. Stang",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Metasequoia_glyptostroboides_Dawn_Redwood_0zz.jpg",
+    "internal": false
+  },
+  "p37": {
+    "group": "reference",
+    "creator": "tak.wing",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pinus_hwangshanensis_Lushan_3.jpg",
+    "internal": false
+  },
+  "p38": {
+    "group": "reference",
+    "creator": "Krzysztof Ziarnek, Kenraiz",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Quercus_glauca_kz04.jpg",
+    "internal": false
+  },
+  "p39": {
+    "group": "course",
+    "creator": "Genet",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Ginkgo_biloba_-_fruit.JPG",
+    "internal": false
+  },
+  "p40": {
+    "group": "walk",
+    "creator": "项目组提供 · zhengyang",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "p41": {
+    "group": "reference",
+    "creator": "Yoiyoi_kancho",
+    "license": "Public domain",
+    "licenseUrl": "",
+    "source": "https://commons.wikimedia.org/wiki/File:Liquidambar_formosana_01.jpg",
+    "internal": false
+  },
+  "p42": {
+    "group": "reference",
+    "creator": "leaf0605",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.inaturalist.org/observations/400457586",
+    "internal": false
+  },
+  "p43": {
+    "group": "reference",
+    "creator": "阿橋 HQ",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:%E9%B5%9D%E6%8E%8C%E6%A5%B8_Liriodendron_chinense_-%E4%B8%8A%E6%B5%B7%E6%A4%8D%E7%89%A9%E5%9C%92_Shanghai_Botanical_Garden-_(9216128918).jpg",
+    "internal": false
+  },
+  "p44": {
+    "group": "reference",
+    "creator": "Sun Jiao (Interaccoonale)",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liriodendron_chinense-IMG_20181109_162515.jpg",
+    "internal": false
+  },
+  "p45": {
+    "group": "reference",
+    "creator": "Tournasol7",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Acer_buergerianum_leaves002.JPG",
+    "internal": false
+  },
+  "p46": {
+    "group": "reference",
+    "creator": "そらみみ",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liquidambar_formosana_20170428.jpg",
+    "internal": false
+  },
+  "p47": {
+    "group": "reference",
+    "creator": "AnRo0002",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0",
+    "source": "https://commons.wikimedia.org/wiki/File:20130910Metasequoia_glyptostroboides4.jpg",
+    "internal": false
+  },
+  "p48": {
+    "group": "reference",
+    "creator": "jindrich14",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.inaturalist.org/observations/298623859",
+    "internal": false
+  },
+  "p49": {
+    "group": "reference",
+    "creator": "Zhangzhugang",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Liriodendron_chinense,_Hangzhou_Botanical_Garden_2018.06.03_15-35-39.jpg",
+    "internal": false
+  },
+  "p50": {
+    "group": "reference",
+    "creator": "Koba-chan at Japanese Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "source": "https://commons.wikimedia.org/wiki/File:Sugi_Flower_Leaf.jpg",
+    "internal": false
+  },
+  "p51": {
+    "group": "reference",
+    "creator": "tak.wing",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Pinus_hwangshanensis_Lushan_5.jpg",
+    "internal": false
+  },
+  "p52": {
+    "group": "reference",
+    "creator": "Diane Auberson-Lavoie",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://www.inaturalist.org/observations/417866427",
+    "internal": false
+  },
+  "p53": {
+    "group": "reference",
+    "creator": "曾昱承 Yu-Cheng Zeng",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://www.inaturalist.org/observations/411708683",
+    "internal": false
+  },
+  "p54": {
+    "group": "reference",
+    "creator": "Karen Guin",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://www.inaturalist.org/observations/420068635",
+    "internal": false
+  },
+  "p55": {
+    "group": "reference",
+    "creator": "natgrace18",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://www.inaturalist.org/observations/420511050",
+    "internal": false
+  },
+  "p56": {
+    "group": "reference",
+    "creator": "Josiah Londerée",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://www.inaturalist.org/observations/420665116",
+    "internal": false
+  },
+  "p57": {
+    "group": "reference",
+    "creator": "あおもりくま（Aomorikuma）",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "source": "https://commons.wikimedia.org/wiki/File:Toukaede_20080628.JPG",
+    "internal": false
+  },
+  "x31": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x32": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x41": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x61": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x75": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x79": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x80": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x83": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x84": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  },
+  "x93": {
+    "group": "panorama",
+    "creator": "天目山研学项目组",
+    "license": "仅限本项目课堂",
+    "licenseUrl": "",
+    "source": "",
+    "internal": true
+  }
+}

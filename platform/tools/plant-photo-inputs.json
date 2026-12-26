@@ -1,0 +1,311 @@
+{
+  "p01": {
+    "file": "W-LS-WHO-01.jpg",
+    "digest": "c4399930719f88b8f7d12ef1316828a2ea72865037b5de2b9bbb1a6bfe4ca14b"
+  },
+  "p02": {
+    "digest": "767e3b8e9ad0b21638c176e1e23ced2801fba48d3aa8e937adedda1b3eb33c1a"
+  },
+  "p03": {
+    "file": "W-LS-LEAF-01.jpg",
+    "digest": "5beaa54a320221a0d10d48afe922b67d2dee7b53fb6d043094a277a83244d4ff"
+  },
+  "p04": {
+    "file": "W-LS-BARK-01.jpg",
+    "digest": "507a734ec53625802abf4c48d63cf827179de84ad52d97110fef7cf1ab50223d"
+  },
+  "p05": {
+    "file": "W-LS-CONE-01.jpg",
+    "digest": "b227c68bf0ee54952fdd4149587f9ab72bf593e23aa9a071fda6585af44c6fc9"
+  },
+  "p06": {
+    "file": "B-ROOT-01.png",
+    "digest": "e59fe2bc01d69d77718b8a201775120085ff1e1c5961608d3d25a06732567a11"
+  },
+  "p07": {
+    "file": "ls38.jpg",
+    "digest": "27a495d645ebdffa992b5682ea7566453348cbc13f6aebc63da0bf4b79c064c7",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Japanese_cedar_branches_with_clusters_of_small_round_cones%2C_Volunteer_Park%2C_Seattle.jpg"
+  },
+  "p08": {
+    "file": "mg68.jpg",
+    "digest": "4531792ad8f91d46a713d7595509f598a78e4a93735eabe7358993be669adcd1",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/7b/Metasequoia_glyptostroboides_06.jpg"
+  },
+  "p09": {
+    "file": "ph12.jpg",
+    "digest": "749348472728d6a9a69544d7b4e82523b23d075b12bc76582561de9ff1a6879c",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Pinus_hwangshanensis_Lushan_4.jpg"
+  },
+  "p10": {
+    "file": "fa20.jpg",
+    "digest": "36cb1854c92ec359da24637d199c32632ba06c6f95639c54c055553afc2b87bb",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/734871529/large.jpg"
+  },
+  "p11": {
+    "file": "ab26.jpg",
+    "digest": "c2172365a0ab60b373432c67b5d1324f1bcf17a4df878823ca6a93fbf7383395",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Acer_buergerianum_leaf.jpg"
+  },
+  "p12": {
+    "file": "fa22.jpg",
+    "digest": "dedb4edf1981b814632be23426419ab71c8551f569f5729286e4732a8b73b84e",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/734871560/large.jpg"
+  },
+  "p13": {
+    "file": "W-FX-LEAF-01.jpg",
+    "digest": "5ec8d5e559f74afac992b3ef8ff28b472b65d65844265a5a76a91975eb4ed595"
+  },
+  "p14": {
+    "file": "ac0.jpg",
+    "digest": "5bc36595d4dd7285b417986e8ffc4c511f76475397de14de27ed87f5193fcfa7",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/775464137/large.jpg"
+  },
+  "p15": {
+    "file": "abf2.jpg",
+    "digest": "d2e0bb63f9e3ae8eed5b451f7ea3022849eab8928ec278198dafd906d8ed6cd9",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Acer_buergerianum_seeds.jpg"
+  },
+  "p16": {
+    "file": "ac12.jpg",
+    "digest": "8363275f06740c0182e6683aed8468157aee4efebf8eeaf8eb8de1e7801256db",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/770058667/large.jpg"
+  },
+  "p17": {
+    "file": "ab27.jpg",
+    "digest": "6d1d3542ee441d189e9c7d8e5cc25a6aec8e5309eb7fdb0b7db5ca7e9861083c",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/4d/Acer_buergerianum_leaves_and_fruits.jpg"
+  },
+  "p18": {
+    "file": "abf0.jpg",
+    "digest": "871f22620d65296514104eaaf5384142d6128eb8fe9769ba6b127ef7254b4fe4",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Acer_buergerianum_fruits.jpg"
+  },
+  "p19": {
+    "file": "lc6.jpg",
+    "digest": "cf5bbaa2007798fa1545902a152376dd2b064c8d56821757aebfde6891273524",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/11/Liriodendron_chinense_2zz.jpg"
+  },
+  "p20": {
+    "file": "W-EZ-LEAF-01.jpg",
+    "digest": "dbf1b8a6b8c1dc1ca8d4bc2893f094d414c3f65a3234645cd66a5487ccea549f"
+  },
+  "p21": {
+    "file": "lc24.jpg",
+    "digest": "13d7b36d1721d56adfc9b389f0d046b2dd5381e7dfc7896349d281e2928daf40",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/ba/Liriodendron_chinense-IMG_20181109_162422.jpg"
+  },
+  "p22": {
+    "file": "lc25.jpg",
+    "digest": "603d7ab7ee12d47304e1151ecbcc789d30a1f93d9bfa79d1b4d35cd4049de159",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/08/Liriodendron_chinense-IMG_20181109_162454.jpg"
+  },
+  "p23": {
+    "file": "lc44.jpg",
+    "digest": "b82b6cf46a7b34cd1c2d2296c934d99628bf61b1a0c0a0d2f5287e446a29f6df",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/fc/%E9%B5%9D%E6%8E%8C%E6%A5%B8%E7%A8%AE%E5%AD%90_Liriodendron_chinense_%282%29.jpg"
+  },
+  "p24": {
+    "file": "H-XZ-LEAF-01.jpg",
+    "digest": "54cf526c4a70e81f19612ba97d9eec90cb497b3473cf2b5eb3eb9ab940095332"
+  },
+  "p25": {
+    "file": "W-TM-LEAF-01.jpg",
+    "digest": "9f13f208a7d83c59b5e1eef3c847a003c799eddd55a3b598cd4121ae0a4d613a"
+  },
+  "p26": {
+    "file": "lsb10.jpg",
+    "digest": "4eaa64f867c32756a9fc099bcb522c8066faf4c9b561acae7927f1ea7d012b74",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Cryptomeria_japonica_bark_PAN.JPG"
+  },
+  "p27": {
+    "file": "mgb21.jpg",
+    "digest": "6dace446093e9f39961766aa7e20f9a7ad916daa980c685110298328816d25b2",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Metasequoia_glyptostroboides_6zz.jpg"
+  },
+  "p28": {
+    "file": "W-YX-LEAF-01.jpg",
+    "digest": "cb0ae17c27562c22665a3efe3d26c546bd03ed50eb3763a8a9264a38ece7afb7"
+  },
+  "p29": {
+    "file": "W-YX-BRAN-01.jpg",
+    "digest": "cbecf90e135586864df562aeb96578149a8b02743741dbdd4b0cbc1b7063ab69"
+  },
+  "p30": {
+    "file": "gb146.jpg",
+    "digest": "f3ddf9b79c18e2bb0a5f0cb942e4edf6595c40706249dab787e1dbd8583dca5c",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Ginkgo_biloba-feuille.JPG"
+  },
+  "p31": {
+    "file": "pa8.jpg",
+    "digest": "03b04895a6f6c7059e521ffc806ac518573c9024a61618e350b902c1e42ee5c9",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/3/30/Pseudolarix_amabilis_01.jpg"
+  },
+  "p32": {
+    "file": "pa16.jpg",
+    "digest": "78810d3e2e21bd61c426be5cdf91482c3e4fba233b308f86e321e324bf467563",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Pseudolarix_amabilis_kz04.jpg"
+  },
+  "p33": {
+    "file": "qu10.jpg",
+    "digest": "76866fb22b7c615d6930af3f5eba43158e1a2b2977251c2e65d799315708ba94",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/776205795/large.jpg"
+  },
+  "p34": {
+    "file": "qu11.jpg",
+    "digest": "d7f25381bddb9412b7bee14b98d087100e87e58217c788fa1316fa7f42b10d59",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/776205796/large.jpg"
+  },
+  "p35": {
+    "file": "mgc5.jpg",
+    "digest": "d437c15dd2f604f8840237b370f802c835be219bed6b7f5cb82e9f9b6eb6ee62",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Metasequoia_glyptostroboides.JPG"
+  },
+  "p36": {
+    "file": "mg76.jpg",
+    "digest": "e6ea33967038d5e8387384bc8724dd9df7c6daa905e5efc08bd9b6b68ff8f073",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/55/Metasequoia_glyptostroboides_Dawn_Redwood_0zz.jpg"
+  },
+  "p37": {
+    "file": "ph11.jpg",
+    "digest": "0fa5846ec1cda191a12ce84662d301527fa6d236ddbc7ea279674d7449789d42",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Pinus_hwangshanensis_Lushan_3.jpg"
+  },
+  "p38": {
+    "file": "qg7.jpg",
+    "digest": "c7956576bb425d298c45f01f96361ed241938330e3e8d1dd972c0eb6e786a8f6",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Quercus_glauca_kz04.jpg"
+  },
+  "p39": {
+    "file": "W-YX-SEED-01.jpg",
+    "digest": "298c3a22d6b991f2ae218683b20d5a3d5edcd1e606de9b19307eaa2dbbd425d4"
+  },
+  "p40": {
+    "digest": "e16f254af21cd543f4cf3a23ea99f3609d76385e2991aa1e406be06790763936"
+  },
+  "p41": {
+    "file": "lf22.jpg",
+    "digest": "ed57807ddbad7f530a9c80f90c4812d3e1f39f524d3da905753344dc388a8f25",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Liquidambar_formosana_01.jpg"
+  },
+  "p42": {
+    "file": "fa21.jpg",
+    "digest": "2b345bb698b3d8de72ee47e34df3babb3987924df4637d1fec98ab4f2665c753",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/734871545/large.jpg"
+  },
+  "p43": {
+    "file": "lc43.jpg",
+    "digest": "53aef42d677dbec63ad62281dc558ac218426f5d5d562cf9e85f71c0f36739f8",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c3/%E9%B5%9D%E6%8E%8C%E6%A5%B8_Liriodendron_chinense_-%E4%B8%8A%E6%B5%B7%E6%A4%8D%E7%89%A9%E5%9C%92_Shanghai_Botanical_Garden-_%289216128918%29.jpg"
+  },
+  "p44": {
+    "file": "lc26.jpg",
+    "digest": "47c4899856c2da012c500ea873d38d639611b9d962a931289f1d5517372236b4",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Liriodendron_chinense-IMG_20181109_162515.jpg"
+  },
+  "p45": {
+    "file": "ab29.jpg",
+    "digest": "29d1efd747c0dfb282a4dae930a63c552280cb0959cd1b352454962747c80ad9",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/03/Acer_buergerianum_leaves002.JPG"
+  },
+  "p46": {
+    "file": "lf24.jpg",
+    "digest": "6bf5e2ae1c7e9cebd026895e8c37176c3cf1f4b49bb873c7660dcb7670b5c8ee",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/54/Liquidambar_formosana_20170428.jpg"
+  },
+  "p47": {
+    "file": "mg0.jpg",
+    "digest": "b67e8e6109efeba9ebb760b59c222f50a883926802d770a753b9f6c5892fdfdb",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/3/33/20130910Metasequoia_glyptostroboides4.jpg"
+  },
+  "p48": {
+    "file": "tz20.jpg",
+    "digest": "ac6c49edce746430f072adcf98cdfba937832b1d24a63e8f914da64dca7a0680",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/537926511/large.jpg"
+  },
+  "p49": {
+    "file": "lc20.jpg",
+    "digest": "88c46d8d299357fc61d2f7299e8c6d08527a85191ac3a5ce08f5e762ec532f6b",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Liriodendron_chinense%2C_Hangzhou_Botanical_Garden_2018.06.03_15-35-39.jpg"
+  },
+  "p50": {
+    "file": "ls60.jpg",
+    "digest": "16c180059ba954e66d60c1bfbdb7b6c7ec96982096f6d4cb4adfd1f04ca412d7",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/4/48/Sugi_Flower_Leaf.jpg"
+  },
+  "p51": {
+    "file": "ph13.jpg",
+    "digest": "d56207ab63fa3c161c24a4fbb785d1ce4ca165528708191a95382c2e71cecdb3",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/02/Pinus_hwangshanensis_Lushan_5.jpg"
+  },
+  "p52": {
+    "file": "cr60.jpg",
+    "digest": "0c70b0737503141c65b5f6eb9c9406e4f660324159d345eb847d8c81cfc74538",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/769793470/large.jpg"
+  },
+  "p53": {
+    "file": "qu70.jpg",
+    "digest": "e403cdd7df8e50044955cee6be4c95ef36732855a791e19f1afd8da690bb0df1",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/757439254/large.jpg"
+  },
+  "p54": {
+    "file": "ci51.jpg",
+    "digest": "4b5989ea1ba686c8377d92f1c533c7feb827b662409a3230a94ef81a0e9b4d20",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/774274905/large.jpg"
+  },
+  "p55": {
+    "file": "ci41.jpg",
+    "digest": "6164c00f348a0e73daf8ef4a5696f86bbb7fb29abdadd454f331f8d3549fe363",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/775159646/large.jpg"
+  },
+  "p56": {
+    "file": "ci10.jpg",
+    "digest": "c5986d8bc43caa383c4bbfb5abae24522b16e63be845c2605a428f7a39986881",
+    "original": "https://inaturalist-open-data.s3.amazonaws.com/photos/775470550/large.jpg"
+  },
+  "p57": {
+    "file": "ab59.jpg",
+    "digest": "f435fc599b4a0180d2332e0de73720f17ad3bd01861e516cfb349bffd9b53952",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/5/54/Toukaede_20080628.JPG"
+  },
+  "x31": {
+    "digest": "32231e746a64ab6af0cc5494855a9a8db791beb594f739a408db603895348982",
+    "suffix": "_0031_D.JPG"
+  },
+  "x32": {
+    "digest": "3ef9ba97339c18d2ee3552de54bc4d211d499c1d04fd211edc6305c3c77ddf2f",
+    "suffix": "_0032_D.JPG"
+  },
+  "x41": {
+    "digest": "00c3d12db433d86686a46cdfb7566b742ac985ec42aef9693f2d1135a85cd1ee",
+    "suffix": "_0041_D.JPG"
+  },
+  "x61": {
+    "digest": "4f0efe3738eb1a378c3e282ef84c6f23f6455c31a9b8c65af19522b0396d14b0",
+    "suffix": "_0061_D.JPG"
+  },
+  "x75": {
+    "digest": "495f37d50650df50fd6608f1291667acffdd83a696732edd56f3da401930238e",
+    "suffix": "_0075_D.JPG"
+  },
+  "x79": {
+    "digest": "1b37e538e2cc17994da2f76908935c90cce204c88706788d9527b25f3d5185ac",
+    "suffix": "_0079_D.JPG"
+  },
+  "x80": {
+    "digest": "870980fdc478320cd763ff4a3853075d134ef67bf825260570e513d0667b50f1",
+    "suffix": "_0080_D.JPG"
+  },
+  "x83": {
+    "digest": "b69e1ba7940b437d3e84eae6d895b687a7ca21e97afbde3b21566b5ff01312b3",
+    "suffix": "_0083_D.JPG"
+  },
+  "x84": {
+    "digest": "3bd2b4b9f889b576cce684c501d9bc688d8d5e0e6989375b3c2b43e87bed35f2",
+    "suffix": "_0084_D.JPG"
+  },
+  "x93": {
+    "digest": "f8918796ab15d1e2ef7d0b711af24aa6b7036db0c875e8caa178417df2029026",
+    "suffix": "_0093_D.JPG"
+  }
+}

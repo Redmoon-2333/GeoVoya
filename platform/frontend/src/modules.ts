@@ -4,7 +4,7 @@ import { BookOpen, CircleHelp, FileText, FolderOpen, Library, Map, Sprout } from
 import { useFieldworkStore } from './stores/fieldwork'
 import { demoMode } from './demo'
 import { geographyPages, geographyState } from './course/geography'
-import { methods, type MethodProgress } from './course/methods'
+import { methods, upgradeCredit, currentId, byId, type MethodProgress } from './course/methods'
 import { notify } from './notice'
 
 export type ModuleState = 'not_started' | 'in_progress' | 'complete'
@@ -36,7 +36,7 @@ export interface StudyModuleView extends StudyModule {
 export const studyModules: StudyModule[] = [
   {
     id: 'methods', number: '01', title: '望闻问切', path: '/methods',
-    task: '答对 10 道入门题，学会从叶片、树干等特征辨认植物。', output: '10 道入门题的作答记录',
+    task: '完成 10 项观察任务，用照片和记录辨认植物。', output: '植物观察和核验记录',
     icon: Sprout, matches: path => path === '/methods',
   },
   {
@@ -77,7 +77,7 @@ function readMethodProgress(): MethodProgress {
     const saved = JSON.parse(raw) as Partial<MethodProgress>
     return {
       visited_card_ids: Array.isArray(saved.visited_card_ids) ? saved.visited_card_ids : [],
-      completed_question_ids: Array.isArray(saved.completed_question_ids) ? saved.completed_question_ids : [],
+      completed_question_ids: Array.isArray(saved.completed_question_ids) ? upgradeCredit(saved.completed_question_ids.filter(id => typeof id === "string")) : [],
       attempt_count: saved.attempt_count && typeof saved.attempt_count === 'object' ? saved.attempt_count : {},
     }
   } catch {
@@ -87,6 +87,14 @@ function readMethodProgress(): MethodProgress {
 
 export const methodProgress = ref<MethodProgress>(readMethodProgress())
 const savedMethodQuestionIds = ref([...methodProgress.value.completed_question_ids])
+export const hasMethodCredit = (id:string) => savedMethodQuestionIds.value.includes(id)
+export function saveMethodCredits(ids: string[]) {
+  // 任务快照和进度表分别保存。空间恢复后，只补记已通过却未写入进度表的任务。
+  methodProgress.value = {
+    ...methodProgress.value,
+    completed_question_ids:[...new Set([...methodProgress.value.completed_question_ids,...ids])],
+  }
+}
 watch(methodProgress, value => {
   try {
     localStorage.setItem(recordKey('geovoya:methods-v3'), JSON.stringify(value))
@@ -130,11 +138,15 @@ function validLocation(id: StudyModule['id'], store: ReturnType<typeof useFieldw
   const saved = studyLocations.value.paths[id]
   if (!saved) return ''
   const url = new URL(saved, location.origin)
+  const question = url.searchParams.get('question')
+  if (id === 'methods' && question && /^(?:[LHQC][1-4]|[FEYT][1-4])$/.test(question)) {
+    url.searchParams.set('question', currentId(question))
+  }
   const checks: Record<string, (value: string) => boolean> = {
     node: value => store.nodes.some(item => item.id === value),
     resource: value => store.favorites.some(item => item.resource_id === value),
     page: value => geographyPages.some(item => item.id === value),
-    question: value => id === 'methods' ? methods.questions.some(item => item.question_id === value) : !!store.theme?.questions.some(item => item.id === value),
+    question: value => id === 'methods' ? byId.has(value) : !!store.theme?.questions.some(item => item.id === value),
     theme: value => !!store.catalog?.themes.some(item => item.id === value),
     artifact: value => value === 'new' || store.artifacts.some(item => item.id === value),
   }

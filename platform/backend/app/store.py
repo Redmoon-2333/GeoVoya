@@ -92,6 +92,35 @@ class Store:
             )
         return result
 
+    def save_plant_step(self, owner: str, values: dict) -> dict:
+        """同一轮的迟到请求和重试不增加次数，也不覆盖已通过的结果。"""
+        key = values["run_id"] + ":" + values["question_id"]
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute(
+                "SELECT payload FROM records WHERE owner=? AND kind='plant_step' AND id=?",
+                (owner, key),
+            ).fetchone()
+            old = json.loads(row["payload"]) if row else None
+            if old and (old["final_correct"] or old["attempts"] >= values["attempts"]):
+                return old
+            result = {
+                **values,
+                "id": key,
+                "created_at": old["created_at"] if old else timestamp(),
+                "updated_at": timestamp(),
+            }
+            if old:
+                result["first_attempt_correct"] = old["first_attempt_correct"]
+                result["duration"] = max(old["duration"], result["duration"])
+                result["hints_used"] = max(old["hints_used"], result["hints_used"])
+            db.execute(
+                """INSERT INTO records VALUES (?, 'plant_step', ?, ?)
+                   ON CONFLICT(owner, kind, id) DO UPDATE SET payload = excluded.payload""",
+                (owner, key, json.dumps(result, ensure_ascii=False)),
+            )
+        return result
+
     def save_artifact(self, owner: str, record_id: str | None, values: dict) -> dict:
         """Commit the current artifact and its revision in the same transaction."""
         record_id = record_id or str(uuid4())

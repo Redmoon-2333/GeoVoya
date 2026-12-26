@@ -8,8 +8,8 @@ import '@photo-sphere-viewer/markers-plugin/index.css'
 import type { PanoramaHotspot, PanoramaSample } from '../types'
 import { photoCredit } from '../curriculum'
 
-const props = defineProps<{ panorama: PanoramaSample }>()
-const emit = defineEmits<{ hotspot: [value: PanoramaHotspot] }>()
+const props = defineProps<{ panorama: PanoramaSample; observation?: boolean }>()
+const emit = defineEmits<{ hotspot: [value: PanoramaHotspot]; unavailable: [] }>()
 const container = ref<HTMLElement>()
 const viewer = shallowRef<Viewer>()
 const selectedId = ref('')
@@ -24,6 +24,7 @@ async function retry() {
   viewer.value.setPanorama(props.panorama.image).catch(loadFailed)
 }
 function loadFailed() {
+  emit("unavailable")
   loaded.value = false
   error.value = '全景暂时无法加载。请检查网络后重新加载，或切换到另一处影像。'
 }
@@ -61,7 +62,7 @@ function openPanorama() {
         ctrlZoom: '按住 Ctrl 并滚动鼠标滚轮缩放画面', loadError: '全景暂时无法加载',
         webglError: '当前浏览器无法显示全景，请换用其他浏览器或切到「实景观察」。',
       },
-      keyboard: 'always',
+      keyboard: props.observation ? 'fullscreen' : 'always',
       plugins: [MarkersPlugin.withConfig({ defaultHoverScale: true, markers: markers() })],
     })
     const plugin = viewer.value.getPlugin(MarkersPlugin)
@@ -69,6 +70,7 @@ function openPanorama() {
     viewer.value.addEventListener('panorama-error', loadFailed)
     plugin?.addEventListener('select-marker', ({ marker }) => selectHotspot(marker.id))
   } catch {
+    emit('unavailable')
     error.value = '这台设备暂时打不开全景。请重新加载，或切到「实景观察」继续看照片。'
   }
 }
@@ -86,6 +88,7 @@ onBeforeUnmount(() => {
       <span class="status-tag green">360° 全景</span>
       <span class="muted small"><MousePointer2 :size="14" />拖动看四周 · 滚轮缩放</span>
       <span class="panorama-toolbar-spacer" />
+      <button v-if="observation && loaded" type="button" class="text-link" @click="viewer?.rotate({yaw:0,pitch:0}); viewer?.zoom(50)">恢复视角</button>
       <span class="muted small"><Maximize2 :size="14" />支持全屏</span>
     </div>
     <div v-if="error" class="panorama-fallback empty-state" role="alert">
@@ -101,7 +104,7 @@ onBeforeUnmount(() => {
       </div>
       <span class="muted small">{{ photoCredit(panorama.source) }}</span>
     </div>
-    <div class="panorama-hotspots" aria-label="全景观察热点">
+    <div v-if="panorama.hotspots.length" class="panorama-hotspots" aria-label="全景观察热点">
       <button
         v-for="item in panorama.hotspots"
         :key="item.id"

@@ -1,0 +1,130 @@
+/* 图像保持自然比例。列数取决于活动本身的宽度，兼顾独立页与书页内嵌。 */
+.plant-study { container: botany / inline-size; min-width:0; color:var(--ink); font-size:15px; line-height:1.65; }
+.plant-study button { cursor:pointer }
+.plant-study button:disabled {cursor:default}
+.plant-study :is(button,a,summary,select):focus-visible {outline:2px solid var(--marker);outline-offset:3px}
+.plant-toolbar,.desk-intro,.specimen-title,.plant-footer,.step-nav,.answer-note,.gift-links {
+  display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;
+}
+.plant-toolbar {margin:2px 0 14px;border-bottom:1px solid var(--line);padding:5px 0 10px}
+.plant-toolbar nav,.plant-progress,.intro-tabs,.stage-tabs,.field-marks,.move-on {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.plant-toolbar nav button,.stage-tabs button,.route-strip button,.intro-tabs button{
+  min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  border:1px solid transparent;background:none;padding:7px 12px;color:var(--muted);font-size:14px;border-radius:5px;
+}
+.plant-toolbar nav button {font-size:16px;color:var(--ink)}
+.plant-toolbar nav button[aria-pressed=true],.intro-tabs button[aria-pressed=true],.stage-tabs button[aria-current=step]{
+  background:var(--pale);color:var(--accent);border-color:var(--line)
+}
+.plant-toolbar nav button:disabled,.stage-tabs button:disabled {color:var(--muted);opacity:.75}
+.plant-progress {gap:10px;font-size:13px;color:var(--muted)}
+.plant-progress progress {height:5px;width:clamp(80px,10vw,145px);background:var(--line);border-radius:2px;border:0;accent-color:var(--accent)}
+.plant-progress progress::-webkit-progress-bar {background:var(--line)}
+.plant-progress progress::-webkit-progress-value {background:var(--accent)}
+.plant-desk {scroll-margin-top:calc(var(--header-height,80px) + 65px);outline:0}
+.route-strip{display:flex;gap:4px;margin-bottom:16px}
+.route-strip button{position:relative;flex:1;min-width:0;min-height:40px;border-color:var(--hairline);background:var(--field);padding:6px;font-variant-numeric:tabular-nums}
+.route-strip button span{font:17px var(--kai,var(--display))}
+.route-strip .done{color:var(--success);border-color:var(--line)}
+.route-strip button[aria-current=step]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.route-strip button:hover,.intro-tabs button:hover,.stage-tabs button:hover:enabled,.plant-toolbar nav button:hover:enabled{border-color:var(--accent)}
+.specimen-title {margin:10px 0 8px}
+.specimen-title>div:first-child {display:flex;align-items:baseline;gap:6px 17px;flex-wrap:wrap}
+.specimen-title small {color:var(--marker);font-size:15px;letter-spacing:.04em}
+.plant-study :is(.specimen-title,.desk-intro) h3 {font:500 clamp(22px,2.3cqw,32px)/1.45 var(--kai,var(--display));color:var(--ink);margin:0}
+.plant-scene-note,.desk-intro p,.carry-credit{margin:4px 0 12px;color:var(--muted)}
+.carry-credit{font-size:13px}
+.desk-intro{margin:22px 0 8px}
+.intro-tabs{margin:8px 0 12px}
+.field-methods,.plant-achievements>div{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.field-methods p,.plant-achievements article{margin:16px 0 0;padding:6px 14px;color:var(--muted);border-left:1px solid var(--line);font-size:14px}
+.field-methods b{display:block;font:24px var(--kai,var(--display));color:var(--marker);margin-bottom:6px}
+.plant-question.question-content{
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px clamp(12px,2cqw,26px);
+  padding:clamp(14px,1.65cqw,24px);background:var(--glass);backdrop-filter:var(--glass-filter);
+  border:1px solid var(--hairline);border-radius:8px
+}
+.plant-question>.question-prompt,.answer-note,.extra-material{grid-column:1/-1}
+.plant-question .question-prompt{color:var(--ink);font:500 clamp(17px,1.72cqw,23px)/1.55 var(--display);margin:0;letter-spacing:.01em}
+.materials-pane,.decision-pane {min-width:0;align-self:start}
+.decision-pane {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.photo-line,.sort-pictures {display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.photo-line:has(> :only-child),.sort-pictures{grid-template-columns:minmax(0,1fr)}
+.photo-line.trio{grid-template-columns:repeat(3,minmax(0,1fr));--photo-height:clamp(205px,24cqw,355px)}
+.photo-line.results{grid-template-columns:repeat(4,minmax(0,1fr));--photo-height:clamp(170px,19cqw,292px)}
+.photo-line.assisted{--photo-height:clamp(300px,49vh,630px)}
+.sort-pictures{--photo-height:clamp(190px,21vw,365px);gap:6px}
+.sort-pictures.pair{grid-template-columns:1fr 1fr;--photo-height:clamp(168px,16vw,330px)}
+.materials-pane:has(.reference-line){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:10px;--photo-height:clamp(235px,25vw,380px)}
+.materials-pane .reference-line{--photo-height:inherit}
+.answer-note:not(.right,.wrong):has(>p:only-child){color:var(--marker)}
+.answer-note:not(.right,.wrong):not(:has(*)){display:none}
+.answer-note{scroll-margin-top:120px;scroll-margin-bottom:60px}
+.answer-note:is(.right,.wrong){border-left:3px solid currentColor;padding:13px 17px}
+.answer-note.right{background:var(--success-surface);color:var(--success)}
+.answer-note.wrong{background:var(--warning-surface);color:var(--warning)}
+.answer-note>div:first-child{flex:1 1 360px}
+.answer-note b,.field-marks span,.plant-achievements summary,.step-nav button,.plant-footer a{display:inline-flex;align-items:center;gap:6px}
+.answer-note p{margin:3px 0 0;line-height:1.8}
+.small-guidance{margin:0;color:var(--marker);font-size:14px}
+.field-marks{margin-top:12px;gap:8px}
+.field-marks span{border:1px solid var(--line);border-radius:3px;padding:4px 10px;color:var(--muted);font-size:13px}
+.field-marks .found{color:var(--accent);background:var(--pale)}
+.check-line,.move-on{display:flex;gap:14px;align-items:center;justify-content:flex-end}
+.plant-study .button{min-height:44px}
+.extra-material h4{margin:0 0 10px;font:18px var(--display);color:var(--ink)}
+.step-nav{padding:6px 0;color:var(--muted);font-size:13px}
+.step-nav button{min-height:40px}
+.step-nav button:disabled{color:var(--muted);opacity:.6}
+.plant-achievements{border-block:1px solid var(--hairline);padding:11px 0}
+.plant-achievements summary{color:var(--accent);cursor:pointer;min-height:40px}
+.plant-achievements summary::after{content:"＋";margin-left:8px}
+.plant-achievements[open] summary::after{content:"−"}
+.plant-achievements article{display:grid;gap:4px;margin:7px 0 14px}
+.plant-achievements .earned strong{color:var(--marker)}
+.gift-links,.plant-footer{padding:12px 0}
+.plant-footer p{font-size:13px;color:var(--muted);margin:0}
+.plant-footer a{min-height:40px}
+.sync-status{color:var(--marker);font-size:14px}
+@container botany (min-width:820px) {
+  .plant-question.split {grid-template-columns:minmax(0,1.18fr) minmax(330px,1fr)}
+  .plant-question.split:has(.record-page) {grid-template-columns:minmax(0,.88fr) minmax(420px,1fr)}
+  .plant-question.split .materials-pane{position:sticky;top:calc(var(--header-height) + 42px);--photo-height:clamp(300px,44vh,510px)}
+}
+@container botany (max-width:810px) {
+  .plant-toolbar{gap:8px}
+  .route-strip{flex-wrap:wrap}
+  .route-strip button{flex-basis:16%;padding:4px}
+  .field-methods,.plant-achievements>div{grid-template-columns:1fr 1fr}
+  .sort-pictures.pair{grid-template-columns:1fr}
+  .materials-pane:has(.reference-line){grid-template-columns:1fr;--photo-height:238px}
+  .materials-pane .reference-line {--photo-height:145px}
+  .photo-line,.sort-pictures{gap:5px}
+  .photo-line.results{grid-template-columns:1fr 1fr}
+}
+@container botany (max-width:530px){
+  .plant-toolbar nav{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .plant-toolbar nav button{font-size:13px;padding:6px 0;gap:2px;flex-wrap:wrap}
+  .plant-toolbar nav button svg{width:12px}
+  .plant-progress{font-size:12px;gap:6px}
+  .plant-progress progress{width:56px}
+  .plant-study .plant-question{padding:10px;gap:10px}
+  .plant-scene-note{font-size:14px}
+  .plant-question .question-prompt{font-size:17px}
+  .stage-tabs button,.intro-tabs button{font-size:13px;padding:4px 7px;min-height:39px}
+  .field-methods p,.plant-achievements article{padding:4px 8px;font-size:13px}
+  .photo-line{--photo-height:clamp(170px,51cqw,240px)}
+  .photo-line:has(> :only-child){--photo-height:clamp(215px,36vh,330px)}
+  .photo-line.trio,.materials-pane .reference-line,.sort-pictures{--photo-height:clamp(107px,34vw,187px)}
+  .sort-pictures.pair{--photo-height:clamp(120px,37vw,210px)}
+  .check-line button{width:100%}
+  .specimen-title{gap:6px}
+  .specimen-title>div:first-child{gap:5px 10px}
+  .specimen-title small{font-size:13px}
+  .route-strip{margin-bottom:10px}
+  .answer-note:is(.right,.wrong){padding:10px 12px}
+  .plant-footer,.gift-links{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){.plant-question.question-content{animation:none}}
+
+.field-reference p{font-size:15px;line-height:1.85;color:var(--ink);margin-block:12px}

@@ -32,7 +32,7 @@ def prepare(archive: Path) -> None:
             (output / path.name).write_bytes(content)
             fields = ['asset_id', 'caption', 'kind', 'creator', 'license', 'license_url', 'source_url', 'notes', 'changes']
             assets.append({**{k: asset.get(k, '') for k in fields}, 'path': '/media/identification/' + path.name})
-        public_data = {k: data[k] for k in ['version', 'date', 'audience', 'scope', 'default_route', 'case_tabs', 'cards', 'questions', 'references']}
+        public_data = {k: data[k] for k in ['version', 'date', 'audience', 'scope', 'cards', 'references']}
         public_data['assets'] = assets
         target = frontend / 'src/course/identification.json'
         target.parent.mkdir(parents=True, exist_ok=True)

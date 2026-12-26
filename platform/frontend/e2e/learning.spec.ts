@@ -1,8 +1,7 @@
 import { test, expect, type Page, type TestInfo } from './student'
-import { readFileSync } from 'node:fs'
-import type { MethodQuestion } from '../src/course/methods'
+import { core, completeTask } from './plantStudy'
 
-const methods = JSON.parse(readFileSync(new URL('../src/course/identification.json', import.meta.url), 'utf8')) as { questions: MethodQuestion[]; default_route: string[] }
+const route = core.map(task => task.id)
 const isDemo = (info: TestInfo) => info.project.name.includes('demo')
 async function visit(page: Page, path: string, info: TestInfo) {
   await page.goto(`${path}${isDemo(info) ? (path.includes('?') ? '&demo=1' : '?demo=1') : ''}`)
@@ -24,18 +23,11 @@ async function openModule(page: Page, name: string) {
 async function count(page: Page, value: number) {
   await expect(page.locator('.journey-progress strong')).toHaveText(new RegExp(`^${value}\\s*/\\s*5$`))
 }
-async function checkAnswer(page: Page, question: MethodQuestion) {
-  if (Array.isArray(question.answer_keys)) {
-    for (const key of question.answer_keys) {
-      await page.locator('.method-option').filter({ hasText: question.options.find(item => item.id === key)!.text }).locator('input').check()
-    }
-  } else {
-    for (const [key, value] of Object.entries(question.answer_keys)) {
-      await page.getByLabel(`配对${question.options.find(item => item.id === key)!.text}`, { exact: true }).selectOption(value)
-    }
-  }
-  await page.getByRole('button', { name: '检查答案', exact: true }).click()
-  await expect(page.locator('.method-result')).toContainText('回答正确')
+async function startWatching(page: Page) {
+  await expect(page.locator('.plant-toolbar')).toBeVisible()
+  if (await page.locator('.guide-walk').isVisible()) await page.locator('.desk-intro button').click()
+  await expect(page.locator('.plant-desk')).toHaveAttribute('data-task','W01')
+  await expect(page.locator('.question-prompt')).toHaveText(core[0]!.steps[0]!.prompt)
 }
 
 test('the existing module pages still complete all five outputs without running the tour', async ({ page }, info) => {
@@ -52,14 +44,14 @@ test('the existing module pages still complete all five outputs without running 
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).toHaveCount(1)
   await expect(page.locator('.intro-videos')).toHaveCount(0)
   await page.getByRole('link', { name: '继续我的研学', exact: true }).click()
-  await expect(page.locator('#activity-methods .method-task h2')).toHaveText(methods.questions.find(q => q.question_id === methods.default_route[0])!.prompt)
-  await visit(page, '/methods', info)
-  for (const [index, id] of methods.default_route.entries()) {
-    await checkAnswer(page, methods.questions.find(item => item.question_id === id)!)
-    if (index < methods.default_route.length - 1) {
+  await startWatching(page)
+  await visit(page, '/methods?question=W01', info)
+  for (const [index, task] of core.entries()) {
+    await completeTask(page,task)
+    if (index < route.length - 1) {
       await stage(page, '望闻问切', '进行中')
       await count(page, 0)
-      await page.getByRole('button', { name: '下一题', exact: true }).click()
+      await page.locator('.go-next').click()
     }
   }
   await page.getByRole('button', { name: '收入研学背包', exact: true }).click()
@@ -134,12 +126,12 @@ test('resume restores valid questions and lesson pages, preserves old records an
     localStorage.setItem(window.geovoyaRecordKey(otherKey), '/inquiry?tab=board')
     localStorage.setItem(window.geovoyaRecordKey('geovoya:methods-v3'), JSON.stringify({ visited_card_ids: ['B1'], completed_question_ids: [completed], attempt_count: { [completed]: 1 } }))
     localStorage.setItem(window.geovoyaRecordKey('geovoya:tianmu-causes-v9'), JSON.stringify({ saved: ['SO01'], visited: ['SO01'], notes: { SO01: { text: '旧版本课程观察', updated_at: null } } }))
-  }, { otherKey, completed: methods.default_route[0]! })
+  }, { otherKey, completed: route[0]! })
   await page.reload()
   await count(page, 0)
   await stage(page, '望闻问切', '进行中')
   await stage(page, '空间探索', '进行中')
-  const questionId = methods.default_route[2]!
+  const questionId = route[2]!
   await visit(page, `/methods?question=${questionId}`, info)
   await page.getByRole('link', { name: '天目寻境，课程入口', exact: true }).click()
   await openInvitation(page)
@@ -216,7 +208,7 @@ test('extension topics cannot open cryptomeria evidence and invalid resume param
   await openInvitation(page)
   await expect(page.getByRole('link', {name:'继续我的研学', exact:true})).not.toHaveAttribute('href', /missing-question/)
   await page.getByRole('link', {name:'继续我的研学', exact:true}).click()
-  await expect(page.locator('.method-task h2')).toHaveText(methods.questions.find(item => item.question_id === methods.default_route[0])!.prompt)
+  await startWatching(page)
   await count(page, 0)
 })
 
@@ -224,8 +216,8 @@ test('failed method persistence does not complete the shared learning stage', as
   await visit(page, '/', info)
   await page.evaluate(ids => localStorage.setItem(window.geovoyaRecordKey('geovoya:methods-v3'), JSON.stringify({
     visited_card_ids: [], completed_question_ids: ids, attempt_count: {},
-  })), methods.default_route.slice(0, -1))
-  await visit(page, `/methods?question=${methods.default_route.at(-1)}`, info)
+  })), route.slice(0, -1))
+  await visit(page, `/methods?question=${route.at(-1)}`, info)
   await page.evaluate(() => {
     const original = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
@@ -233,14 +225,17 @@ test('failed method persistence does not complete the shared learning stage', as
       original.call(this, key, value)
     }
   })
-  await checkAnswer(page, methods.questions.find(item => item.question_id === methods.default_route.at(-1))!)
+  await completeTask(page,core.at(-1)!)
   await expect(page.locator('.toast-notice')).toContainText('作答记录未保存')
-  await expect(page.locator('.methods-progress')).toContainText('9 / 10')
-  await expect(page.getByRole('button', { name: '完成入门学习后解锁图鉴', exact: true })).toBeDisabled()
+  await expect(page.locator('.plant-progress')).toContainText('9 / 10')
+  await expect(page.getByRole('button', { name: '植物图鉴', exact: true })).toBeDisabled()
   await stage(page, '望闻问切', '进行中')
   await count(page, 0)
   await page.reload()
-  await expect(page.locator('.methods-progress')).toContainText('9 / 10')
+  await expect(page.locator('.plant-progress')).toContainText('9 / 10')
+  await page.locator('.restore-credit').click()
+  await expect(page.locator('.plant-progress')).toContainText('10 / 10')
+  await expect(page.locator('.reward-stage[open]')).toBeVisible()
 })
 
 test('outcome drafts restore by URL and reselecting the current entry protects unsaved edits', async ({ page }, info) => {

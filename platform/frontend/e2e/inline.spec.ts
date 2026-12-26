@@ -1,11 +1,5 @@
 import { expect, test, type Page } from './student'
-import { readFileSync } from 'node:fs'
-import type { MethodQuestion } from '../src/course/methods'
-
-const methods = JSON.parse(readFileSync(new URL('../src/course/identification.json', import.meta.url), 'utf8')) as {
-  questions: MethodQuestion[]
-  default_route: string[]
-}
+import { core, completeCore, completeTask } from './plantStudy'
 
 // 这里检查跨章节的数据和浏览器历史，翻页动画由故事页测试单独覆盖。
 test.use({ reducedMotion: 'reduce' })
@@ -17,7 +11,8 @@ async function enterMethods(page: Page) {
   await page.locator('.expedition-index a[href="#story-ch2"]').click()
   await expect(page.locator('.folio-title-page[data-folio="scene-03"]')).toBeVisible()
   await page.getByRole('link', { name: '开始望闻问切' }).click()
-  await expect(page.locator('#activity-methods .method-task')).toBeVisible()
+  await page.getByRole('button', {name:'开始入门学习', exact:true}).click()
+  await expect(page.locator('#activity-methods .plant-desk')).toBeVisible()
 }
 
 async function fromIndex(page: Page, task: 'methods' | 'explore' | 'inquiry' | 'outcomes' | 'feedback') {
@@ -46,22 +41,8 @@ test('all five learning outputs can be completed in the story document', async (
   await progress(page, 0)
   await page.screenshot({ path: info.outputPath('inline-question.png') })
 
-  for (const [index, id] of methods.default_route.entries()) {
-    const question = methods.questions.find(item => item.question_id === id)!
-    if (Array.isArray(question.answer_keys)) {
-      for (const key of question.answer_keys) {
-        await method.locator('.method-option').filter({ hasText: question.options.find(item => item.id === key)!.text }).locator('input').check()
-      }
-    } else {
-      for (const [key, value] of Object.entries(question.answer_keys)) {
-        await method.getByLabel(`配对${question.options.find(item => item.id === key)!.text}`, { exact: true }).selectOption(value)
-      }
-    }
-    await method.getByRole('button', { name: '检查答案', exact: true }).click()
-    await expect(method.locator('.method-result')).toContainText('回答正确')
-    if (index < methods.default_route.length - 1) await method.getByRole('button', { name: '下一题', exact: true }).click()
-  }
-  await expect(method.locator('.methods-progress')).toContainText('10 / 10')
+  await completeCore(page)
+  await expect(method.locator('.plant-progress')).toContainText('10 / 10')
   await page.getByRole('button', { name: '稍后领取' }).click()
   await progress(page, 1)
   await page.screenshot({ path: info.outputPath('inline-methods.png') })
@@ -118,13 +99,10 @@ test('sections keep separate questions and protect unsaved work during chapter n
   const outcome = page.locator('#activity-outcomes')
   const draft = '跨章节保留的未保存标题'
   await enterMethods(page)
-  const first = methods.questions.find(item => item.question_id === methods.default_route[0])!
-  const correct = first.options.find(option => Array.isArray(first.answer_keys) && first.answer_keys.includes(option.id))!
-  await method.locator('.method-option').filter({ hasText: correct.text }).locator('input').check()
-  await method.getByRole('button', { name: '检查答案', exact: true }).click()
-  await method.getByRole('button', { name: '下一题', exact: true }).click()
-  const methodHeading = methods.questions.find(item => item.question_id === methods.default_route[1])!.prompt
-  await expect(method.locator('.method-task > h2')).toHaveText(methodHeading)
+  await completeTask(page,core[0]!)
+  await method.locator('.go-next').click()
+  const methodHeading = core[1]!.steps[0]!.prompt
+  await expect(method.locator('.question-prompt')).toHaveText(methodHeading)
   await fromIndex(page, 'outcomes')
   await outcome.locator('#outcome-title').fill(draft)
   let confirmations = 0
@@ -134,7 +112,7 @@ test('sections keep separate questions and protect unsaved work during chapter n
   await second.click()
   await expect(page).toHaveURL(/study=inquiry.*#activity-inquiry$/)
   await expect(second).toHaveClass(/active/)
-  await expect(method.locator('.method-task > h2')).toHaveText(methodHeading)
+  await expect(method.locator('.question-prompt')).toHaveText(methodHeading)
   await expect(outcome.locator('#outcome-title')).toHaveValue(draft)
   await page.goBack()
   await expect(page.locator('.expedition-index')).toBeVisible()
@@ -147,8 +125,8 @@ test('sections keep separate questions and protect unsaved work during chapter n
   if (page.viewportSize()!.width <= 760) await page.getByRole('button', { name: '打开研学导航', exact: true }).click()
   await page.locator('.chapter-navigation a[href="#story-ch2"]').click()
   await page.getByRole('link', { name: '开始望闻问切' }).click()
-  await expect(method.locator('.method-task > h2')).toBeVisible()
-  await expect(method.locator('.method-task > h2')).toHaveText(methodHeading)
+  await expect(method.locator('.question-prompt')).toBeVisible()
+  await expect(method.locator('.question-prompt')).toHaveText(methodHeading)
   expect(confirmations).toBe(0)
 
   await fromIndex(page, 'feedback')
@@ -175,11 +153,11 @@ test('sections keep separate questions and protect unsaved work during chapter n
 
 test('deep links restore the selected question and an offscreen spatial draft is protected', async ({ page }, info) => {
   const demo = info.project.name.includes('demo') ? '&demo=1' : ''
-  const question = methods.default_route[1]!
+  const question = core[1]!.id
   await page.goto(`/?study=methods&question=${question}${demo}#activity-methods`)
   const documentToken = await page.evaluate(() => performance.timeOrigin)
-  const heading = page.locator('#activity-methods .method-task > h2')
-  await expect(heading).toHaveText(methods.questions.find(item => item.question_id === question)!.prompt)
+  const heading = page.locator('#activity-methods .question-prompt')
+  await expect(heading).toHaveText(core[1]!.steps[0]!.prompt)
   const explore = page.locator('#activity-explore')
   const draft = '切换其他环节后，这条草稿仍然要保留。'
   await fromIndex(page, 'explore')
@@ -188,7 +166,7 @@ test('deep links restore the selected question and an offscreen spatial draft is
   page.on('dialog', async dialog => { confirmations++; await dialog.dismiss() })
   await fromIndex(page, 'methods')
   await expect(heading).toBeVisible()
-  await expect(heading).toHaveText(methods.questions.find(item => item.question_id === question)!.prompt)
+  await expect(heading).toHaveText(core[1]!.steps[0]!.prompt)
   await page.getByRole('link', { name: '科考档案馆', exact: true }).click()
   const tools = page.locator('#activity-tools')
   await expect(tools).toBeVisible()

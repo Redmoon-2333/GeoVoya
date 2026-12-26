@@ -21,7 +21,7 @@ async function ask(page: Page, text: string) {
 
 test('问候和后续问题均交给模型，第二轮携带第一轮对话', async ({ page }) => {
   const inputs = await mockTeacher(page, '你好，我是你的考察伙伴。')
-  await page.goto('/methods?demo=1')
+  await page.goto('/methods?demo=1&question=W01')
   await ask(page, '小目，你好呀！')
   await expect(page.locator('.guide-chat-message.guide').last()).toContainText('我是你的考察伙伴')
   expect(inputs.map(input => input.question)).toEqual(['小目，你好呀！'])
@@ -38,7 +38,7 @@ test('问候和后续问题均交给模型，第二轮携带第一轮对话', as
 test('teacher replies render Markdown safely and the fifth displayed question is H1', async ({ page }, info) => {
   const answer = '### 先分清两类信息\n\n**建议： ** 照片保留可见特征。\n\n- 观察叶形\n- 联系真实体验\n\n| 信息 | 来源 |\n| --- | --- |\n| 气味 | 现场感官 |\n\n`观察`\n\n```text\n** 保留代码空格 **\n```\n\n[课程](https://example.org/lesson)\n\n[危险](javascript:alert(1))\n\n<img src=x onerror="window.guideUnsafe=true">\n\n![远程图片](https://example.org/tracker.png)'
   const inputs = await mockTeacher(page, answer)
-  await page.goto('/methods?demo=1')
+  await page.goto('/methods?demo=1&question=W01')
   await ask(page, '第五题我不会，讲一下相关的地理知识')
   const rendered = page.locator('.guide-chat-message.guide .guide-markdown')
   await expect(rendered.locator('strong')).toHaveText('建议：')
@@ -50,8 +50,8 @@ test('teacher replies render Markdown safely and the fifth displayed question is
   const methods = inputs[0].context.methods
   expect(methods.current_question.position).toBe(1)
   const fifth = methods.route_questions.find((q: { position: number }) => q.position === 5)
-  expect(fifth.id).toBe('H1')
-  expect(fifth.prompt).toContain('真实气味')
+  expect(fifth.id).toBe('H01')
+  expect(fifth.prompt).toContain('叶片的气味')
   expect(fifth.knowledge_cards.length).toBeGreaterThan(0)
   expect(JSON.stringify(methods)).not.toContain('answer_keys')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -83,7 +83,7 @@ test('dialogue survives reload, is reviewed in learning feedback and exports in 
 test('failed questions remain distinguishable from answered conversations', async ({ page }) => {
   await mockTeacher(page, 'unused')
   await page.route('**/api/v1/guide/ask', route => route.fulfill({ status: 503, json: { message: '暂时断开，请重试。' } }))
-  await page.goto('/methods?demo=1')
+  await page.goto('/methods?demo=1&question=W01')
   await page.getByRole('button', { name: '打开小目导学', exact: true }).click()
   await page.getByRole('textbox', { name: '向小目提问' }).fill('这道题怎么理解？')
   await page.getByRole('button', { name: '发送问题', exact: true }).click()
@@ -116,7 +116,7 @@ test('all conversations are retained across pagination and service/demo historie
 test('旧后端的规则回答不能显示为 AI 对话，原问题可重试', async ({ page }) => {
   await mockTeacher(page, 'unused')
   await page.route('**/api/v1/guide/ask', route => route.fulfill({ json: {mode:'knowledge_pack',answer:'本地知识卡内容',sources:[]} }))
-  await page.goto('/methods?demo=1')
+  await page.goto('/methods?demo=1&question=W01')
   await page.getByRole('button', {name:'打开小目导学',exact:true}).click()
   const input=page.getByRole('textbox',{name:'向小目提问'})
   await input.fill('为什么山上更凉？')
