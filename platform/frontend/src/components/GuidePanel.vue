@@ -7,7 +7,7 @@ import { useFieldworkStore } from '../stores/fieldwork'
 import { failureMessage, guideErrorText, notify } from '../notice'
 import { focusIfActive } from '../focus'
 import XiaomuAvatar from './XiaomuAvatar.vue'
-import { reaction, type CompanionMood } from '../companion'
+import { reaction, reactionHost, type CompanionMood } from '../companion'
 import { localState } from '../localState'
 import { useLearningContext } from '../useLearningContext'
 import fieldbook from '../../../backend/app/fieldbook.json'
@@ -69,6 +69,7 @@ watch(reaction, value => {
   reactionTimer = setTimeout(dismissReaction, value.mood === 'encourage' ? 14000 : 10000)
 })
 watch(contextPath, dismissReaction)
+watch(reactionHost, dismissReaction)
 watch(() => route.fullPath, dismissReaction)
 const hint = computed(() => {
   switch (contextPath.value) {
@@ -125,11 +126,13 @@ async function ask(value = question.value) {
 </script>
 
 <template>
-  <aside v-if="activeReaction && !open" class="xiaomu-reaction" aria-live="polite" :data-reaction="activeReaction.mood">
-    <div><strong>{{ activeReaction.mood === 'celebrate' ? '做得好！' : activeReaction.mood === 'encourage' ? '我们再看看' : '小目记下了' }}</strong><p>{{ activeReaction.text }}</p></div>
-    <button class="icon-button" aria-label="关闭小目反馈" @click="dismissReaction"><X :size="14" /></button>
-  </aside>
-  <button v-if="!open" ref="launcher" class="guide-launcher xiaomu-launcher" title="打开小目导学" aria-label="打开小目导学" @click="show"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><span class="xiaomu-name">小目<small>陪你一起考察</small></span></button>
+  <Teleport :to="reactionHost || 'body'" :disabled="!reactionHost">
+    <aside v-if="activeReaction && !open" class="xiaomu-reaction" aria-live="polite" :data-reaction="activeReaction.mood">
+      <div><strong>{{ activeReaction.mood === 'celebrate' ? '做得好！' : activeReaction.mood === 'encourage' ? '我们再看看' : '小目记下了' }}</strong><p>{{ activeReaction.text }}</p></div>
+      <button class="icon-button" aria-label="关闭小目反馈" @click="dismissReaction"><X :size="14" /></button>
+    </aside>
+  </Teleport>
+  <button v-if="!open" ref="launcher" class="guide-launcher xiaomu-launcher" :class="{'study-launcher':contextPath==='/methods' || route.hash==='#module-tools'}" title="打开小目导学" aria-label="打开小目导学" @click="show"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><span class="xiaomu-name">小目<small>陪你一起考察</small></span></button>
   <section v-else class="guide-panel" aria-label="小目导学助手" role="dialog" @keydown.esc.stop="close">
     <div class="guide-panel-head"><XiaomuAvatar :key="activeReaction?.id" :mood="mood" :animated="!!activeReaction" /><div><h2>小目</h2><p>你的天目山科考伙伴</p></div><button v-if="speechSupported" class="icon-button" :aria-label="speech ? '关闭小目语音' : '开启小目语音'" :aria-pressed="speech" @click="toggleSpeech"><Volume2 v-if="speech" :size="17" /><VolumeX v-else :size="17" /></button><button class="icon-button" aria-label="收起小目" @click="close"><X :size="19" /></button></div>
     <div class="guide-service-bar"><span :class="{ connected: guideConnection?.configured }">{{ serviceLabel }}</span><small v-if="sharedGuideAI && guideConnection && !guideConnection.configured">请稍后再试或联系老师</small><button v-if="!sharedGuideAI" :disabled="asking" :aria-expanded="settings" @click="settings = !settings"><Settings2 :size="14" />AI 设置</button></div>

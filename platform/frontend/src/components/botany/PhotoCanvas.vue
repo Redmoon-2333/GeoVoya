@@ -161,7 +161,7 @@ function keyboard(e:KeyboardEvent) {
 <template>
   <div class="lens-view" :class="{compact:!full}">
     <div class="lens-surface">
-    <div ref="frame" class="lens-frame" :class="{magnified:zoom>1, aiming:interactive, full}"
+    <div ref="frame" class="lens-frame" :class="{magnified:zoom>1, aiming:interactive, receiving:target, full}"
       :tabindex="usable ? 0 : -1" role="button"
       :aria-label="label+(interactive?'，方向键移动准星，回车标记':target?'，放入已选笔记':full?'，切换放大':'，打开大图')"
       @wheel="wheel" @pointerdown="down" @pointermove="move" @pointerup="up"
@@ -187,20 +187,20 @@ function keyboard(e:KeyboardEvent) {
       <button type="button" @click="revision++; state('loading')">重新加载</button>
     </div>
     <div v-if="usable" class="lens-tools" :aria-label="label+'的看图工具'">
-      <button type="button" aria-label="缩小" :disabled="zoom<=1" @click="scale(zoom/1.5)"><Minus :size="16"/></button>
-      <button type="button" aria-label="放大" :disabled="zoom>=6" @click="scale(zoom*1.5)"><Plus :size="16"/></button>
-      <button type="button" aria-label="恢复原图" @click="restore"><RotateCcw :size="15"/></button>
+      <button type="button" aria-label="缩小" title="缩小" :disabled="zoom<=1" @click="scale(zoom/1.5)"><Minus :size="16"/></button>
+      <button type="button" aria-label="放大" title="放大" :disabled="zoom>=6" @click="scale(zoom*1.5)"><Plus :size="16"/></button>
+      <button type="button" aria-label="恢复原图" title="恢复原图" @click="restore"><RotateCcw :size="15"/></button>
       <button v-if="!full" type="button" :aria-label="'查看大图 '+label" @click="emit('open')"><Maximize2 :size="16"/><span>看大图</span></button>
       <output v-else>{{Math.round(zoom*100)}}%</output>
     </div>
   </div>
 </template>
 <style scoped>
-.lens-view{position:relative;background:#091712c9}
+.lens-view{position:relative;background:radial-gradient(ellipse at 50% 35%,#294b3a88,#081e18e0)}
 .lens-surface{position:relative}
 .lens-pins button{position:absolute;pointer-events:auto;transform:translate(-22px,-50%);display:flex;align-items:center;gap:4px;min-height:44px;padding:5px 10px 5px 5px;border:none;background:transparent;color:#fff9db;white-space:nowrap;cursor:pointer}
 .lens-pins i,.lens-pins span{display:grid;place-items:center;background:#0b231ce6;box-shadow:0 2px 7px #041e1766}
-.lens-pins i{width:34px;height:34px;font:normal 21px/1 sans-serif;border:2px solid #edce8e;border-radius:50%}
+.lens-pins i{width:34px;height:34px;font:normal 21px/1 sans-serif;border:2px solid #fff0cd;border-radius:50%;background:#f2ce87;color:#0f3226;box-shadow:0 0 0 6px #ffffef40,0 2px 10px #05130e88}
 .lens-pins span{font:14px/1.4 "Microsoft YaHei",sans-serif;border-radius:4px;padding:4px 8px}
 .lens-pins button:is(:hover,:focus-visible,.inspected) i{background:var(--accent);border-color:#fff9db;color:var(--on-accent)}
 .lens-pins button:focus-visible{outline:2px solid var(--marker)}
@@ -208,6 +208,7 @@ function keyboard(e:KeyboardEvent) {
 .lens-frame.full{height:min(71dvh,78vw);min-height:min(50dvh,250px);touch-action:none}
 .lens-frame.magnified{touch-action:none;cursor:grab}
 .lens-frame.aiming{cursor:crosshair}
+.lens-frame.receiving{cursor:pointer;outline:2px dashed #f2ce87;outline-offset:-3px}
 .lens-frame.magnified:active{cursor:grabbing}
 .lens-frame:focus-visible{outline:3px solid var(--marker);outline-offset:-4px}
 .lens-plane{position:absolute;top:50%;left:50%;transform-origin:center;pointer-events:none}
@@ -221,16 +222,21 @@ function keyboard(e:KeyboardEvent) {
 .lens-tools button:disabled{opacity:.4}
 .lens-tools button:hover:not(:disabled){background:#a8c8a538}
 .lens-tools output{padding:0 8px;font:13px sans-serif}
-.lens-tools button span{display:none}
+.compact .lens-tools{
+  position:static;justify-content:center;gap:5px;min-height:39px;border:0;
+  border-top:1px solid var(--hairline);border-radius:0;background:#051a15a3;
+}
+.compact .lens-tools button:last-child{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;padding-inline:12px;font-size:13px;color:#f2ce87}
+.compact .lens-tools button:last-child::before{content:"";height:16px;width:1px;margin-right:4px;background:#cedcc858}
 @media (pointer:coarse){.lens-tools button{height:42px;width:42px}}
 @container (max-width:465px){
-  .lens-view:has(.lens-pins) .lens-tools{position:static;justify-content:space-evenly;border:0;border-block-start:1px solid var(--hairline);border-radius:0}
+  .lens-view:has(.lens-pins) .lens-tools{justify-content:space-evenly}
   .lens-view:has(.lens-pins) .lens-tools button{min-height:42px;min-width:42px}
 }
-@container (max-width:215px){
+@container (max-width:248px){
   .lens-tools{position:static;justify-content:space-around;border-radius:0}
   .compact .lens-tools button:not(:last-child){display:none}
   .compact .lens-tools button:last-child{display:flex;gap:5px;width:100%;min-height:40px;font-size:13px;justify-content:center;align-items:center}
-  .compact .lens-tools button:last-child span{display:inline}
+  .compact .lens-tools button:last-child::before{display:none}
 }
 </style>

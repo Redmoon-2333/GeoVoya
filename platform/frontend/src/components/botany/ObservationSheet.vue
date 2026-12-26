@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Check, ChevronDown } from 'lucide-vue-next'
 import type { Material } from '../../course/botany/model'
 defineProps<{ data: Material; visited:string[]; assist:boolean }>()
 const emit = defineEmits<{ visit:[key:string] }>()
@@ -10,7 +11,12 @@ const emit = defineEmits<{ visit:[key:string] }>()
     <template v-if="data.kind==='fold'">
       <details v-for="(row,i) of data.rows" :key="row.label" :open="assist || visited.includes('card-'+i)"
         @toggle="($event.target as HTMLDetailsElement).open && emit('visit','card-'+i)">
-        <summary>{{row.label}}<span v-if="visited.includes('card-'+i)">已读</span></summary>
+        <summary>
+          {{row.label}}
+          <span v-if="visited.includes('card-'+i)"><Check :size="15"/>已读</span>
+          <span v-else>展开</span>
+          <ChevronDown :size="18"/>
+        </summary>
         <p>{{row.detail}}</p>
       </details>
     </template>
@@ -49,9 +55,13 @@ const emit = defineEmits<{ visit:[key:string] }>()
 .record-title strong{font:500 18px/1.5 var(--display)}
 .record-page small,.record-page details span{font-size:13px;color:var(--marker)}
 .record-page p{margin:.6em 0;color:var(--muted)}
-.record-page details{border-block-start:1px solid var(--line);padding:5px 0}
-.record-page summary{padding:9px 0;cursor:pointer;color:var(--accent)}
-.record-page details span{margin-left:8px}
+.record-page details{margin-top:8px;border:1px solid var(--line);background:#33574961;border-radius:7px}
+.record-page summary{display:flex;gap:8px;align-items:center;cursor:pointer;color:var(--bot-text);padding:11px 13px;min-height:48px}
+.record-page summary span{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.record-page details[open] summary>svg{transform:rotate(180deg)}
+.record-page details:hover{border-color:var(--bot-gold)}
+.record-page details p{margin:0;padding:0 14px 13px}
+.record-page details span:has(svg){color:var(--bot-mint)}
 .record-page dl{margin:8px 0 0}
 .record-page dl div{padding:10px 0;display:grid;grid-template-columns:minmax(28px,auto) 1fr;gap:6px 14px;border-top:1px solid var(--hairline);align-items:center}
 .record-page dl .paired{grid-template-columns:26px 1fr 1fr}

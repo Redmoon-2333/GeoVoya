@@ -99,3 +99,13 @@ body:has(.atlas-workspace) .xiaomu-launcher > .xiaomu-avatar { display: inline-b
   .guide-service-bar > button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .xiaomu-avatar.xiaomu-animated { animation: none; } }
+
+/* 收窄向导入口，给辨识题的选项、手记和检索框留出操作空间。 */
+.guide-launcher.xiaomu-launcher.study-launcher {right:3px;bottom:max(10px,env(safe-area-inset-bottom));width:56px;padding:0;min-height:64px}
+.study-launcher .xiaomu-name small {display:none}
+.study-launcher > .xiaomu-avatar {width:56px;height:56px}
+@media(max-width:1100px) {
+  .guide-launcher.xiaomu-launcher.study-launcher {width:44px;min-height:44px;right:0}
+  .study-launcher > .xiaomu-avatar {width:44px;height:44px}
+  .study-launcher .xiaomu-name {display:none}
+}

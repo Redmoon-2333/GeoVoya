@@ -27,6 +27,6 @@ const sample = computed(() => ({
 .plant-scene :deep(.panorama-caption){font-size:13px;padding:8px;align-items:start}
 .plant-scene :deep(.panorama-caption p){margin:2px 0}
 .plant-scene :deep(.panorama-toolbar){flex-wrap:wrap;gap:5px;padding:5px}
-.plant-scene>.text-link{min-height:38px}
+.plant-scene>.text-link{display:flex;width:fit-content;margin-left:auto;min-height:42px}
 @media(max-width:720px){.plant-scene :deep(.panorama-caption){display:grid;gap:4px}.plant-scene :deep(.panorama-toolbar .muted:last-child){display:none}}
 </style>

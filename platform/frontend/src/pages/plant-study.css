@@ -1,128 +1,289 @@
-/* 图像保持自然比例。列数取决于活动本身的宽度，兼顾独立页与书页内嵌。 */
-.plant-study { container: botany / inline-size; min-width:0; color:var(--ink); font-size:15px; line-height:1.65; }
-.plant-study button { cursor:pointer }
+/* 同一份活动既可以嵌在山行卷页里，也可以从课堂链接单独打开。 */
+:global(.folio-scene .story-task #activity-methods) {
+  max-width:1660px;
+  padding:clamp(12px,1.65vw,28px) clamp(14px,2.3vw,38px);
+  border:1px solid #a7c09d4d;
+  border-top:2px solid #d6b578;
+  background:linear-gradient(115deg,#0a231ed9,#102d24ba);
+}
+.plant-study {
+  --bot-gold:#f2ce87;
+  --bot-text:#faf6e6;
+  --bot-muted:#bed3c8;
+  --bot-stroke:rgba(199,223,203,.26);
+  --bot-surface:rgba(7,33,27,.8);
+  --bot-mint:#9de1bb;
+  --bot-ink:#102d24;
+  --ink:var(--bot-text);
+  --accent:var(--bot-gold);
+  --muted:var(--bot-muted);
+  --marker:var(--bot-gold);
+  --line:var(--bot-stroke);
+  --field:#0b241ec4;
+  --pale:#7fbb931e;
+  --warning:#f4c081;
+  --writing:var(--kai,var(--display));
+  container:botany / inline-size;
+  min-width:0;
+  color:var(--ink);
+  font:15px/1.65 "Microsoft YaHei","PingFang SC",sans-serif;
+}
+.plant-study :deep(:is(button,a,summary,select):focus-visible) {outline:2px solid var(--marker);outline-offset:3px}
+.plant-study button {cursor:pointer}
 .plant-study button:disabled {cursor:default}
-.plant-study :is(button,a,summary,select):focus-visible {outline:2px solid var(--marker);outline-offset:3px}
-.plant-toolbar,.desk-intro,.specimen-title,.step-nav,.answer-note,.gift-links {
-  display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;
+.plant-study .button {min-height:46px;gap:12px;padding:10px 21px;border-radius:7px;font-size:15px}
+.plant-study .button.primary {background:var(--bot-gold);color:var(--bot-ink);border-color:#ffd993}
+.plant-study .button.primary:enabled:hover {background:#ffdfa3;box-shadow:0 3px 16px #e0b57025}
+.plant-study .button.primary:enabled:active {transform:translateY(1px)}
+.plant-study .button.primary:disabled {background:#77948630;border-color:#bcd4c533;color:#acbfb4;opacity:1}
+.plant-toolbar {
+  display:grid;
+  grid-template-columns:auto auto 1fr auto;
+  align-items:center;
+  gap:10px clamp(14px,2.4cqw,40px);
+  padding-bottom:16px;
+  border-bottom:1px solid var(--bot-stroke);
+  margin-bottom:18px;
 }
-.plant-toolbar {margin:2px 0 14px;border-bottom:1px solid var(--line);padding:5px 0 10px}
-.plant-toolbar nav,.plant-progress,.intro-tabs,.stage-tabs,.field-marks,.move-on {display:flex;align-items:center;flex-wrap:wrap;gap:5px}
-.plant-toolbar nav button,.stage-tabs button,.route-strip button,.intro-tabs button{
-  min-height:42px;display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  border:1px solid transparent;background:none;padding:7px 12px;color:var(--muted);font-size:14px;border-radius:5px;
+.plant-heading :deep(:is(h1,h3)){font:500 28px/1.25 var(--writing);color:var(--bot-text);white-space:nowrap}
+.plant-heading .step-number {font:15px Georgia,serif;vertical-align:middle;margin-right:4px;color:var(--bot-gold)}
+.plant-heading p{font-size:12px;color:var(--muted);margin-top:2px}
+.plant-toolbar nav,.intro-tabs,.stage-tabs,.step-nav,.plant-progress,.move-on,.check-line,.field-marks {
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
 }
-.plant-toolbar nav button {font-size:16px;color:var(--ink)}
-.plant-toolbar nav button[aria-pressed=true],.intro-tabs button[aria-pressed=true],.stage-tabs button[aria-current=step]{
-  background:var(--pale);color:var(--accent);border-color:var(--line)
+.plant-toolbar nav{gap:3px;background:#041b1680;padding:4px;border:1px solid #aac9b533;border-radius:9px}
+.plant-toolbar button,.intro-tabs button,.stage-tabs button,.step-nav button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;
+  border:1px solid transparent;background:none;padding:6px 13px;
+  color:var(--bot-text);font-size:15px;border-radius:6px;
 }
-.plant-toolbar nav button:disabled,.stage-tabs button:disabled {color:var(--muted);opacity:.75}
-.plant-progress {gap:10px;font-size:13px;color:var(--muted)}
-.plant-progress progress {height:5px;width:clamp(80px,10vw,145px);background:var(--line);border-radius:2px;border:0;accent-color:var(--accent)}
+.plant-toolbar button:enabled:hover,.intro-tabs button:hover,.stage-tabs button:enabled:hover,.step-nav button:enabled:hover {
+  color:var(--bot-gold);border-color:#ebcd905e;background:#ffe0a611;
+}
+.plant-toolbar nav [aria-pressed=true],.intro-tabs [aria-pressed=true],.stage-tabs [aria-current] {
+  color:#ffe2a6;border-color:#eac98975;background:#e2bf7526;
+}
+.plant-toolbar button:disabled,.stage-tabs button:disabled {color:#abc3b5;opacity:.8}
+.plant-toolbar .export-study {justify-self:end;border-color:var(--bot-stroke);color:var(--muted);font-size:14px}
+.plant-progress {
+  justify-self:end;display:grid;grid-template-columns:auto minmax(50px,98px);gap:2px 12px;
+  font-size:13px;font-variant-numeric:tabular-nums;color:var(--bot-text);
+}
+.plant-progress span:last-child {grid-column:1/-1;color:var(--muted);font-size:12px}
+.plant-progress progress {margin:0;height:5px;border:0;accent-color:var(--bot-gold);overflow:hidden}
 .plant-progress progress::-webkit-progress-bar {background:var(--line)}
-.plant-progress progress::-webkit-progress-value {background:var(--accent)}
-.plant-desk {scroll-margin-top:calc(var(--header-height,80px) + 65px);outline:0}
-.route-strip{display:flex;gap:4px;margin-bottom:16px}
-.route-strip button{position:relative;flex:1;min-width:0;min-height:40px;border-color:var(--hairline);background:var(--field);padding:6px;font-variant-numeric:tabular-nums}
-.route-strip button span{font:17px var(--kai,var(--display))}
-.route-strip .done{color:var(--success);border-color:var(--line)}
-.route-strip button[aria-current=step]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
-.route-strip button:hover,.intro-tabs button:hover,.stage-tabs button:hover:enabled,.plant-toolbar nav button:hover:enabled{border-color:var(--accent)}
-.specimen-title {margin:10px 0 8px}
-.specimen-title>div:first-child {display:flex;align-items:baseline;gap:6px 17px;flex-wrap:wrap}
-.specimen-title small {color:var(--marker);font-size:15px;letter-spacing:.04em}
-.plant-study :is(.specimen-title,.desk-intro) h3 {font:500 clamp(22px,2.3cqw,32px)/1.45 var(--kai,var(--display));color:var(--ink);margin:0}
-.plant-scene-note,.desk-intro p,.carry-credit{margin:4px 0 12px;color:var(--muted)}
-.carry-credit{font-size:13px}
-.desk-intro{margin:22px 0 8px}
-.intro-tabs{margin:8px 0 12px}
-.field-methods,.plant-achievements>div{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.field-methods p,.plant-achievements article{margin:16px 0 0;padding:6px 14px;color:var(--muted);border-left:1px solid var(--line);font-size:14px}
-.field-methods b{display:block;font:24px var(--kai,var(--display));color:var(--marker);margin-bottom:6px}
-.plant-question.question-content{
-  display:grid;grid-template-columns:minmax(0,1fr);gap:14px clamp(12px,2cqw,26px);
-  padding:clamp(14px,1.65cqw,24px);background:var(--glass);backdrop-filter:var(--glass-filter);
-  border:1px solid var(--hairline);border-radius:8px
+.plant-progress progress::-webkit-progress-value {background:var(--bot-gold)}
+/* 林中示范 */
+.desk-intro,.specimen-title,.answer-note,.gift-links {
+  display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;
 }
-.plant-question>.question-prompt,.answer-note,.extra-material{grid-column:1/-1}
-.plant-question .question-prompt{color:var(--ink);font:500 clamp(17px,1.72cqw,23px)/1.55 var(--display);margin:0;letter-spacing:.01em}
-.materials-pane,.decision-pane {min-width:0;align-self:start}
-.decision-pane {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.plant-study :is(.specimen-title,.desk-intro) h3 {
+  font:500 clamp(23px,2.25cqw,32px)/1.35 var(--writing);
+  letter-spacing:.015em;color:var(--ink);margin:0;
+}
+.desk-intro{margin-bottom:14px}
+.desk-intro p,.plant-scene-note,.carry-credit {margin-top:6px;line-height:1.7;color:var(--bot-muted)}
+.desk-intro .button{margin-left:auto}
+.intro-tabs {margin-bottom:14px}
+.intro-tabs button {border-color:var(--line);background:#09221db3;font-size:14px}
+.field-methods,.plant-achievements>div {display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.field-methods p,.plant-achievements article {margin:16px 0 0;padding:4px 14px;color:var(--muted);border-left:1px solid var(--line);font-size:14px}
+.field-methods b {display:block;font:24px var(--writing);color:var(--marker);margin-bottom:6px}
+
+/* 桌面按题名选任务，小屏改成可横向滑动的同一份目录。 */
+.plant-desk {
+  display:grid;grid-template-columns:clamp(235px,18.8cqw,282px) minmax(0,1fr);
+  align-items:start;gap:clamp(14px,1.5cqw,26px);
+  scroll-margin-top:calc(var(--header-height,80px) + 76px);outline:0;
+}
+.task-route {min-width:0}
+.step-nav {gap:5px;margin-bottom:10px;padding:0 2px}
+.step-nav>span{flex:1;font-size:15px}
+.step-nav b {font:13px/1.3 Georgia,serif;color:var(--bot-gold);margin-left:5px}
+.step-nav button {width:35px;min-height:35px;padding:0;border-color:var(--bot-stroke)}
+.route-strip {display:grid;position:relative;gap:5px}
+.route-strip button {
+  display:flex;align-items:center;gap:9px;min-height:clamp(44px,5.3vh,56px);padding:7px 10px;
+  background:#102e26a3;border:1px solid #bcdfc91f;border-radius:7px;
+  font:14px/1.4 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--bot-text);text-align:left;
+}
+.route-strip button:hover {background:#46745654;border-color:#96d1a68c}
+.route-index {min-width:17px;display:grid;place-items:center;color:#9cb8a9;font:14px/1.3 Georgia,serif;font-variant-numeric:tabular-nums}
+.route-method {border-right:1px solid var(--line);padding-right:8px;font:18px/1 var(--writing);color:var(--bot-mint)}
+.route-strip .done .route-index {color:var(--bot-mint)}
+.route-strip button[aria-current] {background:linear-gradient(100deg,#f2ce87,#efd69f);border-color:var(--bot-gold);color:var(--bot-ink);font-weight:600}
+.route-strip button[aria-current] :is(.route-index,.route-method){color:var(--bot-ink);border-color:#29433552}
+.task-sheet {
+  min-width:0;
+  padding:clamp(16px,1.8cqw,28px);
+  background:linear-gradient(122deg,#1c4338bd 0%,#0c2b23c9 45%,#08231de0 100%);
+  border:1px solid var(--bot-stroke);border-radius:12px;
+}
+.specimen-title {justify-content:flex-start;gap:10px 14px}
+.task-heading {flex:1 0 auto;max-width:100%}
+.task-heading small,.carry-credit {font-size:13px;color:var(--bot-gold)}
+.method-stamp {
+  display:grid;place-items:center;width:54px;aspect-ratio:1;color:var(--bot-gold);
+  font:32px/1 var(--writing);border:1px solid #f1ce888a;outline:1px solid #f1ce884f;outline-offset:-5px;
+  background:#e7ca8010;border-radius:7px;
+}
+.stage-tabs {gap:5px}
+.stage-tabs button {padding:6px 10px;font-size:14px;border-color:var(--bot-stroke)}
+.stage-tabs span {font:16px/1 Georgia,serif}
+.stage-tabs button:disabled {border-color:transparent}
+.plant-question.question-content {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;
+  gap:14px clamp(16px,2cqw,32px);margin-top:16px;padding:18px 0 0;
+  background:none;border:0;border-top:1px solid var(--bot-stroke);border-radius:0;
+}
+.plant-question>.question-prompt,.answer-note,.extra-material {grid-column:1/-1}
+.plant-question .question-prompt {text-wrap:balance;color:var(--bot-text);font:600 clamp(17px,1.42cqw,21px)/1.6 "Microsoft YaHei","PingFang SC",sans-serif;margin:0;letter-spacing:.01em}
+.materials-pane,.decision-pane {min-width:0}
+.decision-pane {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .photo-line,.sort-pictures {display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .photo-line:has(> :only-child),.sort-pictures{grid-template-columns:minmax(0,1fr)}
-.photo-line.trio{grid-template-columns:repeat(3,minmax(0,1fr));--photo-height:clamp(205px,24cqw,355px)}
-.photo-line.results{grid-template-columns:repeat(4,minmax(0,1fr));--photo-height:clamp(170px,19cqw,292px)}
-.photo-line.assisted{--photo-height:clamp(300px,49vh,630px)}
-.sort-pictures{--photo-height:clamp(190px,21vw,365px);gap:6px}
-.sort-pictures.pair{grid-template-columns:1fr 1fr;--photo-height:clamp(168px,16vw,330px)}
-.materials-pane:has(.reference-line){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:10px;--photo-height:clamp(235px,25vw,380px)}
+.photo-line.trio{grid-template-columns:repeat(3,minmax(0,1fr));--photo-height:clamp(165px,20cqw,310px)}
+.photo-line.results{grid-template-columns:repeat(4,minmax(0,1fr));--photo-height:clamp(160px,17cqw,265px)}
+.photo-line.assisted{--photo-height:clamp(280px,47vh,570px)}
+.sort-pictures{--photo-height:clamp(163px,16cqw,290px);gap:6px}
+.sort-pictures.pair{grid-template-columns:1fr 1fr;--photo-height:clamp(134px,13cqw,255px)}
+.materials-pane:has(.reference-line){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:10px;--photo-height:clamp(215px,21cqw,325px)}
 .materials-pane .reference-line{--photo-height:inherit}
-.answer-note:not(.right,.wrong):has(>p:only-child){color:var(--marker)}
-.answer-note:not(.right,.wrong):not(:has(*)){display:none}
-.answer-note{scroll-margin-top:120px;scroll-margin-bottom:60px}
-.answer-note:is(.right,.wrong){border-left:3px solid currentColor;padding:13px 17px}
-.answer-note.right{background:var(--success-surface);color:var(--success)}
-.answer-note.wrong{background:var(--warning-surface);color:var(--warning)}
-.answer-note>div:first-child{flex:1 1 360px}
-.answer-note b,.field-marks span,.plant-achievements summary,.step-nav button{display:inline-flex;align-items:center;gap:6px}
-.answer-note p{margin:3px 0 0;line-height:1.8}
-.small-guidance{margin:0;color:var(--marker);font-size:14px}
-.field-marks{margin-top:12px;gap:8px}
-.field-marks span{border:1px solid var(--line);border-radius:3px;padding:4px 10px;color:var(--muted);font-size:13px}
-.field-marks .found{color:var(--accent);background:var(--pale)}
-.check-line,.move-on{display:flex;gap:14px;align-items:center;justify-content:flex-end}
-.plant-study .button{min-height:44px}
-.extra-material h4{margin:0 0 10px;font:18px var(--display);color:var(--ink)}
-.step-nav{padding:6px 0;color:var(--muted);font-size:13px}
-.step-nav button{min-height:40px}
-.step-nav button:disabled{color:var(--muted);opacity:.6}
-.plant-achievements{border-block:1px solid var(--hairline);padding:11px 0}
-.plant-achievements summary{color:var(--accent);cursor:pointer;min-height:40px}
-.plant-achievements summary::after{content:"＋";margin-left:8px}
+.field-reference p{font-size:15px;line-height:1.75;color:var(--ink);margin-block:12px}
+.small-guidance,.choice-state {display:flex;align-items:center;gap:8px;margin:0;color:var(--marker);font-size:14px}
+.small-guidance {padding:9px 13px;background:#efc98212;border-left:2px solid #eacc8d}
+.plant-question[data-kind=locate]:not(.split) .decision-pane{grid-row:2;gap:6px}
+.small-guidance span {margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.choice-state {color:var(--muted);margin-right:auto}
+.choice-state:has(svg) {color:var(--bot-mint)}
+.field-marks {gap:8px}
+.field-marks>span {display:flex;align-items:center;gap:8px;padding:7px 12px;color:var(--bot-muted);font-size:14px}
+.unmarked {width:16px;height:16px;border:1px dashed var(--bot-muted);border-radius:50%}
+.field-marks .found {border-radius:6px;color:var(--bot-mint);background:var(--pale)}
+.check-line,.move-on {gap:10px 14px;justify-content:flex-end}
+.check-line {margin-top:2px}
+.check-line button,.move-on .button {min-width:148px}
+.answer-note:not(.right,.wrong) {color:var(--marker)}
+.answer-note[hidden]{display:none}
+.answer-note {scroll-margin-block:120px 80px}
+.answer-note:is(.right,.wrong){border-left:3px solid currentColor;padding:14px 17px;border-radius:2px 8px 8px 2px}
+.answer-note.right {background:#396a494d;color:var(--bot-mint)}
+.answer-note.wrong {background:#744d2245;color:#f9d289}
+.feedback-text {flex:1 1 360px;min-width:0}
+/* 小目说的就是本次的解析，只显示一份。关掉气泡后仍能回看。 */
+.coach-response:has(.xiaomu-reaction)+p {display:none}
+.feedback-text :deep(.xiaomu-reaction) {
+  position:static;z-index:auto;width:100%;color:var(--ink);margin-top:4px;padding:0;border:none;
+  background:none;box-shadow:none;backdrop-filter:none;align-items:center;pointer-events:auto;
+}
+.feedback-text :deep(.xiaomu-reaction strong){display:none}
+.feedback-text :deep(.xiaomu-reaction p){font:inherit;margin:0;max-height:none}
+.feedback-text :deep(.xiaomu-reaction button){color:var(--bot-muted)}
+
+.answer-note b,.plant-achievements summary {display:inline-flex;align-items:center;gap:6px}
+.answer-note p {margin:4px 0 0;line-height:1.75;color:var(--ink)}
+.move-on {margin-left:auto}
+.extra-material h4 {margin:6px 0 12px;font:20px var(--writing);color:var(--ink)}
+.plant-achievements{border-block:1px solid var(--hairline);padding:8px 0;margin-top:20px}
+.plant-achievements summary{display:flex;color:var(--accent);cursor:pointer;min-height:42px}
+.plant-achievements summary::after{content:"＋";margin-left:auto}
 .plant-achievements[open] summary::after{content:"−"}
 .plant-achievements article{display:grid;gap:4px;margin:7px 0 14px}
 .plant-achievements .earned strong{color:var(--marker)}
 .gift-links{padding:12px 0}
 .sync-status{color:var(--marker);font-size:14px}
+
+/* 左侧材料和右侧问题按同一行收尾，解析及补充图片始终另起一行。 */
 @container botany (min-width:820px) {
-  .plant-question.split {grid-template-columns:minmax(0,1.18fr) minmax(330px,1fr)}
-  .plant-question.split:has(.record-page) {grid-template-columns:minmax(0,.88fr) minmax(420px,1fr)}
-  .plant-question.split .materials-pane{--photo-height:clamp(300px,44vh,510px)}
+  .plant-question.split {grid-template-columns:minmax(0, .88fr) minmax(365px,1.12fr);grid-template-rows:auto minmax(0,1fr)}
+  .plant-question.split .materials-pane {grid-area:1 / 1 / 3 / 2;--photo-height:clamp(300px,41vh,455px)}
+  .plant-question.split>.question-prompt,.plant-question.split .decision-pane {grid-column:2}
+  .plant-question.split .decision-pane {grid-row:2}
+  .plant-question.split:has(.photo-line.trio),.plant-question.split.records-only {grid-template-columns:minmax(0,1.15fr) minmax(360px,1fr)}
+  .plant-question.split:has(.photo-line.trio) .photo-line {--photo-height:clamp(150px,15cqw,225px)}
+  .plant-question.split[data-kind=locate] {grid-template-columns:minmax(0,1.45fr) minmax(290px,1fr)}
+  .plant-question.split .field-marks {display:grid}
+  .split .photo-line:has(> :only-child){max-width:625px;margin:auto}
 }
-@container botany (max-width:810px) {
-  .plant-toolbar{gap:8px}
-  .route-strip{flex-wrap:wrap}
-  .route-strip button{flex-basis:16%;padding:4px}
+@container botany (max-width:1110px) {
+  .plant-toolbar {grid-template-columns:auto 1fr auto;gap:10px 14px}
+  .plant-toolbar nav{justify-self:start}
+  .plant-progress {order:4;grid-column:1/-1;display:flex;gap:12px;justify-self:stretch}
+  .plant-progress progress {width:auto;flex:1}
+  .plant-progress span:last-child {font-size:13px}
+  .plant-desk {grid-template-columns:minmax(0,1fr);gap:12px}
+  .task-route {display:grid;grid-template-columns:minmax(0,1fr);position:relative}
+  .step-nav {display:contents}
+  .step-nav>span {display:none}
+  .step-nav button {position:absolute;top:50%;transform:translateY(-50%);width:34px;min-height:43px}
+  .step-nav button:first-of-type{left:0}
+  .step-nav button:last-child{right:0}
+  .route-strip {display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 41px;gap:7px}
+  .route-strip button {flex:none;scroll-snap-align:center;min-height:43px}
+  .route-strip button:focus-visible{outline-offset:-3px}
   .field-methods,.plant-achievements>div{grid-template-columns:1fr 1fr}
-  .sort-pictures.pair{grid-template-columns:1fr}
-  .materials-pane:has(.reference-line){grid-template-columns:1fr;--photo-height:238px}
-  .materials-pane .reference-line {--photo-height:145px}
-  .photo-line,.sort-pictures{gap:5px}
-  .photo-line.results{grid-template-columns:1fr 1fr}
 }
-@container botany (max-width:530px){
-  .plant-toolbar nav{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:0}
-  .plant-toolbar nav button{font-size:13px;padding:6px 0;gap:2px;flex-wrap:wrap}
-  .plant-toolbar nav button svg{width:12px}
-  .plant-progress{font-size:12px;gap:6px}
-  .plant-progress progress{width:56px}
-  .plant-study .plant-question{padding:10px;gap:10px}
-  .plant-scene-note{font-size:14px}
-  .plant-question .question-prompt{font-size:17px}
-  .stage-tabs button,.intro-tabs button{font-size:13px;padding:4px 7px;min-height:39px}
+@container botany (max-width:819px) {
+  .plant-toolbar {grid-template-columns:1fr auto;gap:10px;padding-bottom:12px;margin-bottom:12px}
+  .plant-heading {display:flex;align-items:center;gap:10px}
+  .plant-toolbar nav {grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(4,1fr);justify-self:stretch}
+  .plant-toolbar nav button {padding:6px;gap:3px}
+  .plant-toolbar .export-study{grid-column:2;grid-row:1}
+  .step-nav button{width:32px}
+  .plant-desk{scroll-margin-top:calc(var(--header-height,80px) + 14px)}
+  .plant-question.question-content {padding-top:12px;gap:12px}
+  .plant-question[data-kind=locate] .decision-pane {grid-row:2}
+  .plant-question .field-marks {gap:2px}
+  .field-marks>span{padding:4px 8px}
+  .materials-pane:has(.reference-line){grid-template-columns:1fr;--photo-height:213px}
+  .materials-pane .reference-line {--photo-height:148px}
+  .photo-line,.sort-pictures{gap:6px}
+  .photo-line.results{grid-template-columns:1fr 1fr}
+  .photo-line{--photo-height:clamp(195px,33vh,310px)}
+  .sort-pictures.pair{grid-template-columns:1fr;--photo-height:145px}
+  .stage-tabs {margin-left:auto}
+  .intro-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container botany (max-width:530px) {
+  .plant-heading :deep(:is(h1,h3)){font-size:23px}
+  .plant-heading .step-number{font-size:12px}
+  .plant-heading p{display:none}
+  .plant-toolbar nav {padding:3px;gap:1px}
+  .plant-toolbar nav button{font-size:13px;min-height:41px;padding:4px 0;white-space:nowrap}
+  .plant-toolbar nav button svg{width:11px}
+  .plant-toolbar .export-study{padding:4px 8px;font-size:13px;min-height:37px}
+  .plant-progress,.plant-progress span:last-child{font-size:12px;gap:7px}
+  .desk-intro h3{font-size:22px}
+  .desk-intro p,.plant-scene-note,.carry-credit{font-size:14px}
+  .desk-intro .button{font-size:14px;padding:8px 15px;min-height:42px}
+  .intro-tabs{gap:6px}
+  .intro-tabs button{min-height:43px;padding:6px 2px;font-size:13px;gap:4px}
   .field-methods p,.plant-achievements article{padding:4px 8px;font-size:13px}
-  .photo-line{--photo-height:clamp(170px,51cqw,240px)}
-  .photo-line:has(> :only-child){--photo-height:clamp(215px,36vh,330px)}
-  .photo-line.trio,.materials-pane .reference-line,.sort-pictures{--photo-height:clamp(107px,34vw,187px)}
-  .sort-pictures.pair{--photo-height:clamp(120px,37vw,210px)}
-  .check-line button{width:100%}
-  .specimen-title{gap:6px}
-  .specimen-title>div:first-child{gap:5px 10px}
-  .specimen-title small{font-size:13px}
-  .route-strip{margin-bottom:10px}
+  .task-sheet {padding:13px;border-radius:9px}
+  .task-heading {flex:1 1 190px}
+  .task-heading small{font-size:12px}
+  .plant-study .specimen-title h3{font-size:21px}
+  .method-stamp{width:43px;font-size:25px}
+  .specimen-title{gap:6px 10px}
+  .stage-tabs{margin-left:0;gap:2px}
+  .stage-tabs button{min-height:38px;padding:5px 9px;font-size:13px}
+  .plant-question.question-content{margin-top:11px}
+  .plant-question .question-prompt{font-size:16px}
+  .small-guidance,.choice-state{font-size:13px}
+  .photo-line{--photo-height:clamp(170px,48cqw,240px)}
+  .photo-line:has(> :only-child){--photo-height:clamp(196px,26svh,260px)}
+  .photo-line.trio,.materials-pane .reference-line,.sort-pictures{--photo-height:clamp(100px,32vw,166px)}
+  .sort-pictures.pair{--photo-height:clamp(110px,34vw,185px)}
+  .check-line{gap:6px}
+  .check-line .button,.move-on .button{min-width:0;padding-inline:15px}
   .answer-note:is(.right,.wrong){padding:10px 12px}
   .gift-links{gap:5px}
 }
+@container botany (max-width:315px) {
+  .plant-toolbar nav button{font-size:12px;gap:0}
+  .task-heading {flex-basis:150px}
+  .stage-tabs button {font-size:12px;padding-inline:5px}
+  .plant-toolbar nav button svg,.intro-tabs svg{display:none}
+  .plant-achievements summary{font-size:13px}
+}
 @media(prefers-reduced-motion:reduce){.plant-question.question-content{animation:none}}
-
-.field-reference p{font-size:15px;line-height:1.85;color:var(--ink);margin-block:12px}

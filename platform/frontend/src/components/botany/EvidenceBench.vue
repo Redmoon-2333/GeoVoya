@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { Check, Plus } from 'lucide-vue-next'
+import { ArrowLeft, Check, ChevronRight, Eye } from 'lucide-vue-next'
 import { imagePath } from '../../course/botany/images'
 import type { Observation, DetailPoint } from '../../course/botany/model'
 import PlantLens from './PlantLens.vue'
@@ -31,6 +31,7 @@ const points: Record<string,DetailPoint[]> = {
 }
 const pins = computed(() => points[cover.value.asset]?.filter(pin =>
   props.items.some(item => item.asset === pin.asset)))
+const seen = computed(() => props.items.filter(item => props.visited.includes(item.asset)).length)
 const opened = ref('')
 const unavailable = ref<string[]>([])
 function select(id:string) {
@@ -53,46 +54,60 @@ function loaded(id:string,state:string) {
     <div class="specimen">
       <PlantLens :key="cover.asset" :image="cover" :reveal="teaching || reveal"
         :pins="pins" :visited="visited" @detail="select" @state="loaded"/>
+    </div>
+    <aside class="specimen-index" aria-label="选取观察部位">
+      <div class="index-heading">
+        <strong><Eye :size="17"/>选择观察部位</strong>
+        <span v-if="overview && active"><button type="button" class="forest-cover" @click="active=''"><ArrowLeft :size="15"/>回到林中</button></span>
+        <span v-else>已看 {{seen}} / {{items.length}}</span>
+      </div>
+      <div class="specimen-thumbs">
+        <button v-for="o of items" :key="o.asset" type="button" :aria-pressed="active===o.asset"
+          :aria-label="o.label+(visited.includes(o.asset)?'，已查看':'')" class="organ" @click="select(o.asset)">
+          <span class="detail-window">
+            <img v-if="!unavailable.includes(o.asset)" :src="imagePath(o.asset)" alt="" @error="loaded(o.asset,'failed')">
+            <span v-else>重试</span>
+          </span>
+          <span>{{o.label}}</span>
+          <span class="specimen-pin" aria-hidden="true">
+            <Check v-if="visited.includes(o.asset)" :size="17"/><ChevronRight v-else :size="17"/>
+          </span>
+        </button>
+      </div>
       <p v-if="selected && opened===selected.asset" class="observation-note" aria-live="polite">{{selected.note}}</p>
-      <p v-else-if="!unavailable.includes(cover.asset)" class="observation-note">
-        {{ overview ? '点树干看树皮，点树脚看根系示意图。' : teaching ? '选择部位查看特写。' : '看过的部位会打勾。' }}
-      </p>
-    </div>
-    <div class="specimen-index" aria-label="选取观察部位">
-      <button v-if="overview" type="button" :aria-pressed="!active" class="forest-cover" @click="active=''">回到林中</button>
-      <button v-for="o of items" :key="o.asset" type="button" :aria-pressed="active===o.asset"
-        :aria-label="o.label+(visited.includes(o.asset)?'，已查看':'')" class="organ" @click="select(o.asset)">
-        <span class="detail-window"><img v-if="!unavailable.includes(o.asset)" :src="imagePath(o.asset)" alt="" @error="loaded(o.asset,'failed')">
-          <span v-else>重试</span>
-        </span>
-        <span>{{o.label}}</span>
-        <span class="specimen-pin" aria-hidden="true"><Check v-if="visited.includes(o.asset)" :size="16"/><Plus v-else :size="16"/></span>
-      </button>
-    </div>
+      <p v-else-if="overview && !unavailable.includes(cover.asset)" class="observation-note">先看整株的轮廓，再找一段小枝。只看树冠，能分清叶片是怎样排列的吗？</p>
+    </aside>
   </div>
 </template>
 <style scoped>
-.evidence-bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(164px,25%);gap:15px;--photo-height:clamp(296px,44vh,540px)}
-.specimen-index{display:flex;flex-direction:column;gap:8px}
-.specimen-index button{display:flex;align-items:center;gap:10px;color:var(--ink);background:var(--field);padding:5px 10px 5px 5px;border:1px solid var(--line);border-radius:5px;min-height:44px;cursor:pointer;text-align:left}
-.specimen-index .forest-cover{justify-content:center}
-.specimen-index button:hover,.specimen-index button[aria-pressed=true]{background:var(--pale);color:var(--accent);border-color:var(--accent)}
-.specimen-index button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent)}
-.specimen-pin{display:grid;place-items:center;margin-inline-start:auto;width:23px;height:23px;flex:none;border:1px solid var(--line);border-radius:50%;color:var(--accent)}
-.organ[aria-pressed=true] .specimen-pin{background:var(--accent);color:var(--on-accent)}
-.detail-window{display:grid;place-items:center;flex:none;width:clamp(52px,5vw,85px);height:56px;background:var(--glass);overflow:hidden;border-radius:3px}
-.detail-window img{width:100%;height:100%;object-fit:cover}
-@container (min-width:850px){
-  .evidence-bench:has(.forest-cover){grid-template-columns:minmax(0,1.9fr) minmax(250px,1fr);--photo-height:clamp(395px,52vh,614px)}
-  .specimen-index:has(.forest-cover) .detail-window{width:clamp(88px,8vw,152px);height:clamp(60px,7.4vh,88px)}
-  .specimen-index:has(.forest-cover) button{gap:16px;padding-right:18px}
+.evidence-bench {
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);align-items:start;gap:clamp(16px,2.4cqw,39px);
+  --photo-height:clamp(330px,44vh,520px);
 }
-.observation-note{padding:12px 14px;line-height:1.8;color:var(--ink);background:var(--pale);border-inline-start:2px solid var(--marker);margin:10px 0 0}
-@container (max-width:680px){
-  .evidence-bench{grid-template-columns:1fr;gap:10px;--photo-height:clamp(214px,35vh,345px)}
-  .specimen-index{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .specimen-index button{font-size:13px;padding:4px 6px;gap:6px}
-  .detail-window{width:36px;height:42px}
-  .specimen-index svg{width:15px}
+.specimen,.specimen-index{min-width:0}
+.index-heading,.index-heading strong,.forest-cover,.organ {display:flex;align-items:center;gap:8px}
+.index-heading{justify-content:space-between;min-height:37px;margin-bottom:8px;color:var(--bot-muted);font-size:13px}
+.index-heading strong{font-weight:500;font-size:16px;color:var(--bot-text)}
+.index-heading svg{color:var(--bot-gold)}
+.forest-cover {color:var(--bot-gold);min-height:37px;padding:5px 10px;background:#edce8e12;border:1px solid #edce8e70;border-radius:6px;cursor:pointer}
+.specimen-thumbs{display:grid;gap:8px}
+.organ{gap:16px;width:100%;color:var(--bot-text);background:#345747a8;padding:5px 14px 5px 5px;border:1px solid var(--bot-stroke);border-radius:8px;min-height:48px;cursor:pointer;text-align:left;font-size:16px}
+.organ:hover,.organ[aria-pressed=true]{background:#d6b46725;color:#ffe5b3;border-color:var(--bot-gold)}
+.specimen-pin{display:grid;place-items:center;margin-inline-start:auto;width:24px;height:24px;flex:none;border-radius:50%;color:var(--bot-mint);background:#0a30278c}
+.organ[aria-pressed=true] .specimen-pin{background:var(--bot-gold);color:var(--bot-ink)}
+.detail-window{display:grid;place-items:center;flex:none;width:clamp(72px,8.3cqw,122px);height:clamp(44px,5.5vh,67px);background:var(--glass);overflow:hidden;border-radius:4px}
+.detail-window img{width:100%;height:100%;object-fit:cover}
+.observation-note{margin-top:13px;padding:6px 0 6px 14px;line-height:1.8;color:var(--bot-text);border-left:2px solid var(--bot-gold)}
+@container botany (min-width:1050px){
+  .evidence-bench:has(.organ:nth-child(5)){--photo-height:clamp(354px,47vh,584px)}
+}
+@container botany (max-width:759px){
+  .evidence-bench{grid-template-columns:minmax(0,1fr);gap:10px;--photo-height:clamp(220px,31vh,320px)}
+  .specimen-thumbs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .organ{font-size:13px;padding:4px 6px;gap:6px}
+  .detail-window{width:33px;height:40px}
+  .specimen-pin{width:18px;height:18px}
+  .index-heading strong{font-size:14px}
+  .observation-note{font-size:14px;line-height:1.65}
 }
 </style>
