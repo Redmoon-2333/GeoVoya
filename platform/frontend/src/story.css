@@ -256,12 +256,6 @@
 .story-chapter-focus strong { margin-right: 10px; color: #9eb093; font-size: 11px; font-weight: 400; }
 .story-scene-copy h3 { margin-block: 14px 20px; font: 400 clamp(27px, 2.8vw, 42px)/1.5 var(--display); letter-spacing: .015em; }
 .story-scene-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
-.story-products { display: grid; gap: 10px; margin-top: 22px; }
-.story-product-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.story-product-group > strong { width: 4em; color: var(--marker); font-size: 12px; font-weight: 400; }
-.story-product { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 12px; color: var(--mist); background: #101a1740; border: 1px solid #c7d3bf99; font-size: 13px; }
-.story-product small { color: #b6c6ae; font-size: 10px; }
-a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--marker); }
 .muted-product { color: #c4d1bf; border-style: dashed; border-color: #c7d3bf55; }
 .story-task-intro { min-height: 80svh; }
 .story-chapter-label small { padding: 1px 8px; color: var(--marker); border: 1px solid #d7c49d55; font-size: 11px; }
@@ -275,7 +269,6 @@ a.story-product:hover { color: #fff; background: #364e3bb3; border-color: var(--
 .story-prologue-copy { position:relative; z-index:1; }
 .story-prologue-bottom { z-index:1; }
 .story-prologue::before { mask-image:linear-gradient(90deg,#000 0%,#000c 42%,transparent 92%); }
-.scroll-crossings {display:flex;gap:10px;flex-wrap:wrap}.field-scroll .story-product{color:#274937}
 .story-chapter-kicker .story-chapter-label > span { background:#853e30; color:#fff3d7; border:1px solid #c99679; padding:2px 9px; }
 .scroll-turn { position:absolute; z-index:1; inset:0; pointer-events:none; transform-origin:left; background:linear-gradient(90deg,#e4d7b5cc 0%,#bba77977 85%,#8b7253aa 97%,#e3cda0 99%,transparent),url('/lessons/mountain-weather/assets/painting.jpg') center/cover; animation:unroll-mountain .78s ease-out both; }
 @keyframes unroll-mountain { from {clip-path:inset(0 0 0 0);opacity:.92} to {clip-path:inset(0 100% 0 0);opacity:0} }
@@ -340,12 +333,8 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 .folded-route li {position:relative;border:0;border-left:2px dashed #96845c;padding:0 0 20px 16px;margin-left:5px}
 .folded-route li::before {content:"";position:absolute;left:-5.5px;top:5px;width:9px;height:9px;border-radius:100%;background:#914c38}
 .folded-route li:last-child{border-color:transparent}.folded-route .story-map-scenes a{text-decoration:underline}
-.harvest button svg{animation:product-arrives .5s both}.harvest button:nth-child(2) svg{animation-delay:.12s}.harvest button:nth-child(3) svg{animation-delay:.24s}
-@keyframes product-arrives{from{opacity:0;transform:translateY(7px)}}
-.story-still .harvest,.story-still .harvest svg{animation:none}
 @media(max-width:760px){.story-departure{grid-template-columns:minmax(0,1fr)}.folded-route ol{grid-template-columns:1fr}.ridge-title{inset:18% 6% auto}.ridge-locator{left:6%}.story-prologue-actions{gap:12px}}
 
-@media(prefers-reduced-motion:reduce){.harvest,.harvest svg{animation:none!important}}
 
 .route-drawing{height:clamp(210px,28vw,310px);position:relative;isolation:isolate;overflow:hidden;border-block:1px solid #948566;background:#eee5cb}
 .route-drawing::before{content:"";position:absolute;inset:0;z-index:-1;background:url('/story/terrain/linan.webp') center/cover;opacity:.29;filter:sepia(.6)}
@@ -446,8 +435,8 @@ background:linear-gradient(28deg,#cfbc98 26%,transparent 26.4%),linear-gradient(
 }
 .mountain-book .scene-cover :is(h2,h3),.folio-scene .field-scroll h4 {font-family:var(--brush);font-weight:400}
 .folio-scene .field-scroll :is(small,a){color:#d8d8bd}
-.folio-scene .field-scroll :is(.atlas-entry,.harvest,.slope-map,.hall-section svg,.botany){color:var(--volume-ink)}
-.folio-scene .field-scroll :is(.atlas-entry,.terrain-map) a,.folio-scene .field-scroll a.story-product{color:#294836}
+.folio-scene .field-scroll :is(.atlas-entry,.slope-map,.hall-section svg,.botany){color:var(--volume-ink)}
+.folio-scene .field-scroll :is(.atlas-entry,.terrain-map) a{color:#294836}
 .folio-scene .topic-leaf {border-color:var(--volume-rule)}
 .mountain-book .folio-bar {font-family:var(--volume-script)}
 

@@ -127,8 +127,8 @@ function follow(event:MouseEvent){
               <LocalProductMark :index="idx"/><div><small>{{localProducts[idx]!.group}}</small><h4>{{localProducts[idx]!.name}}</h4><p>{{localProducts[idx]!.description}}</p></div>
             </li>
           </ul>
-          <p v-else class="empty-pocket">物产袋还是空的。在临安竹匾中选中一件物产，点「收藏这件物产」即可收进来。</p>
-          <RouterLink class="source-link" :to="{path:'/',query,hash:'#experience-02'}" @click="follow">回到临安竹匾<ArrowUpRight :size="15"/></RouterLink>
+          <p v-else class="empty-pocket">物产袋还是空的。去山货簿辨认原料，找到一件就能收藏一件。</p>
+          <RouterLink class="source-link" :to="{path:'/',query,hash:'#experience-02'}" @click="follow">回到临安山货簿<ArrowUpRight :size="15"/></RouterLink>
         </template>
       </section>
     </BackpackShell>

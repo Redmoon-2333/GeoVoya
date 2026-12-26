@@ -3,21 +3,16 @@ import { computed, nextTick, defineAsyncComponent, ref } from 'vue'
 import { Map as MapIcon, MoveHorizontal } from 'lucide-vue-next'
 import type { StoryScene } from '../course/chapters'
 import { demoCatalog } from '../demoCatalog'
-import { localState } from '../localState'
 import StudyMap from './StudyMap.vue'
 import { fieldMap, useStudiedReserve } from '../course/fieldMaps'
 import RegionAtlas from './RegionAtlas.vue'
-import LocalProductMark from './LocalProductMark.vue'
+const LocalHarvest = defineAsyncComponent(() => import('./LocalHarvest.vue'))
 const LocalPanorama=defineAsyncComponent(()=>import('./LocalPanorama.vue'))
 const props=defineProps<{scene:StoryScene; entries:[string,string][]}>()
 const emit=defineEmits<{observe:[text:string]}>()
-const pick=ref(-1), flip=ref(false), amount=ref(50), panorama=ref(false), guess=ref(-1)
-const turnReady = ref(false)
-function turnTray() { flip.value = !flip.value; pick.value = -1 }
+const pick=ref(-1), amount=ref(50), panorama=ref(false), guess=ref(-1)
 const active=computed(()=>props.entries[pick.value])
 function select(i:number){pick.value=i;const item=props.entries[i];if(item)emit('observe',item.join(' · '))}
-const productCollection=localState<number[]>('local-products',[])
-function collectProduct(){if(pick.value>=0 && !productCollection.value.includes(pick.value))productCollection.value.push(pick.value)}
 const stand=ref(0), beam=ref('')
 
 const route=[
@@ -67,13 +62,10 @@ function moveSlider(event: Event) {
 }
 
 let drag: { id: number; x: number; y: number; horizontal: boolean } | undefined
-let handledTrayGesture = false
 function startDrag(event: PointerEvent) {
   if (drag || !event.isPrimary || event.button !== 0) return
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false }
-  handledTrayGesture = false
-  // 保留竹匾内按钮的原生点击，拖出图面后仍可继续操作。
-  const target = (event.target as Element).closest('button') ?? event.currentTarget as Element
+  const target = event.currentTarget as Element
   target.setPointerCapture(event.pointerId)
 }
 function moveDrag(event: PointerEvent) {
@@ -83,11 +75,6 @@ function moveDrag(event: PointerEvent) {
     if (Math.max(dx, dy) < 6) return
     if (dy > dx) { drag = undefined; return }
     drag.horizontal = true
-  }
-  if (props.scene.code === '02') {
-    handledTrayGesture = true
-    turnReady.value = dx >= 40 && dx > dy
-    return
   }
   if (props.scene.code === '07') {
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -103,19 +90,7 @@ function moveDrag(event: PointerEvent) {
 }
 function endDrag(event: PointerEvent) {
   if (drag?.id !== event.pointerId) return
-  if (event.type === 'pointerup') {
-    moveDrag(event)
-    if (turnReady.value) turnTray()
-    else if (drag && !drag.horizontal && event.pointerType === 'touch') {
-      // 快速轻扫后浏览器可能吞掉下一次 click，短触直接选中并忽略补发的点击。
-      const product = (event.target as Element).closest<HTMLButtonElement>('button[data-product]')
-      if (product) {
-        select(Number(product.dataset.product))
-        handledTrayGesture = true
-      }
-    }
-  }
-  turnReady.value = false
+  if (event.type === 'pointerup') moveDrag(event)
   drag = undefined
 }
 const gestures = {
@@ -126,32 +101,7 @@ const gestures = {
 
 <template>
   <RegionAtlas v-if="scene.code === '01'" @located="emit('observe',$event)"/>
-  <div v-else-if="scene.code === '02'" class="folio-work">
-    <figure class="specimen-figure">
-      <div class="harvest" :class="{'turn-ready': turnReady}" :key="String(flip)" v-on="gestures">
-        <button v-for="i in (flip ? [3,4,5] : [0,1,2])" :key="i" :aria-pressed="pick === i"
-          :data-product="i" @click="(!$event.detail || !handledTrayGesture) && select(i)">
-          <LocalProductMark :index="i"/>{{ entries[i]![0] }}
-        </button>
-      </div>
-      <figcaption>临安{{ flip ? '新' : '老' }}三宝 · {{ turnReady ? '松开翻面' : '点选物产，左右轻扫翻面' }}</figcaption>
-    </figure>
-    <aside class="field-notes">
-      <h5>{{ active?.[0] || '临安物产' }}</h5>
-      <p aria-live="polite">{{ active?.[1] || '点选竹匾中的物产，辨认原植物与取用部位。' }}</p>
-      <ul class="pantry-register" aria-label="竹匾上的三件物产">
-        <li v-for="i in (flip ? [3,4,5] : [0,1,2])" :key="i">
-          <span>{{ entries[i]![0] }}</span><span>{{ productCollection.includes(i) ? '已收藏' : '待收藏' }}</span>
-        </li>
-      </ul>
-      <div class="field-actions"><button @click="turnTray">翻转竹匾 · {{ flip ? '看老三宝' : '看新三宝' }}</button>
-        <button v-if="active" :disabled="productCollection.includes(pick)" @click="collectProduct">{{ productCollection.includes(pick) ? '已收藏' : '收藏这件物产' }}</button>
-      </div>
-      <p v-if="productCollection.length">已收藏 · {{ productCollection.map(i=>entries[i]?.[0]).join('、') }}</p>
-      <details v-if="pick === 2"><summary>山核桃经济林图鉴</summary><p>采收果实、取食种仁。调查时比较林地坡度、覆盖和经营方式，记录哪些位置可能发生水土流失。</p></details>
-      <div class="scroll-crossings"><a class="story-product" href="#experience-06">天目青顶 · 看茶园 ↗</a><a class="story-product" href="#experience-10">白果 · 看古银杏 ↗</a></div>
-    </aside>
-  </div>
+  <LocalHarvest v-else-if="scene.code === '02'" @observe="emit('observe',$event)" />
   <div v-else-if="scene.code === '03' || scene.code === '08'">
     <div class="folio-work">
       <figure class="lens">
@@ -222,7 +172,7 @@ const gestures = {
           <dl class="slope-readings"><template v-for="s in slopes" :key="s[0]"><dt>{{ s[0] }}</dt><dd>{{ s[1] }}</dd></template></dl>
         </template>
         <p v-if="guess >= 0" aria-live="polite">{{ entries[guess]![1] }}</p>
-        <a href="#experience-02">返回物产图鉴 ↗</a>
+        <a href="#experience-02">返回临安山货簿 ↗</a>
       </aside>
     </div>
   </template>
@@ -301,7 +251,7 @@ const gestures = {
         <img :src="pick===1 ? '/story/geography/ginkgo-seed.webp' : '/story/geography/ginkgo-leaf.webp'" :alt="pick===1 ? '银杏种子观察照片' : '银杏叶形观察照片'" loading="lazy">
         <figcaption>{{ pick===1 ? '银杏种子' : '银杏叶' }}</figcaption>
       </figure>
-      <a href="#experience-02">返回白果图鉴 ↗</a>
+      <a href="#experience-02">返回山货簿看白果 ↗</a>
     </aside>
   </div>
 </template>
@@ -327,21 +277,13 @@ const gestures = {
 .field-notes small {font:14px/1.6 var(--kai);color:#d7cfb2}
 .field-notes input[type=range] {display:block;width:100%;min-height:35px;accent-color:#d9bb72;cursor:pointer}
 .field-notes select {background:#244538;color:#f1e8ce;border:1px solid #b3a16e}
-.field-actions,.scroll-crossings {display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}
 .field-notes button:not(.route-stops button,.ph-bars button) {background:#223d31;color:#fbebc5;border:1px solid #af9b6e;border-radius:1px;padding:8px 13px;font-family:var(--kai)}
 .field-notes button[aria-pressed=true]:not(.route-stops button,.ph-bars button),.field-notes button:not(:disabled):hover {background:#d4c08c;color:#1d3026}
 .field-notes small+button,.field-notes a {margin-top:14px}
-.field-notes a,.folio-work .scroll-crossings a.story-product {display:inline-flex;align-items:center;min-height:36px;color:#e8cd92;border:0;border-bottom:1px solid #d8c8997d;background:none;text-decoration:none}
+.field-notes a {display:inline-flex;align-items:center;min-height:36px;color:#e8cd92;border:0;border-bottom:1px solid #d8c8997d;background:none;text-decoration:none}
 .field-notes details {padding-block:12px;border-block-start:1px solid #c1aa7966;margin-top:14px}
 .field-notes summary {cursor:pointer}
-.harvest {min-height:clamp(230px,25vw,355px);display:flex;align-items:center;justify-content:space-evenly;gap:8px;padding:28px 7%;border-radius:48%;border:7px double #ba9b60;background:radial-gradient(ellipse,#eed09555,#916f4266),repeating-linear-gradient(35deg,#b98d54 0 3px,transparent 4px 9px),repeating-linear-gradient(-37deg,#c99f69 0 4px,#a27b4d 5px 10px);box-shadow:inset 0 0 24px #67492f66}
-.harvest,.photo-wipe,.bamboo {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-.harvest {cursor:grab}
-.harvest:active {cursor:grabbing}
-.harvest.turn-ready {border-color:#ffecb4}
-.harvest button {width:29%;max-width:125px;border:1px solid #978261;background:#f2e7cc;color:#3c4431;box-shadow:2px 4px 8px #47331b47;border-radius:48% 49% 6% 5%;padding:12px 3px;font:clamp(15px,1.5vw,22px) var(--kai)}
-.harvest svg {display:block;margin:0 auto 8px;width:clamp(40px,5.8vw,78px);height:auto}
-.harvest button[aria-pressed=true] {background:#2d4a37;color:#fff2cd}
+.photo-wipe,.bamboo {touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
 .slope-map {height:clamp(288px,30vw,470px);background:linear-gradient(100deg,#102d248a,#213a2a40),url('/lessons/mountain-weather/assets/painting.jpg') center 60%/cover}
 .folio-work .map-mark {position:absolute;display:flex;align-items:center;gap:7px;transform:translate(-50%,-50%);color:#ffedbf;background:#163327e8;border:1px solid #ccb07b94;border-radius:2px;padding:6px 12px;font:18px var(--kai)}
 .map-mark::before {content:'';width:8px;height:8px;border-radius:100%;background:#eccf8c;box-shadow:0 0 0 3px #c8b1774a}
@@ -368,17 +310,16 @@ const gestures = {
 .botany,.stand-diagram,.hall-section svg {width:100%;display:block}
 .botany text {font:16px var(--kai)}.hall-section [role=button]{cursor:pointer}
 .field-sample {width:min(100%,250px);max-height:180px;object-fit:contain;display:block;margin:1rem 0}
-@media(prefers-reduced-motion:no-preference){.harvest{animation:turn-tray .38s ease-out}@keyframes turn-tray{from{transform:perspective(750px) rotateX(25deg);opacity:.55}}}
 @media(max-width:820px){.folio-work{grid-template-columns:minmax(0,1fr)}.field-notes{padding:18px}.map-mark{max-width:55%}}
 @media(max-width:600px){
-  .specimen-figure > :is(.harvest,.photo-wipe,.bamboo) + figcaption {
+  .specimen-figure > :is(.photo-wipe,.bamboo) + figcaption {
     padding-inline:36px;text-align:center;text-wrap:balance
   }
 }
 @media(min-width:821px){
   .folio-work {align-items:stretch}
   .folio-work > .specimen-figure {display:flex;flex-direction:column;border-bottom:1px solid #c9b58270;background:#152d25}
-  .specimen-figure > :is(.harvest,.photo-wipe,.ginkgo-plate,.botany) {flex:1 0 auto}
+  .specimen-figure > :is(.photo-wipe,.ginkgo-plate,.botany) {flex:1 0 auto}
   .specimen-figure > figcaption {padding:9px 12px}
   .specimen-figure > .botany,.ginkgo-plate {background:#e7e3c9}
   .ginkgo-plate {display:grid;align-items:center}
@@ -387,10 +328,9 @@ const gestures = {
   .folio-work .lens > img,.photo-wipe img {position:absolute;inset:0;height:100%}
   .folio-work .slope-map {height:auto;min-height:clamp(288px,30vw,470px)}
 }
-.pantry-register,.image-register {margin:0;padding:0;list-style:none}
-.pantry-register li,.image-register dd {margin:0;padding:7px 0;border-bottom:1px solid #b4a47a55}
-.pantry-register li {display:flex;justify-content:space-between;align-items:center;font:17px/1.6 var(--kai)}
-.pantry-register li span+span,.image-register dt {color:#d5c599;font:14px var(--kai)}
+.image-register {margin:0;padding:0;list-style:none}
+.image-register dd {margin:0;padding:7px 0;border-bottom:1px solid #b4a47a55}
+.image-register dt {color:#d5c599;font:14px var(--kai)}
 .image-register dt {margin-top:10px}
 .field-notes .image-register a,.field-notes .evidence-print a {display:inline;min-height:0;margin:0}
 .folio-work .evidence-print {margin-block:8px}
@@ -399,7 +339,7 @@ const gestures = {
 @media(min-width:821px){
   .field-notes {display:flex;flex-direction:column;align-items:stretch}
   .field-notes > :is(button,a) {align-self:flex-start}
-  .field-notes > :is(a,label,small,.scroll-crossings):last-child {margin-block-start:auto;padding-top:14px}
+  .field-notes > :is(a,label,small):last-child {margin-block-start:auto;padding-top:14px}
   .field-notes .evidence-print:last-child {margin-top:auto}
 }
 </style>

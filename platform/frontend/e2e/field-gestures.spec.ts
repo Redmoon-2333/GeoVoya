@@ -26,22 +26,24 @@ async function drag(page: Page, target: Locator, from: number, to: number, y = .
   return box
 }
 
-test('竹匾只在主动翻面时切换，轻扫不会选中物产', async ({ page }) => {
-  await page.clock.install()
-  await page.goto('/?demo=1#experience-02')
-  const tray = page.locator('#scene-02 .harvest')
-  await expect(tray).toBeInViewport()
-  await page.clock.fastForward(5000)
-  await expect(tray).toContainText('天目青顶')
-  await drag(page, tray, .5, .15)
-  await expect(tray).toContainText('白果')
+test('山货移出投放区不计入辨认，插图空白处保留触屏滚动', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion:'reduce' })
+  await page.goto('/#experience-02')
+  const tray = page.locator('#scene-02 .harvest-desk')
+  const tea = tray.getByRole('button',{name:'茶树',exact:true})
+  await drag(page, tea.locator('.goods-grip'), .5, 2.25)
+  await expect(page.locator('.goods-float')).toHaveCount(0)
+  await expect(tray.getByRole('navigation')).toContainText('已辨认 0 / 6')
   await expect(page.locator('#scene-02 .field-note-strip button')).toBeDisabled()
-  const ginkgo = tray.getByRole('button', { name: '白果' })
-  if (test.info().project.use.hasTouch) await ginkgo.tap()
-  else await ginkgo.click()
-  await expect(ginkgo).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: /翻转竹匾/ }).press('Enter')
-  await expect(tray).toContainText('天目青顶')
+  if (test.info().project.use.hasTouch) {
+    const before = await drag(page, tea, .55, .56, .6, 120)
+    await expect.poll(async () => (await tea.boundingBox())!.y).toBeLessThan(before.y - 30)
+    await tea.tap()
+  } else await tea.click()
+  await expect(tea).toHaveAttribute('aria-pressed','true')
+  await tray.getByRole('button',{name:'嫩芽或嫩笋'}).press('Enter')
+  await expect(tray.getByRole('button',{name:'天目青顶'})).toHaveAttribute('aria-pressed','true')
+  await expect(tray.getByRole('navigation')).toContainText('已辨认 1 / 6')
 })
 
 test('在照片上拖动分界线，滑杆与手记同步，触屏仍可纵向滚动', async ({ page }, info) => {
