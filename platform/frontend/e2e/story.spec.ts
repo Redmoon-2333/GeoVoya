@@ -178,10 +178,11 @@ test('geography handoff assets and the mountain weather lesson work from scene 0
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?demo=1#scene-05')
   await expect(page.locator('.folio-title-page[data-folio="scene-05"]')).toBeVisible()
-  const logo = page.getByRole('link', { name: '天目寻境，课程入口' }).locator('img')
-  const expectedLogo = page.viewportSize()!.width >= 1231 ? 'geovoya-wordmark.png' : 'geovoya-mark.png'
-  await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.currentSrc)).toContain(expectedLogo)
-  await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+  const entrance = page.getByRole('link', { name: '天目寻境，课程入口' })
+  await expect(entrance).toBeVisible()
+  await expect(entrance).toContainText('天目·寻境')
+  await expect(entrance.locator('picture, img')).toHaveCount(0)
+  await expect(page.locator('link[rel=icon]')).toHaveAttribute('href','data:,')
 
   for (const code of ['03', '08']) {
     await page.goto(`/?demo=1#experience-${code}`)

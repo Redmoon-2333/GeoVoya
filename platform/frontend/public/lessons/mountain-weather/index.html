@@ -81,13 +81,11 @@ main section button:not(.pin):not(.archive-scroll){border-radius:0;transition:ba
 #archive .scroll-title,main section button:not(.pin),main section a.button,main section .chapter-step a,main section h3,#stationInfo h3,#archive .volume-heading,#journey .inscription strong{font-family:var(--brush)!important;font-weight:400!important;font-style:normal!important;letter-spacing:.07em;-webkit-text-stroke:0}
 #archive .scroll-title{letter-spacing:.13em;line-height:1.35;text-orientation:upright;-webkit-text-stroke:0}
 #archive .scroll-invite,#archive .scroll-stamp{font-family:var(--brush)!important;font-weight:700}
-</style><link rel="icon" type="image/png" href="/brand/geovoya-mark.png" />
+</style><link rel="icon" href="data:,">
 <style>
   .geovoya-return { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; white-space: nowrap; }
-  .geovoya-return img { display: block; width: 94px; height: auto; padding: 3px 6px; border-radius: 4px; background: #f5f2e8; }
   .geovoya-return:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   @media (max-width: 700px) {
-    .geovoya-return img { display: none; }
     .geovoya-return { font-size: 12px; }
   }
 </style>
@@ -142,7 +140,7 @@ main section button:not(.pin):not(.archive-scroll){border-radius:0;transition:ba
 #wet #wetPending[hidden],#wet #wetResult[hidden] {display:none}
 #wet #wetChart .chart {width:100%;height:auto}
 @media(max-width:760px){#wet .wet-spread {grid-template-columns:minmax(0,1fr)}}
-</style><link rel="stylesheet" href="typography.css"></head><body><header><a class="geovoya-return" id="geovoya-return" href="/#scene-05"><img src="/brand/geovoya-lesson.png" alt="" />← 返回场景 05</a><a class="brand" href="#intro">山间寒暖录 <small>西天目山 · 山野手记</small></a><span id="progress">序幕</span><a href="#archive">山野藏卷 ↗</a></header><nav id="nav"></nav><main>
+</style><link rel="stylesheet" href="typography.css"></head><body><header><a class="geovoya-return" id="geovoya-return" href="/#scene-05">← 返回场景 05</a><a class="brand" href="#intro">山间寒暖录 <small>西天目山 · 山野手记</small></a><span id="progress">序幕</span><a href="#archive">山野藏卷 ↗</a></header><nav id="nav"></nav><main>
 <section class="hero" data-name="山林有信" id="intro"><div class="land" data-land=""></div><div class="hero-copy"><div class="seal">天目<br/>山志</div><p class="eyebrow">西天目山虚拟研学 / 微气候篇</p><h1>山间寒暖录</h1><p class="subtitle">循山野之迹，探草木之理</p><p>山林无言，却自有寒暖。<br/>一路向上，草木的模样悄然改变。<br/>是什么，让同一座山拥有如此不同的景致？</p><a class="button" href="#instrument">展卷入山 →</a></div></section>
 <section data-name="山林有信" id="instrument"><div class="split"><div class="instrument"><img alt="900米站点真实安装照片" src="assets/site900.jpg"/><small>900 m · 牛眠亭观测站｜团队现场照片</small></div><div><p class="eyebrow">序幕 / 山林有信</p><h2>树干上的秘密</h2><p>一件不起眼的小仪器，已经默默工作了数月。它究竟记录了什么？</p><button onclick="toggle('instrumentInfo')">启卷寻真</button><div hidden="" id="instrumentInfo"><p>2026年8月，五台温湿度记录仪被安放在不同高度。每隔半小时，便记下一笔寒暖与湿润。</p><div class="numbers"><div><b>5</b>站点</div><div><b>96</b>天</div><div><b>23,040</b>条记录</div></div></div><a class="next" href="#stations">寻访五位观测者 ↓</a></div></div></section>
 <section data-name="五候寻踪" id="stations"><p class="eyebrow">壹 / 观测网络</p><h2>五候寻踪</h2><p>五位观测者，散落于不同高度的山林之间。点亮任意一处，翻开它的档案。</p><div class="split"><div class="mount" id="mount"></div><article class="paper" id="stationInfo"><p class="eyebrow">山野手记 / 未启封</p><h3>循迹入山</h3><p>沿着光点寻访五位观测者。每一处都保存着真实的现场记录。</p></article></div><small>光点按海拔排列。</small><details class="station-ledger">

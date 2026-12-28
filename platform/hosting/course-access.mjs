@@ -2,8 +2,6 @@
 export const publicAssetTypes = Object.freeze({
   '/login/login.css': 'text/css; charset=utf-8',
   '/login/login.js': 'text/javascript; charset=utf-8',
-  '/brand/geovoya-wordmark.png': 'image/png',
-  '/brand/geovoya-mark.png': 'image/png',
   '/lessons/mountain-weather/assets/painting.jpg': 'image/jpeg',
   '/story/fonts/type.css': 'text/css; charset=utf-8',
   '/story/fonts/TianmuReading.woff': 'font/woff',

@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
   <section v-show="isPage('story-departure')" id="story-departure" class="story-departure" aria-label="研学起点">
     <div class="story-departure-heading">
       <details id="field-invitation" ref="invitation" class="mountain-envelope" @toggle="letterOpen = !!invitation?.open">
-        <summary><span class="mail-stamp" aria-hidden="true"><img src="/brand/geovoya-mark.png" alt="" /></span><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal" aria-hidden="true">启</span><span class="seal-action">点击启封 · 阅读邀请</span></summary>
+        <summary><span class="mail-origin">浙江临安 · 西天目山寄</span><strong>青年地理考察者 亲启</strong><span class="mail-seal" aria-hidden="true">启</span><span class="seal-action">点击启封 · 阅读邀请</span></summary>
         <div class="invitation-sheet"><h2 class="letter-heading">西天目山研学邀请函</h2><p>青年地理考察者：</p><p>邀你循山而行。从地图上找到天目山，在山麓辨物产，沿古道观察森林如何随海拔改变。请带上你的问题，把沿途发现记进手记。</p><p class="mail-sign">西天目山研学小组</p>
           <a href="#scene-01" class="letter-start">启程 · 访山珍 <ArrowRight :size="18" /></a>
           <div class="letter-atlas">
