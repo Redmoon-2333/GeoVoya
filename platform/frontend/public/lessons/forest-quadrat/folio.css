@@ -11,7 +11,7 @@ button.primary:hover{background:#245e44;box-shadow:0 4px 12px #18342320}button.o
 .mast{position:sticky;top:0;z-index:30;background:#fcf9f0f7;box-shadow:0 1px #56543b30;backdrop-filter:blur(12px)}
 .mastrow{max-width:1760px;margin:auto;display:flex;justify-content:space-between;align-items:center;height:var(--bar);padding:0 4.5vw;gap:20px}
 .mast button{background:none;color:var(--forest);border:0;padding:0}
-#home{width:157px;overflow:hidden}#home img{width:110%;margin:-.2% -5%;display:block}
+#home{width:157px;min-height:42px;text-align:left;font:600 16px var(--song);white-space:nowrap}#home:hover{text-decoration:underline;text-underline-offset:5px}
 #nav{display:flex;gap:clamp(16px,3.1vw,60px);height:100%}
 #nav button{position:relative;display:flex;gap:3px;align-items:center;border-radius:0;font:600 17px var(--song);letter-spacing:.09em;white-space:nowrap;color:#495548}
 #nav button[aria-disabled=true]{color:#686e61}#nav button:is(.active,:hover){color:#113e2c;background:transparent;transform:none}
